@@ -8652,7 +8652,6 @@
         });
       }
       if (resetBtn) resetBtn.addEventListener('click', () => showShellToast('Reset Event action (connect to backend)'));
-      if (exitBtn) exitBtn.addEventListener('click', () => showShellToast('Signed out (preview)'));
       if (lbLink) {
         lbLink.addEventListener('click', (e) => {
           e.preventDefault();
@@ -8663,6 +8662,109 @@
           if (pageTitle) pageTitle.textContent = 'Leaderboard';
           if (tabsBar) tabsBar.hidden = true;
           showPane('pane-lb');
+        });
+      }
+
+      /* Sign-out Door Confirmation + Diagonal Screen Peel-Off -> index.html */
+      if (exitBtn) {
+        const modal = document.createElement('div');
+        modal.id = 'adminExitModal';
+        modal.hidden = true;
+        modal.setAttribute('role', 'alertdialog');
+        modal.setAttribute('aria-modal', 'true');
+        modal.setAttribute('aria-labelledby', 'adminExitTitle');
+        modal.style.cssText = 'position:fixed;inset:0;z-index:220;display:flex;align-items:center;justify-content:center;padding:1.25rem;background:rgba(8,8,10,0.72);';
+        modal.innerHTML =
+          '<div style="width:100%;max-width:360px;background:#fff;color:#111115;border:1px solid #e4e4e7;border-radius:18px;padding:1.35rem 1.35rem 1.2rem;box-shadow:0 26px 56px -18px rgba(0,0,0,0.55);display:flex;flex-direction:column;gap:0.75rem;font-family:Inter,DM Sans,system-ui,sans-serif;">' +
+          '<div style="display:flex;align-items:center;gap:0.7rem;">' +
+          '<span style="width:38px;height:38px;border-radius:10px;background:#fef2f2;border:1px solid #fecaca;display:grid;place-items:center;flex:none;" aria-hidden="true">' +
+          '<span style="position:relative;width:13px;height:16px;border:1.5px solid #b91c1c;border-bottom:0;border-radius:2px 2px 0 0;background:#1a0606;display:inline-block;">' +
+          '<span style="position:absolute;inset:0;background:#ee0000;transform-origin:left center;transform:rotateY(-40deg);"></span></span></span>' +
+          '<h3 id="adminExitTitle" style="margin:0;font-size:1.05rem;font-weight:800;color:#111115;">Sign out of Admin?</h3></div>' +
+          '<p style="margin:0;font-size:0.85rem;line-height:1.5;color:#52525b;">Are you sure you want to exit the Admin portal and return to the landing page?</p>' +
+          '<div style="display:flex;gap:0.55rem;margin-top:0.25rem;">' +
+          '<button type="button" id="adminExitNo" style="flex:1;height:42px;border-radius:10px;font:700 0.86rem DM Sans,sans-serif;cursor:pointer;border:1px solid #d4d4d8;background:#f4f4f5;color:#111115;">No, stay</button>' +
+          '<button type="button" id="adminExitYes" style="flex:1;height:42px;border-radius:10px;font:700 0.86rem DM Sans,sans-serif;cursor:pointer;border:1px solid #c40000;background:linear-gradient(180deg,#ff1a1a 0%,#d40000 100%);color:#fff;">Yes, sign out</button>' +
+          '</div></div>';
+        document.body.appendChild(modal);
+
+        const peelBg = document.createElement('div');
+        peelBg.id = 'adminPeelBg';
+        peelBg.hidden = true;
+        peelBg.style.cssText = 'position:fixed;inset:0;z-index:205;background:#08080a;display:grid;place-items:center;pointer-events:none;';
+        peelBg.innerHTML = '<svg width="78" height="52" viewBox="20 20 280 170" aria-hidden="true"><path d="M87 79C56 80 30 88 26 102C20 136 82 174 174 180C248 185 298 160 294 130C290 108 260 100 240 98Z" fill="#ee0000"/><path d="M80 100L99 46C104 32 118 26 134 31C144 34 150 40 158 35C168 28 180 26 198 32C216 38 228 47 232 62L244 118C166 142 100 128 80 100Z" fill="#ee0000"/><path d="M87 80C106 106 168 122 240 99L244 118C166 142 100 128 80 100Z" fill="#08080a"/></svg>';
+        document.body.appendChild(peelBg);
+
+        const peelSheet = document.createElement('div');
+        peelSheet.id = 'adminPeelSheet';
+        peelSheet.hidden = true;
+        peelSheet.style.cssText = 'position:fixed;inset:0;z-index:210;pointer-events:none;overflow:hidden;';
+        peelSheet.innerHTML = '<svg id="adminPeelSvg" viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;display:block;"><defs><linearGradient id="apb" x1="1" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#b4b4bf"/><stop offset="32%" stop-color="#f4f4f8"/><stop offset="68%" stop-color="#e1e1e8"/><stop offset="100%" stop-color="#9e9eaa"/></linearGradient><linearGradient id="aps" x1="1" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="rgba(0,0,0,0.48)"/><stop offset="100%" stop-color="rgba(0,0,0,0)"/></linearGradient></defs><polygon id="apShadow" fill="url(#aps)"/><polygon id="apFlap" fill="url(#apb)"/></svg>';
+        document.body.appendChild(peelSheet);
+
+        let peelingAdmin = false;
+        const peelPoly = (vw, vh, d) => {
+          const cs = [[0, 0], [vw, 0], [vw, vh], [0, vh]];
+          const inside = (p) => (vw - p[0]) + p[1] >= d;
+          const out = [];
+          for (let i = 0; i < 4; i++) {
+            const a = cs[i], b = cs[(i + 1) % 4];
+            const ia = inside(a), ib = inside(b);
+            if (ia) out.push(a);
+            if (ia !== ib) {
+              const va = (vw - a[0]) + a[1] - d, vb = (vw - b[0]) + b[1] - d;
+              const t = va / (va - vb);
+              out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+            }
+          }
+          return out;
+        };
+        const refl = (pt, vw, d) => {
+          const dist = (-pt[0] + pt[1] + vw - d) / 2;
+          return [pt[0] + 2 * dist, pt[1] - 2 * dist];
+        };
+
+        exitBtn.addEventListener('click', () => { modal.hidden = false; });
+        modal.addEventListener('click', (e) => { if (e.target === modal) modal.hidden = true; });
+        modal.querySelector('#adminExitNo').addEventListener('click', () => { modal.hidden = true; });
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !modal.hidden) modal.hidden = true; });
+        modal.querySelector('#adminExitYes').addEventListener('click', () => {
+          if (peelingAdmin) return;
+          peelingAdmin = true;
+          modal.hidden = true;
+          if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            window.location.href = 'index.html';
+            return;
+          }
+          const vw = window.innerWidth, vh = window.innerHeight;
+          const svg = document.getElementById('adminPeelSvg');
+          const flap = document.getElementById('apFlap');
+          const sh = document.getElementById('apShadow');
+          svg.setAttribute('viewBox', '0 0 ' + vw + ' ' + vh);
+          const dark = document.body.getAttribute('data-theme') === 'dark';
+          const cover = document.createElement('div');
+          cover.style.cssText = 'position:fixed;inset:0;z-index:208;pointer-events:none;background:' + (dark ? '#09090b' : '#f5f5f7') + ';';
+          peelBg.hidden = false;
+          document.body.appendChild(cover);
+          peelSheet.hidden = false;
+          const t0 = performance.now(), maxD = vw + vh + 24;
+          const tick = (now) => {
+            const p = Math.min(1, (now - t0) / 820);
+            const e = p < 0.5 ? 2.4 * p * p : 1 - Math.pow(-2 * p + 2, 2.2) / 2;
+            const d = e * maxD;
+            const keep = peelPoly(vw, vh, d);
+            cover.style.clipPath = keep.length >= 3 ? 'polygon(' + keep.map((pt) => pt[0].toFixed(1) + 'px ' + pt[1].toFixed(1) + 'px').join(',') + ')' : 'polygon(0 0,0 0,0 0)';
+            const xT = vw - d, yR = d;
+            const cA = [Math.max(0, Math.min(vw, xT)), xT < 0 ? d - vw : 0];
+            const cB = [yR > vh ? vw + vh - d : vw, Math.max(0, Math.min(vh, yR))];
+            const tip = refl([vw, 0], vw, d);
+            const s = Math.min(46, d * 0.18 + 10);
+            sh.setAttribute('points', cA[0] + ',' + cA[1] + ' ' + cB[0] + ',' + cB[1] + ' ' + (cB[0] - s) + ',' + (cB[1] + s) + ' ' + (cA[0] - s) + ',' + (cA[1] + s));
+            flap.setAttribute('points', cA[0] + ',' + cA[1] + ' ' + cB[0] + ',' + cB[1] + ' ' + tip[0] + ',' + tip[1]);
+            if (p < 1) requestAnimationFrame(tick);
+            else window.location.href = 'index.html';
+          };
+          requestAnimationFrame(tick);
         });
       }
     })();
