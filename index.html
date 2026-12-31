@@ -1066,12 +1066,26 @@
     }
 
     @media (max-width: 640px) {
+      #top {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
       #top > div {
         padding-top: 2.15rem !important;
-        padding-bottom: 2.5rem !important;
+        padding-bottom: 1.5rem !important;
         padding-left: 1.15rem !important;
         padding-right: 1.15rem !important;
+        width: 100%;
       }
+      .hero-hook {
+        position: relative;
+        left: auto;
+        bottom: auto;
+        transform: none;
+        margin: 0 auto 1.65rem;
+      }
+      .hero-hook:hover { transform: translateY(2px); }
       #top .grid { gap: 1.65rem !important; }
       #hatStage { max-width: 248px; margin: 0 auto; }
       #top .order-2 {
