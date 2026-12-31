@@ -1,0 +1,1321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QR &amp; Questions Manager — Decoupled v2 Preview</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    :root {
+      --font-ui: 'Inter', system-ui, -apple-system, sans-serif;
+      --font-alt: 'DM Sans', system-ui, -apple-system, sans-serif;
+      --red: #ee0000;
+      --canvas: #f5f5f7;
+      --surface: #ffffff;
+      --surface-subtle: #fafafa;
+      --ink: #111111;
+      --ink-secondary: #52525b;
+      --muted: #71717a;
+      --border: #e4e4e7;
+      --border-strong: #d4d4d8;
+      --divider: #f0f0f2;
+      --ok-bg: #f0fdf4;
+      --ok-border: #86efac;
+      --ok-ink: #15803d;
+      --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.04);
+      --shadow-poster: 0 18px 40px -20px rgba(0, 0, 0, 0.24);
+      --shadow-menu: 0 14px 36px -12px rgba(0, 0, 0, 0.14), 0 2px 6px rgba(0, 0, 0, 0.05);
+    }
+
+    .shell[data-theme="dark"] {
+      --canvas: #09090b;
+      --surface: #111115;
+      --surface-subtle: #17171d;
+      --ink: #f4f4f5;
+      --ink-secondary: #c4c4cc;
+      --muted: #8b8b96;
+      --border: #26262e;
+      --border-strong: #34343f;
+      --divider: #1f1f26;
+      --ok-bg: rgba(22, 163, 74, 0.14);
+      --ok-border: rgba(34, 197, 94, 0.45);
+      --ok-ink: #86efac;
+      --shadow-card: 0 10px 30px -16px rgba(0, 0, 0, 0.7);
+      --shadow-poster: 0 22px 50px -20px rgba(0, 0, 0, 0.85);
+      --shadow-menu: 0 18px 40px -12px rgba(0, 0, 0, 0.65);
+    }
+
+    html, body { margin: 0; padding: 0; min-height: 100%; background: var(--canvas); color: var(--ink); font-family: var(--font-ui); -webkit-font-smoothing: antialiased; }
+    .shell { min-height: 100vh; background: var(--canvas); padding: 2rem 1.5rem 3.5rem; transition: background 180ms ease; }
+    .wrap { max-width: 1360px; margin: 0 auto; }
+
+    .main-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow-card); overflow: visible; }
+
+    /* ---------- Hero Band ---------- */
+    .hero-band { position: relative; overflow: hidden; border-radius: 13px 13px 0 0; background: linear-gradient(115deg, rgba(238, 0, 0, 0.03) 0%, transparent 42%), var(--surface); }
+    .shell[data-theme="dark"] .hero-band { background: linear-gradient(115deg, rgba(238, 0, 0, 0.09) 0%, transparent 44%), var(--surface); }
+    .accent-rule { height: 3px; background: linear-gradient(90deg, #ee0000 0%, #ee0000 22%, #18181b 22%, #18181b 100%); }
+    .shell[data-theme="dark"] .accent-rule { background: linear-gradient(90deg, #ee0000 0%, #ee0000 22%, #2c2c35 22%, #2c2c35 100%); }
+    .hero-art { position: absolute; inset: 3px 0 0; width: 100%; height: calc(100% - 3px); pointer-events: none; }
+
+    .top-utility { position: relative; z-index: 2; display: flex; justify-content: flex-end; padding: 0.82rem 1.6rem 0; }
+    .theme-seg {
+      position: relative; appearance: none; border: 1.5px solid #a1a1aa; background: #e4e4e7;
+      border-radius: 999px; padding: 0; display: inline-grid; grid-template-columns: 1fr 1fr;
+      align-items: center; cursor: pointer; width: 62px; height: 30px;
+    }
+    .shell[data-theme="dark"] .theme-seg { background: #272730; border-color: #71717a; }
+    .theme-seg-thumb { position: absolute; top: 2px; left: 3px; width: 23px; height: 23px; border-radius: 999px; background: #fff; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.22); transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1); }
+    .shell[data-theme="dark"] .theme-seg-thumb { transform: translateX(30px); background: #f4f4f5; }
+    .theme-seg-icon { position: relative; z-index: 1; width: 13px; height: 13px; justify-self: center; color: var(--red); transition: opacity 160ms ease; }
+    .shell[data-theme="light"] .icon-sun, .shell[data-theme="dark"] .icon-moon { opacity: 1; }
+    .shell[data-theme="light"] .icon-moon, .shell[data-theme="dark"] .icon-sun { opacity: 0; }
+
+    .header-row { position: relative; z-index: 2; padding: 0.35rem 1.6rem 1.35rem; display: flex; align-items: center; justify-content: space-between; gap: 1.25rem; flex-wrap: wrap; }
+    .title-lockup { padding-left: 0.95rem; border-left: 3.5px solid var(--red); }
+    .page-title { margin: 0; font-size: clamp(1.7rem, 2.6vw, 2.18rem); font-weight: 800; letter-spacing: -0.04em; line-height: 1.05; }
+    .page-title .dot { color: var(--red); }
+
+    .header-actions { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+    .btn {
+      appearance: none; display: inline-flex; align-items: center; gap: 0.38rem;
+      font-family: var(--font-ui); font-size: 0.8rem; font-weight: 700; line-height: 1;
+      padding: 0.68rem 0.98rem; border-radius: 9px; cursor: pointer; white-space: nowrap;
+      border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink);
+      transition: transform 130ms ease, background 140ms ease, border-color 140ms ease;
+    }
+    .btn:hover { border-color: var(--ink); background: var(--surface-subtle); }
+    .btn.amber { border-color: #f59e0b; background: #fffbeb; color: #b45309; }
+    .btn.amber:hover { background: #fef3c7; }
+    .btn.blue { border-color: #93c5fd; background: #eff6ff; color: #1d4ed8; }
+    .btn.blue:hover { background: #dbeafe; }
+    .btn.red { border-color: #c40000; background: linear-gradient(180deg, #f31414 0%, #dc0000 100%); color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 4px 12px -4px rgba(238,0,0,0.42); }
+    .btn.red:hover { transform: translateY(-1px); filter: brightness(1.04); }
+    .shell[data-theme="dark"] .btn.amber { background: rgba(245, 158, 11, 0.14); border-color: rgba(245, 158, 11, 0.55); color: #fcd34d; }
+    .shell[data-theme="dark"] .btn.blue { background: rgba(37, 99, 235, 0.16); border-color: rgba(96, 165, 250, 0.55); color: #93c5fd; }
+
+    /* ---------- EXACTLY 2 CLEAN TABS + STATS ---------- */
+    .tab-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+      padding: 0 1.5rem; border-top: 1px solid var(--divider); border-bottom: 1px solid var(--border);
+      background: var(--surface-subtle); flex-wrap: wrap;
+    }
+    .main-tabs { display: flex; align-items: center; gap: 0.3rem; }
+    .main-tab {
+      position: relative; appearance: none; border: 0; background: transparent;
+      padding: 0.9rem 1.05rem; font-family: var(--font-alt); font-size: 0.88rem;
+      font-weight: 700; color: var(--muted); cursor: pointer; display: inline-flex; align-items: center; gap: 0.45rem;
+    }
+    .main-tab:hover, .main-tab.is-active { color: var(--ink); }
+    .main-tab::after { content: ''; position: absolute; left: 1.05rem; right: 1.05rem; bottom: 0; height: 2.5px; background: var(--red); transform: scaleX(0); transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1); }
+    .main-tab.is-active::after { transform: scaleX(1); }
+    .tab-badge { font-family: var(--font-ui); font-size: 0.7rem; font-weight: 700; color: var(--muted); background: var(--border); padding: 0.12rem 0.45rem; border-radius: 999px; }
+    .main-tab.is-active .tab-badge { background: rgba(238, 0, 0, 0.12); color: var(--red); }
+
+    .top-stats { display: flex; align-items: center; gap: 0.9rem; font-family: var(--font-alt); font-size: 0.78rem; color: var(--muted); padding: 0.5rem 0; flex-wrap: wrap; }
+    .top-stats strong { font-family: var(--font-ui); color: var(--ink); }
+    .s-sep { width: 1px; height: 12px; background: var(--border-strong); }
+
+    /* ---------- Compact Location Filter Strip ---------- */
+    .loc-strip { display: flex; align-items: center; gap: 0.34rem; padding: 0.75rem 1.5rem; border-bottom: 1px solid var(--divider); flex-wrap: wrap; }
+    .strip-label { font-family: var(--font-alt); font-size: 0.72rem; font-weight: 700; color: var(--muted); margin-right: 0.28rem; }
+    .loc-pill {
+      appearance: none; display: inline-flex; align-items: center; gap: 0.3rem;
+      padding: 0.32rem 0.58rem; border-radius: 7px; border: 1.5px solid var(--border);
+      background: var(--surface); color: var(--ink-secondary); font-family: var(--font-ui);
+      font-size: 0.72rem; font-weight: 700; line-height: 1; cursor: pointer; white-space: nowrap;
+    }
+    .loc-pill:hover { border-color: var(--border-strong); color: var(--ink); }
+    .loc-pill.is-active { border-color: var(--red); background: #fff1f2; color: #b91c1c; }
+    .shell[data-theme="dark"] .loc-pill.is-active { background: rgba(238, 0, 0, 0.18); color: #fca5a5; }
+    .loc-cnt { font-family: var(--font-alt); font-weight: 600; opacity: 0.65; }
+
+    .pane { padding: 1.35rem 1.5rem 1.65rem; }
+
+    /* ---------- Shared Stylish Controls ---------- */
+    .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 0.65rem; flex-wrap: wrap; margin-bottom: 1.15rem; }
+    .filters { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; flex: 1 1 auto; }
+    .text-input, .text-area {
+      width: 100%; padding: 0.54rem 0.78rem; border: 1px solid var(--border-strong);
+      border-radius: 8px; background: var(--surface); color: var(--ink);
+      font-family: var(--font-alt); font-size: 0.83rem; font-weight: 500; outline: none;
+    }
+    .text-input { height: 38px; padding-top: 0; padding-bottom: 0; }
+    .text-area { min-height: 70px; resize: vertical; line-height: 1.46; }
+    .text-input:focus, .text-area:focus { border-color: var(--ink); }
+    .search-box { max-width: 245px; }
+
+    .dd { position: relative; font-family: var(--font-alt); }
+    .dd-trigger {
+      height: 38px; min-width: 148px; appearance: none; display: inline-flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+      padding: 0 0.78rem; border: 1px solid var(--border-strong); border-radius: 8px;
+      background: var(--surface); color: var(--ink); font-family: var(--font-alt); font-size: 0.81rem; font-weight: 600; cursor: pointer; white-space: nowrap; width: 100%;
+    }
+    .dd-trigger:hover { border-color: var(--ink); }
+    .dd.is-open .dd-trigger { border-color: var(--red); box-shadow: 0 0 0 3px rgba(238, 0, 0, 0.08); }
+    .dd-caret { width: 13px; height: 13px; color: var(--muted); transition: transform 180ms ease; flex-shrink: 0; }
+    .dd.is-open .dd-caret { transform: rotate(180deg); color: var(--red); }
+    .dd-menu {
+      position: absolute; left: 0; top: calc(100% + 6px); min-width: 100%; width: max-content; max-width: 300px; max-height: 260px; overflow-y: auto;
+      padding: 0.35rem; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); box-shadow: var(--shadow-menu);
+      opacity: 0; transform: translateY(-5px) scale(0.98); pointer-events: none; transition: opacity 140ms ease, transform 160ms ease; z-index: 65;
+    }
+    .dd.is-open .dd-menu { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
+    .dd-opt { width: 100%; appearance: none; border: 0; background: transparent; border-radius: 7px; padding: 0.5rem 0.7rem; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; cursor: pointer; font-family: var(--font-alt); font-size: 0.8rem; font-weight: 600; color: var(--ink-secondary); text-align: left; }
+    .dd-opt:hover { background: var(--surface-subtle); color: var(--ink); }
+    .dd-opt.is-selected { background: rgba(238, 0, 0, 0.08); color: var(--red); font-weight: 700; }
+
+    /* Shared crisp Icon-Only Action Buttons */
+    .ico-actions { display: inline-flex; align-items: center; gap: 0.24rem; flex-shrink: 0; }
+    .ico-btn { appearance: none; width: 28px; height: 28px; border-radius: 7px; border: 1px solid transparent; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+    .ico-btn svg { width: 13px; height: 13px; }
+    .ico-btn.link { color: #6d28d9; background: #f5f3ff; border-color: #ddd6fe; }
+    .ico-btn.link:hover { background: #ede9fe; }
+    .ico-btn.play { color: #b45309; background: #fffbeb; border-color: #fde68a; }
+    .ico-btn.play:hover { background: #fef3c7; }
+    .ico-btn.edit { color: #1d4ed8; background: #eff6ff; border-color: #bfdbfe; }
+    .ico-btn.edit:hover { background: #dbeafe; }
+    .ico-btn.print { color: #0f766e; background: #f0fdfa; border-color: #99f6e4; }
+    .ico-btn.print:hover { background: #ccfbf1; }
+    .ico-btn.del { color: #dc2626; background: #fef2f2; border-color: #fecaca; }
+    .ico-btn.del:hover { background: #fee2e2; }
+    .shell[data-theme="dark"] .ico-btn.link { background: rgba(124, 58, 237, 0.2); border-color: rgba(167, 139, 250, 0.45); color: #c4b5fd; }
+    .shell[data-theme="dark"] .ico-btn.play { background: rgba(245, 158, 11, 0.16); border-color: rgba(245, 158, 11, 0.4); color: #fcd34d; }
+    .shell[data-theme="dark"] .ico-btn.edit { background: rgba(37, 99, 235, 0.18); border-color: rgba(96, 165, 250, 0.4); color: #93c5fd; }
+    .shell[data-theme="dark"] .ico-btn.print { background: rgba(13, 148, 136, 0.2); border-color: rgba(45, 212, 191, 0.4); color: #5eead4; }
+    .shell[data-theme="dark"] .ico-btn.del { background: rgba(238, 0, 0, 0.16); border-color: rgba(248, 113, 113, 0.4); color: #fca5a5; }
+
+    /* ========================================================= */
+    /* TAB 1: DECOUPLED QR CODES POOL (3-col crisp cards)        */
+    /* ========================================================= */
+    .qr-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.9rem; }
+    .qr-card {
+      border: 1px solid var(--border); border-radius: 12px; background: var(--surface);
+      padding: 0.95rem; display: flex; flex-direction: column; gap: 0.72rem;
+      transition: transform 140ms ease, box-shadow 160ms ease, border-color 140ms ease;
+    }
+    .qr-card:hover { transform: translateY(-2px); box-shadow: 0 12px 26px -14px rgba(0, 0, 0, 0.16); border-color: var(--border-strong); }
+
+    .qc-top { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+    .qc-id-row { display: flex; align-items: center; gap: 0.42rem; }
+    .qc-id { font-size: 0.88rem; font-weight: 800; letter-spacing: -0.02em; color: var(--ink); }
+    .qc-loc-tag { font-family: var(--font-alt); font-size: 0.69rem; font-weight: 700; color: var(--muted); border: 1px solid var(--border); background: var(--surface-subtle); padding: 0.14rem 0.44rem; border-radius: 5px; }
+
+    .qc-mid { display: flex; gap: 0.82rem; align-items: center; }
+    .qr-thumb-box {
+      position: relative; width: 78px; height: 78px; flex-shrink: 0; padding: 5px;
+      background: #fff; border: 2px solid #18181b; border-radius: 10px; display: flex; align-items: center; justify-content: center;
+    }
+    .qr-thumb-box svg.qr-svg, .qr-thumb-box img.qr-img { width: 100%; height: 100%; display: block; object-fit: contain; }
+    .qr-badge-mini {
+      position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; transform: translate(-50%, -50%);
+      border-radius: 999px; background: #fff; border: 1.5px solid #e4e4e7;
+      display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+    }
+    .qr-badge-mini svg { width: 14px; height: 14px; }
+
+    .qc-info { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 0.35rem; }
+    .qc-loc-name { margin: 0; font-size: 0.92rem; font-weight: 800; letter-spacing: -0.02em; color: var(--ink); }
+    .qc-note {
+      margin: 0; font-family: var(--font-alt); font-size: 0.74rem; line-height: 1.38; color: var(--muted);
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .qc-note-tag { font-size: 0.62rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #b45309; background: #fffbeb; border: 1px solid #fde68a; padding: 0.08rem 0.34rem; border-radius: 4px; margin-right: 0.3rem; }
+    .shell[data-theme="dark"] .qc-note-tag { background: rgba(245, 158, 11, 0.16); border-color: rgba(245, 158, 11, 0.4); color: #fcd34d; }
+
+    .qc-link-bar {
+      width: 100%; appearance: none; text-align: left; cursor: pointer;
+      padding: 0.48rem 0.68rem; border-radius: 8px; border: 1.5px dashed var(--border-strong);
+      background: var(--surface-subtle); color: var(--muted); font-family: var(--font-alt);
+      font-size: 0.74rem; font-weight: 600; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+    }
+    .qc-link-bar:hover { border-color: #7c3aed; color: #6d28d9; background: #f5f3ff; }
+    .qc-link-bar.is-linked-ow { border-style: solid; border-color: #fcd34d; background: #fffbeb; color: #b45309; font-weight: 700; }
+    .qc-link-bar.is-linked-mcq { border-style: solid; border-color: #93c5fd; background: #eff6ff; color: #1d4ed8; font-weight: 700; }
+    .qc-link-bar.is-linked-ow:hover, .qc-link-bar.is-linked-mcq:hover { filter: brightness(0.97); }
+    .shell[data-theme="dark"] .qc-link-bar.is-linked-ow { border-color: rgba(245, 158, 11, 0.55); background: rgba(245, 158, 11, 0.16); color: #fcd34d; }
+    .shell[data-theme="dark"] .qc-link-bar.is-linked-mcq { border-color: rgba(96, 165, 250, 0.55); background: rgba(37, 99, 235, 0.18); color: #93c5fd; }
+    .type-dot { width: 8px; height: 8px; border-radius: 999px; flex-shrink: 0; background: #2563eb; display: inline-block; }
+    .type-dot.is-ow { background: #d97706; }
+    .qc-link-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* ========================================================= */
+    /* TAB 2: INDEPENDENT QUESTIONS POOL (3-col Terminal Grid)   */
+    /* ========================================================= */
+    .q-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.8rem; align-items: stretch; }
+    .q-card {
+      border: 1px solid var(--border); border-top: 3px solid #2563eb; border-radius: 12px;
+      background: var(--surface); display: flex; flex-direction: column; justify-content: space-between; overflow: hidden;
+      transition: transform 140ms ease, box-shadow 160ms ease;
+    }
+    .q-card.is-oneword { border-top-color: #d97706; }
+    .q-card:hover { transform: translateY(-2px); box-shadow: 0 12px 26px -14px rgba(0, 0, 0, 0.16); }
+
+    .q-body { padding: 0.78rem 0.9rem 0.7rem; display: flex; flex-direction: column; gap: 0.5rem; flex: 1; }
+    .q-top { display: flex; align-items: center; justify-content: space-between; gap: 0.4rem; }
+    .q-meta { display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap; }
+    .qid-tag { font-family: ui-monospace, Menlo, monospace; font-size: 0.7rem; font-weight: 800; color: var(--ink); background: var(--surface-subtle); border: 1px solid var(--border); padding: 0.14rem 0.42rem; border-radius: 5px; }
+
+    .stat-pair { display: inline-flex; align-items: center; gap: 0.42rem; font-family: var(--font-alt); font-size: 0.7rem; font-weight: 700; }
+    .stat-time { color: #2563eb; display: inline-flex; align-items: center; gap: 0.16rem; }
+    .stat-pts { color: #d97706; display: inline-flex; align-items: center; gap: 0.12rem; }
+    .stat-pair svg { width: 11px; height: 11px; }
+    .shell[data-theme="dark"] .stat-time { color: #93c5fd; }
+    .shell[data-theme="dark"] .stat-pts { color: #fcd34d; }
+
+    .q-text { margin: 0; font-size: 0.82rem; font-weight: 600; line-height: 1.44; color: var(--ink); cursor: pointer; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    .q-card.is-expanded .q-text { -webkit-line-clamp: unset; }
+    .q-img-thumb { max-width: 100%; max-height: 105px; border-radius: 7px; border: 1px solid var(--border); object-fit: cover; }
+    .q-linked-line { font-family: var(--font-alt); font-size: 0.69rem; font-weight: 700; color: var(--ok-ink); }
+    .q-linked-line.is-free { color: var(--muted); font-weight: 500; }
+
+    .q-opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.32rem; padding: 0 0.9rem 0.8rem; }
+    .q-opt { padding: 0.34rem 0.48rem; border-radius: 7px; border: 1px solid var(--border); background: var(--surface-subtle); font-family: var(--font-alt); font-size: 0.71rem; color: var(--ink-secondary); display: flex; align-items: center; gap: 0.35rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .q-opt span { overflow: hidden; text-overflow: ellipsis; }
+    .q-opt.is-correct { background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok-ink); font-weight: 700; }
+    .q-opt-img { width: 22px; height: 22px; border-radius: 4px; object-fit: cover; flex-shrink: 0; }
+
+    .q-term-bar { background: #141418; color: #4ade80; padding: 0.48rem 0.85rem; font-family: ui-monospace, Menlo, monospace; font-size: 0.74rem; font-weight: 700; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+    .q-term-bar em { font-style: normal; color: #71717a; margin-right: 0.3rem; }
+    .q-regex-mini { color: #94a3b8; font-weight: 500; font-size: 0.67rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 48%; }
+
+    /* ---------- Modals ---------- */
+    .modal-backdrop { position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; padding: 1.25rem 1rem; background: rgba(8, 8, 10, 0.64); opacity: 0; pointer-events: none; transition: opacity 180ms ease; }
+    .modal-backdrop.is-open { opacity: 1; pointer-events: auto; }
+    .modal-card { width: 100%; max-width: 560px; max-height: 92vh; overflow-y: auto; background: var(--surface); color: var(--ink); border: 1px solid var(--border); border-radius: 14px; padding: 1.3rem 1.35rem; box-shadow: 0 24px 56px -20px rgba(0, 0, 0, 0.6); display: flex; flex-direction: column; gap: 0.9rem; }
+    .m-head { display: flex; align-items: center; justify-content: space-between; padding-bottom: 0.7rem; border-bottom: 1px solid var(--divider); }
+    .m-head h3 { margin: 0; font-size: 1.04rem; font-weight: 800; }
+    .m-x { appearance: none; border: 0; background: transparent; color: var(--muted); width: 30px; height: 30px; border-radius: 7px; font-size: 1.3rem; cursor: pointer; }
+    .field-group { display: flex; flex-direction: column; gap: 0.4rem; }
+    .field-label { font-family: var(--font-ui); font-size: 0.74rem; font-weight: 700; color: var(--ink); }
+    .two-col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.85rem; }
+
+    /* Brush & Badge Editors inside QR Studio Modal */
+    .brush-row { display: flex; gap: 0.38rem; flex-wrap: wrap; }
+    .brush-btn { position: relative; overflow: hidden; appearance: none; border: 1.5px solid var(--border); background: var(--surface); color: var(--ink-secondary); border-radius: 8px; padding: 0.4rem 0.62rem; display: inline-flex; align-items: center; gap: 0.34rem; cursor: pointer; font-family: var(--font-alt); font-size: 0.72rem; font-weight: 600; }
+    .brush-btn.is-active { border-color: var(--brush-c, var(--ink)); color: var(--ink); font-weight: 700; background: var(--surface-subtle); }
+    .brush-btn svg { width: 15px; height: 15px; }
+    .brush-btn input[type="color"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+    .badge-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.42rem; }
+    .badge-tile { appearance: none; border: 1.5px solid var(--border); background: var(--surface); color: var(--ink-secondary); border-radius: 9px; padding: 0.5rem 0.3rem; display: flex; flex-direction: column; align-items: center; gap: 0.28rem; cursor: pointer; font-family: var(--font-alt); font-size: 0.68rem; font-weight: 600; }
+    .badge-tile.is-active { border-color: var(--red); background: #fff1f2; color: #b91c1c; font-weight: 700; }
+    .shell[data-theme="dark"] .badge-tile.is-active { background: rgba(238, 0, 0, 0.16); color: #fca5a5; }
+    .badge-well { width: 34px; height: 34px; border-radius: 999px; background: #fff; border: 1px solid #e4e4e7; display: flex; align-items: center; justify-content: center; }
+    .badge-well svg { width: 22px; height: 22px; }
+
+    .poster-mini-preview {
+      display: flex; align-items: center; justify-content: center; gap: 1rem; padding: 0.9rem;
+      background: #fff; border: 4px solid #ee0000; border-radius: 14px; color: #111;
+    }
+    .poster-mini-qr { position: relative; width: 108px; height: 108px; border: 2px solid #18181b; border-radius: 10px; padding: 5px; background: #fff; flex-shrink: 0; }
+    .poster-mini-qr svg, .poster-mini-qr img { width: 100%; height: 100%; display: block; object-fit: contain; }
+    .poster-mini-badge { position: absolute; left: 50%; top: 50%; width: 28px; height: 28px; transform: translate(-50%, -50%); border-radius: 999px; background: #fff; border: 1.5px solid #e4e4e7; display: flex; align-items: center; justify-content: center; }
+    .poster-mini-badge svg { width: 18px; height: 18px; }
+
+    .seg-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.4rem; }
+    .seg-btn { appearance: none; height: 36px; border: 1.5px solid var(--border); background: var(--surface); color: var(--ink-secondary); border-radius: 8px; font-family: var(--font-alt); font-size: 0.78rem; font-weight: 600; cursor: pointer; }
+    .seg-btn.is-active { background: #fff1f2; border-color: var(--red); color: #b91c1c; font-weight: 700; }
+    .shell[data-theme="dark"] .seg-btn.is-active { background: rgba(238, 0, 0, 0.18); color: #fca5a5; }
+
+    .opt-editor-row { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 0.42rem; align-items: center; }
+    .opt-radio { width: 28px; height: 28px; border-radius: 7px; border: 1.5px solid var(--border-strong); background: var(--surface-subtle); color: var(--ink); font-weight: 800; font-size: 0.74rem; cursor: pointer; }
+    .opt-radio.is-correct { border-color: #16a34a; background: #16a34a; color: #fff; }
+    .img-pick-btn { position: relative; overflow: hidden; height: 36px; padding: 0 0.65rem; border: 1px solid var(--border-strong); border-radius: 7px; background: var(--surface-subtle); color: var(--ink-secondary); font-family: var(--font-alt); font-size: 0.72rem; font-weight: 600; display: inline-flex; align-items: center; cursor: pointer; white-space: nowrap; }
+    .img-pick-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+    .link-pick-list { display: flex; flex-direction: column; gap: 0.36rem; max-height: 290px; overflow-y: auto; }
+    .link-hint { font-family: var(--font-alt); font-size: 0.72rem; font-weight: 500; color: var(--muted); margin-top: -0.35rem; }
+    .link-pick-item {
+      width: 100%; appearance: none; text-align: left; padding: 0.56rem 0.75rem; border-radius: 9px;
+      border: 1px solid var(--border); background: var(--surface); color: var(--ink); cursor: pointer;
+      display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; font-family: var(--font-alt); font-size: 0.78rem;
+      user-select: none;
+    }
+    .link-pick-item:hover { border-color: #7c3aed; background: #f5f3ff; color: #111; }
+    .link-pick-item.is-selected { border-color: #16a34a; background: var(--ok-bg); color: var(--ok-ink); font-weight: 700; }
+
+    /* Full Question & Answer Preview Modal (stacked above linkModal) */
+    #qPreviewModal { z-index: 90; }
+    .qp-head-left { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
+    .qp-pill { font-family: var(--font-alt); font-size: 0.68rem; font-weight: 700; padding: 0.16rem 0.5rem; border-radius: 999px; background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; white-space: nowrap; }
+    .qp-pill.is-ow { background: #fffbeb; color: #b45309; border-color: #fde68a; }
+    .shell[data-theme="dark"] .qp-pill { background: rgba(37, 99, 235, 0.18); color: #93c5fd; border-color: rgba(96, 165, 250, 0.45); }
+    .shell[data-theme="dark"] .qp-pill.is-ow { background: rgba(217, 119, 6, 0.18); color: #fcd34d; border-color: rgba(251, 191, 36, 0.45); }
+    .qp-text { margin: 0; font-family: var(--font-ui); font-size: 0.94rem; font-weight: 600; line-height: 1.55; color: var(--ink); white-space: pre-wrap; }
+    .qp-img { width: 100%; max-height: 220px; object-fit: contain; border-radius: 9px; border: 1px solid var(--border); background: var(--surface-subtle); }
+    .qp-label { font-family: var(--font-ui); font-size: 0.68rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+    .qp-ans-box { background: #141418; color: #4ade80; border-radius: 9px; padding: 0.72rem 0.9rem; font-family: ui-monospace, Menlo, monospace; font-size: 0.86rem; font-weight: 700; display: flex; flex-direction: column; gap: 0.28rem; }
+    .qp-ans-box em { font-style: normal; color: #71717a; margin-right: 0.35rem; }
+    .qp-regex-line { font-size: 0.73rem; font-weight: 500; color: #cbd5e1; }
+    .qp-opts { display: flex; flex-direction: column; gap: 0.42rem; }
+    .qp-opt { display: flex; align-items: center; gap: 0.6rem; padding: 0.56rem 0.72rem; border-radius: 9px; border: 1px solid var(--border); background: var(--surface-subtle); font-family: var(--font-alt); font-size: 0.82rem; color: var(--ink); }
+    .qp-opt.is-correct { border-color: var(--ok-border); background: var(--ok-bg); color: var(--ok-ink); font-weight: 700; }
+    .qp-opt-key { width: 22px; height: 22px; border-radius: 6px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink); font-family: var(--font-ui); font-size: 0.72rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .qp-opt.is-correct .qp-opt-key { border-color: #16a34a; background: #16a34a; color: #fff; }
+    .qp-opt-img { width: 38px; height: 38px; border-radius: 6px; object-fit: cover; border: 1px solid var(--border); flex-shrink: 0; }
+    .qp-opt-tag { margin-left: auto; font-size: 0.68rem; font-weight: 800; white-space: nowrap; }
+    .qp-meta { font-family: var(--font-alt); font-size: 0.74rem; color: var(--muted); font-weight: 600; }
+    .qp-foot { display: flex; align-items: center; justify-content: space-between; gap: 0.55rem; padding-top: 0.65rem; border-top: 1px solid var(--divider); flex-wrap: wrap; }
+    .qp-actions { display: flex; align-items: center; gap: 0.45rem; }
+    .qp-close-btn { appearance: none; border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink); border-radius: 8px; padding: 0.52rem 0.9rem; font-family: var(--font-ui); font-size: 0.78rem; font-weight: 700; cursor: pointer; }
+    .qp-close-btn:hover { border-color: var(--ink); background: var(--surface-subtle); }
+    .qp-link-btn { appearance: none; border: 1px solid #c40000; background: linear-gradient(180deg, #f31414 0%, #dc0000 100%); color: #fff; border-radius: 8px; padding: 0.52rem 0.95rem; font-family: var(--font-ui); font-size: 0.78rem; font-weight: 700; cursor: pointer; }
+    .qp-link-btn:disabled { border-color: var(--ok-border); background: var(--ok-bg); color: var(--ok-ink); cursor: default; }
+
+    .sb-term { display: flex; align-items: center; gap: 0.45rem; padding: 0.6rem 0.85rem; border-radius: 9px; border: 1px solid var(--border-strong); background: var(--surface-subtle); }
+    .sb-term span { font-family: ui-monospace, Menlo, monospace; font-size: 0.78rem; font-weight: 700; color: var(--red); }
+    .sb-term input { flex: 1; border: 0; outline: 0; background: transparent; color: var(--ink); font-family: var(--font-alt); font-size: 0.86rem; }
+    .sb-result { padding: 0.72rem 0.9rem; border-radius: 9px; font-family: var(--font-alt); font-size: 0.81rem; font-weight: 700; border: 1px solid var(--ok-border); background: var(--ok-bg); color: var(--ok-ink); }
+    .sb-result.is-wrong { border-color: rgba(238, 0, 0, 0.4); background: rgba(238, 0, 0, 0.08); color: var(--red); }
+
+    .save-btn { width: 100%; appearance: none; border: 1px solid #c40000; border-radius: 9px; padding: 0.78rem 1.15rem; font-family: var(--font-ui); font-size: 0.84rem; font-weight: 700; color: #fff; background: linear-gradient(180deg, #f31414 0%, #dc0000 100%); cursor: pointer; }
+
+    .toast { position: fixed; right: 1.25rem; bottom: 1.25rem; background: #111111; color: #fff; font-family: var(--font-alt); font-size: 0.8rem; font-weight: 600; padding: 0.65rem 1rem; border-radius: 8px; border-left: 3px solid var(--red); opacity: 0; transform: translateY(8px); pointer-events: none; transition: opacity 160ms ease, transform 180ms ease; z-index: 95; }
+    .toast.is-show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 1120px) { .qr-grid, .q-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 720px) {
+      .shell { padding: 1rem 0.75rem 2.5rem; }
+      .top-utility, .header-row, .tab-bar, .loc-strip, .pane { padding-left: 1rem; padding-right: 1rem; }
+      .qr-grid, .q-grid, .two-col, .q-opts { grid-template-columns: 1fr; }
+      .badge-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell" id="shell" data-theme="light">
+    <div class="wrap">
+      <section class="main-card" aria-label="QR and Questions Manager">
+
+        <!-- Hero Band -->
+        <div class="hero-band">
+          <div class="accent-rule"></div>
+          <svg class="hero-art" viewBox="0 0 1200 120" preserveAspectRatio="xMidYMid slice" fill="none" aria-hidden="true">
+            <!-- QR Matrix & Finder Corners -->
+            <g stroke="#ee0000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.26">
+              <rect x="528" y="20" width="26" height="26" rx="4" />
+              <rect x="535" y="27" width="12" height="12" rx="1.5" fill="#ee0000" fill-opacity="0.35" stroke="none" />
+              <rect x="572" y="20" width="26" height="26" rx="4" />
+              <rect x="579" y="27" width="12" height="12" rx="1.5" fill="#ee0000" fill-opacity="0.35" stroke="none" />
+              <rect x="528" y="64" width="26" height="26" rx="4" />
+              <rect x="535" y="71" width="12" height="12" rx="1.5" fill="#ee0000" fill-opacity="0.35" stroke="none" />
+              <rect x="572" y="64" width="8" height="8" rx="1.5" fill="#ee0000" fill-opacity="0.45" stroke="none" />
+              <rect x="586" y="78" width="12" height="12" rx="2" fill="#ee0000" fill-opacity="0.28" stroke="none" />
+              <rect x="560" y="50" width="8" height="8" rx="1.5" fill="#ee0000" fill-opacity="0.3" stroke="none" />
+            </g>
+            <!-- Link Connector -->
+            <path d="M614 55 H686 C702 55 702 55 718 55" stroke="#ee0000" stroke-opacity="0.26" stroke-width="1.8" stroke-dasharray="4 5" />
+            <circle cx="650" cy="55" r="9" stroke="#ee0000" stroke-opacity="0.32" stroke-width="1.6" />
+            <path d="M646 55 h8" stroke="#ee0000" stroke-opacity="0.36" stroke-width="1.8" stroke-linecap="round" />
+            <!-- Question & MCQ Option Card -->
+            <g stroke="#ee0000" stroke-opacity="0.24" stroke-width="1.7" stroke-linecap="round">
+              <rect x="706" y="18" width="166" height="82" rx="10" />
+              <path d="M726 42 a9 9 0 1 1 14 7 c-3 2-5 4-5 7" />
+              <circle cx="735" cy="65" r="1.6" fill="#ee0000" fill-opacity="0.45" stroke="none" />
+              <line x1="762" y1="36" x2="848" y2="36" />
+              <line x1="762" y1="54" x2="836" y2="54" stroke-opacity="0.18" />
+              <line x1="762" y1="72" x2="852" y2="72" stroke-opacity="0.18" />
+              <circle cx="852" cy="54" r="3" fill="#ee0000" fill-opacity="0.3" stroke="none" />
+            </g>
+          </svg>
+          <div class="top-utility">
+            <button type="button" class="theme-seg" id="themeBtn" aria-pressed="false" aria-label="Toggle theme">
+              <span class="theme-seg-thumb"></span>
+              <svg class="theme-seg-icon icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+              <svg class="theme-seg-icon icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            </button>
+          </div>
+          <div class="header-row">
+            <div class="title-lockup"><h1 class="page-title">QR &amp; Questions<span class="dot">.</span></h1></div>
+            <div class="header-actions">
+              <button type="button" class="btn amber" id="addLocBtn">+ Location</button>
+              <button type="button" class="btn blue" id="addQBtn">+ Question</button>
+              <button type="button" class="btn red" id="addQrBtn">+ Create QR</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Strictly 2 Tabs -->
+        <div class="tab-bar">
+          <div class="main-tabs" role="tablist">
+            <button type="button" class="main-tab is-active" data-tab="qrs" role="tab" aria-selected="true">
+              <span>QR Codes</span><span class="tab-badge" id="qrTabCount">15</span>
+            </button>
+            <button type="button" class="main-tab" data-tab="questions" role="tab" aria-selected="false">
+              <span>Questions</span><span class="tab-badge" id="qTabCount">75</span>
+            </button>
+          </div>
+          <div class="top-stats">
+            <span><strong id="statLocs">15</strong> locations</span>
+            <span class="s-sep"></span>
+            <span><strong id="statLinked">3</strong> linked</span>
+            <span class="s-sep"></span>
+            <span><strong id="statUnlinked">12</strong> unlinked</span>
+          </div>
+        </div>
+
+        <!-- TAB 1: QR CODES (location-numbered, internal-only note, link later) -->
+        <div id="paneQrs">
+          <div class="loc-strip" id="locStrip"><span class="strip-label">Locations</span></div>
+          <div class="pane">
+            <div class="toolbar">
+              <div class="filters">
+                <input type="search" id="qrSearch" class="text-input search-box" placeholder="Search QR ID, location, note..." />
+                <div class="dd" id="qrLinkDd">
+                  <button type="button" class="dd-trigger"><span>All QRs</span><svg class="dd-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg></button>
+                  <div class="dd-menu">
+                    <button type="button" class="dd-opt is-selected" data-val="all">All QRs</button>
+                    <button type="button" class="dd-opt" data-val="linked">Linked</button>
+                    <button type="button" class="dd-opt" data-val="unlinked">Unlinked</button>
+                  </div>
+                </div>
+              </div>
+              <span class="top-stats" style="padding:0;" id="qrShownNote"></span>
+            </div>
+            <div class="qr-grid" id="qrGrid"></div>
+          </div>
+        </div>
+
+        <!-- TAB 2: QUESTIONS (independent IDs Q-01..Q-75, compact 3-col Terminal Grid) -->
+        <div id="paneQuestions" hidden>
+          <div class="pane">
+            <div class="toolbar">
+              <div class="filters">
+                <input type="search" id="qSearch" class="text-input search-box" placeholder="Search Q-ID or text..." />
+                <div class="dd" id="qTypeDd">
+                  <button type="button" class="dd-trigger"><span>All Types</span><svg class="dd-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg></button>
+                  <div class="dd-menu">
+                    <button type="button" class="dd-opt is-selected" data-val="all">All Types</button>
+                    <button type="button" class="dd-opt" data-val="mcq">MCQ</button>
+                    <button type="button" class="dd-opt" data-val="one_word">One-Word</button>
+                  </div>
+                </div>
+                <div class="dd" id="qLinkDd">
+                  <button type="button" class="dd-trigger"><span>All Links</span><svg class="dd-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg></button>
+                  <div class="dd-menu">
+                    <button type="button" class="dd-opt is-selected" data-val="all">All Links</button>
+                    <button type="button" class="dd-opt" data-val="linked">Linked to QR</button>
+                    <button type="button" class="dd-opt" data-val="free">Unlinked</button>
+                  </div>
+                </div>
+              </div>
+              <span class="top-stats" style="padding:0;" id="qShownNote"></span>
+            </div>
+            <div class="q-grid" id="qGrid"></div>
+          </div>
+        </div>
+
+      </section>
+    </div>
+
+    <!-- Modal: Create / Edit QR (decoupled from questions; internal placement note NEVER printed!) -->
+    <div class="modal-backdrop" id="qrModal" aria-hidden="true">
+      <div class="modal-card">
+        <div class="m-head"><h3 id="qrModalTitle">Create QR</h3><button type="button" class="m-x" data-close="qrModal">&times;</button></div>
+
+        <div class="poster-mini-preview" id="qrModalPreview">
+          <div class="poster-mini-qr">
+            <svg id="qrPrevSvg" viewBox="0 0 25 25" shape-rendering="crispEdges"></svg>
+            <img id="qrPrevImg" alt="" hidden />
+            <span class="poster-mini-badge" id="qrPrevBadge"></span>
+          </div>
+          <div style="text-align:left;min-width:0;">
+            <div id="qrPrevBanner" style="font-size:0.65rem;font-weight:800;letter-spacing:0.12em;text-transform:uppercase;color:#ee0000;">CHARUSAT RED HAT DAY 2026</div>
+            <div id="qrPrevLoc" style="font-size:1.15rem;font-weight:800;margin-top:3px;">Location - 1</div>
+            <div style="font-size:0.68rem;color:#71717a;margin-top:4px;">Print stays clean — note &amp; ID hidden.</div>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="field-group">
+            <span class="field-label">Location</span>
+            <div class="dd" id="qrLocDd">
+              <button type="button" class="dd-trigger" id="qrLocBtn"><span id="qrLocLabel">CP-01 — Location - 1</span><svg class="dd-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg></button>
+              <div class="dd-menu" id="qrLocMenu"></div>
+            </div>
+          </div>
+          <div class="field-group">
+            <label for="qrBanner" class="field-label">Poster Banner Text</label>
+            <input type="text" id="qrBanner" class="text-input" value="CHARUSAT RED HAT DAY 2026" />
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label for="qrNote" class="field-label">Internal Placement Note <span style="font-weight:500;color:var(--muted);">(website only, never printed)</span></label>
+          <input type="text" id="qrNote" class="text-input" placeholder="e.g. Behind left staircase pillar, 5ft height" />
+        </div>
+
+        <div class="field-group">
+          <span class="field-label">QR Brush Color</span>
+          <div class="brush-row" id="qrBrushRow"></div>
+        </div>
+
+        <div class="field-group">
+          <span class="field-label">Center Badge</span>
+          <div class="badge-grid" id="qrBadgeGrid"></div>
+        </div>
+
+        <div class="field-group">
+          <span class="field-label">Custom QR Artwork <span style="font-weight:500;color:var(--muted);">(optional upload)</span></span>
+          <div style="display:flex;align-items:center;gap:0.5rem;">
+            <label class="img-pick-btn"><span>Upload Image</span><input type="file" accept="image/*" id="qrCustomFile" /></label>
+            <button type="button" class="ico-btn del" id="qrCustomClear" title="Revert to generated" hidden></button>
+            <span id="qrCustomNote" style="font-size:0.72rem;color:var(--muted);font-family:var(--font-alt);">Using auto-generated QR</span>
+          </div>
+        </div>
+
+        <button type="button" class="save-btn" id="qrSaveBtn">Save QR</button>
+      </div>
+    </div>
+
+    <!-- Modal: Link QR <-> Question (Unlinked / MCQ / One-Word) -->
+    <div class="modal-backdrop" id="linkModal" aria-hidden="true">
+      <div class="modal-card" style="max-width:540px;">
+        <div class="m-head"><h3 id="lmTitle">Link Question to QR</h3><button type="button" class="m-x" data-close="linkModal">&times;</button></div>
+        <div style="display:flex;gap:0.5rem;">
+          <input type="search" id="linkSearch" class="text-input" placeholder="Search Q-ID, MCQ, One-Word..." style="flex:1;" />
+          <div class="dd" id="linkTypeDd" style="min-width:128px;">
+            <button type="button" class="dd-trigger"><span>All</span><svg class="dd-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg></button>
+            <div class="dd-menu">
+              <button type="button" class="dd-opt is-selected" data-val="all">All</button>
+              <button type="button" class="dd-opt" data-val="mcq">MCQ</button>
+              <button type="button" class="dd-opt" data-val="one_word">One-Word</button>
+            </div>
+          </div>
+        </div>
+        <div class="link-hint" id="linkModalHint">Click to link &middot; Double-click to open full question &amp; answer</div>
+        <div class="link-pick-list" id="linkPickList"></div>
+      </div>
+    </div>
+
+    <!-- Modal: Full Question & Answer Preview (opened on double-click inside Link Modal) -->
+    <div class="modal-backdrop" id="qPreviewModal" aria-hidden="true">
+      <div class="modal-card" style="max-width:540px;" role="dialog" aria-modal="true" aria-labelledby="qpTitle">
+        <div class="m-head">
+          <div class="qp-head-left">
+            <h3 id="qpTitle">Q-01</h3>
+            <span class="qp-pill" id="qpTypePill">One-Word</span>
+          </div>
+          <button type="button" class="m-x" data-close="qPreviewModal" aria-label="Close question preview">&times;</button>
+        </div>
+        <div id="qpBody" style="display:flex;flex-direction:column;gap:0.75rem;"></div>
+        <div class="qp-foot">
+          <span class="qp-meta" id="qpMeta"></span>
+          <div class="qp-actions">
+            <button type="button" class="qp-close-btn" id="qpCloseBtn">Close</button>
+            <button type="button" class="qp-link-btn" id="qpLinkBtn">Link to QR</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: Add Location -->
+    <div class="modal-backdrop" id="locModal" aria-hidden="true">
+      <div class="modal-card" style="max-width:430px;overflow:visible;">
+        <div class="m-head"><h3>Add Location</h3><button type="button" class="m-x" data-close="locModal">&times;</button></div>
+        <div class="two-col">
+          <div class="field-group"><label for="locCp" class="field-label">Code</label><input type="text" id="locCp" class="text-input" /></div>
+          <div class="field-group"><span class="field-label">Level</span>
+            <div class="dd" id="locLvlDd">
+              <button type="button" class="dd-trigger" id="locLvlBtn"><span id="locLvlLabel">Easy</span><svg class="dd-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg></button>
+              <div class="dd-menu">
+                <button type="button" class="dd-opt is-selected" data-val="1">Easy</button>
+                <button type="button" class="dd-opt" data-val="2">Medium</button>
+                <button type="button" class="dd-opt" data-val="3">Hard</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="field-group"><label for="locName" class="field-label">Location Name</label><input type="text" id="locName" class="text-input" placeholder="e.g. Location - 16" /></div>
+        <div class="field-group"><label for="locRiddle" class="field-label">Riddle (optional)</label><textarea id="locRiddle" class="text-area" placeholder="Campus clue leading teams here..."></textarea></div>
+        <button type="button" class="save-btn" id="locSaveBtn">Add Location</button>
+      </div>
+    </div>
+
+    <!-- Modal: Add / Edit Question (MCQ with Images OR One-Word: Answer + Regex ONLY) -->
+    <div class="modal-backdrop" id="qModal" aria-hidden="true">
+      <div class="modal-card">
+        <div class="m-head"><h3 id="qmTitle">Add Question</h3><button type="button" class="m-x" data-close="qModal">&times;</button></div>
+        <div class="seg-row" id="qmTypeRow">
+          <button type="button" class="seg-btn is-active" data-qt="mcq">MCQ</button>
+          <button type="button" class="seg-btn" data-qt="one_word">One-Word</button>
+        </div>
+        <div class="two-col">
+          <div class="field-group"><label for="qmPts" class="field-label">Points</label><input type="number" id="qmPts" class="text-input" value="100" min="10" step="10" /></div>
+          <div class="field-group"><label for="qmSec" class="field-label">Timer (sec)</label><input type="number" id="qmSec" class="text-input" value="50" min="10" step="5" /></div>
+        </div>
+        <div class="field-group"><label for="qmText" class="field-label">Question Text</label><textarea id="qmText" class="text-area" placeholder="Write question..."></textarea></div>
+        <div class="field-group">
+          <span class="field-label">Question Image (optional)</span>
+          <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+            <label class="img-pick-btn"><span>Upload Image</span><input type="file" accept="image/*" id="qmImgInput" /></label>
+            <button type="button" class="ico-btn del" id="qmImgClear" title="Remove" hidden></button>
+            <img id="qmImgPrev" class="q-img-thumb" alt="" hidden />
+          </div>
+        </div>
+        <div id="qmMcqFields" class="field-group">
+          <span class="field-label">Options (click letter to mark correct)</span>
+          <div id="qmOptsWrap" style="display:flex;flex-direction:column;gap:0.4rem;"></div>
+        </div>
+        <div id="qmOwFields" class="two-col" hidden>
+          <div class="field-group"><label for="qmAnswer" class="field-label">Answer</label><input type="text" id="qmAnswer" class="text-input" placeholder="e.g. RPM" /></div>
+          <div class="field-group"><label for="qmRegex" class="field-label">Regex</label><input type="text" id="qmRegex" class="text-input" placeholder="e.g. ^rpm$" /></div>
+        </div>
+        <button type="button" class="save-btn" id="qmSaveBtn">Save Question</button>
+      </div>
+    </div>
+
+    <!-- Modal: Quick Test Answer (no need for a 3rd tab!) -->
+    <div class="modal-backdrop" id="testModal" aria-hidden="true">
+      <div class="modal-card" style="max-width:480px;">
+        <div class="m-head"><h3 id="tmTitle">Test Question</h3><button type="button" class="m-x" data-close="testModal">&times;</button></div>
+        <div id="tmPrompt" style="font-size:0.86rem;font-weight:600;line-height:1.45;"></div>
+        <div id="tmArea"></div>
+        <button type="button" class="save-btn" id="tmCheckBtn">Check Answer</button>
+        <div id="tmResult"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function initDecoupledManager() {
+      const LINK_ICO  = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>';
+      const PLAY_ICO  = '<svg viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
+      const EDIT_ICO  = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+      const PRINT_ICO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>';
+      const DEL_ICO   = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>';
+      const CLOCK_ICO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>';
+      const BOLT_ICO  = '<svg viewBox="0 0 24 24" fill="currentColor"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>';
+
+      const BRUSHES = [
+        { label: 'Crimson', color: '#ee0000' },
+        { label: 'Cobalt', color: '#2563eb' },
+        { label: 'Emerald', color: '#16a34a' },
+        { label: 'Amber', color: '#d97706' },
+        { label: 'Violet', color: '#7c3aed' }
+      ];
+
+      /* 4 fixed-color authentic badges */
+      const BADGES = {
+        fedora:   { label: 'Red Hat',     svg: '<svg viewBox="0 0 320 220"><path d="M87 79 C56 80, 30 88, 26 102 C20 136, 82 174, 174 180 C248 185, 298 160, 294 130 C290 108, 260 100, 240 98 L87 79 Z" fill="#EE0000"/><path d="M80 100 L99 46 C104 32, 118 26, 134 31 C144 34, 150 40, 158 35 C168 28, 180 26, 198 32 C216 38, 228 47, 232 62 L244 118 C166 142, 100 128, 80 100 Z" fill="#EE0000"/><path d="M87 80 C106 106, 168 122, 240 99 L244 118 C166 142, 100 128, 80 100 Z" fill="#111111"/></svg>' },
+        terminal: { label: 'Linux Shell', svg: '<svg viewBox="0 0 36 32"><rect x="1.5" y="2" width="33" height="28" rx="5" fill="#0f172a" stroke="#475569" stroke-width="1.5"/><rect x="1.5" y="2" width="33" height="7" rx="3" fill="#1e293b"/><circle cx="6.5" cy="5.5" r="1.4" fill="#ef4444"/><circle cx="11" cy="5.5" r="1.4" fill="#f59e0b"/><circle cx="15.5" cy="5.5" r="1.4" fill="#22c55e"/><text x="6" y="21" fill="#22c55e" font-family="monospace" font-size="11" font-weight="800">$</text><polyline points="14 14 19 18 14 22" fill="none" stroke="#4ade80" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="22" y="20" width="7" height="2.6" rx="1" fill="#4ade80"/></svg>' },
+        penguin:  { label: 'Tux Penguin', svg: '<svg viewBox="0 0 64 64"><ellipse cx="20" cy="55" rx="10" ry="5" transform="rotate(-8 20 55)" fill="#f59e0b" stroke="#b45309" stroke-width="1.2"/><ellipse cx="44" cy="55" rx="10" ry="5" transform="rotate(8 44 55)" fill="#f59e0b" stroke="#b45309" stroke-width="1.2"/><path d="M16 33 C11 40 9 47 13 49 C16 50 20 44 21 38 Z" fill="#111111"/><path d="M48 33 C53 40 55 47 51 49 C48 50 44 44 43 38 Z" fill="#111111"/><ellipse cx="32" cy="39" rx="17" ry="18.5" fill="#111111"/><ellipse cx="32" cy="41" rx="11.5" ry="14" fill="#ffffff"/><circle cx="32" cy="18" r="12.5" fill="#111111"/><ellipse cx="27.2" cy="16.2" rx="4.2" ry="5.1" fill="#ffffff"/><ellipse cx="36.8" cy="16.2" rx="4.2" ry="5.1" fill="#ffffff"/><circle cx="28.3" cy="16.8" r="2.1" fill="#111111"/><circle cx="35.7" cy="16.8" r="2.1" fill="#111111"/><path d="M23.5 21.8 Q32 18.2 40.5 21.8 Q39.2 26.8 32 28.4 Q24.8 26.8 23.5 21.8 Z" fill="#f59e0b" stroke="#b45309" stroke-width="1"/></svg>' },
+        crown:    { label: 'Crown',       svg: '<svg viewBox="0 0 40 34"><path d="M4 25 L2 9 L12 16 L20 4 L28 16 L38 9 L36 25 Z" fill="#fbbf24" stroke="#b45309" stroke-width="1.6" stroke-linejoin="round"/><rect x="4" y="25" width="32" height="5.5" rx="2" fill="#d97706" stroke="#92400e" stroke-width="1.2"/><circle cx="20" cy="4.5" r="2.4" fill="#ef4444"/><circle cx="3" cy="9" r="2" fill="#ef4444"/><circle cx="37" cy="9" r="2" fill="#ef4444"/><circle cx="20" cy="21" r="2.5" fill="#dc2626"/><circle cx="11.5" cy="21.5" r="1.8" fill="#2563eb"/><circle cx="28.5" cy="21.5" r="1.8" fill="#16a34a"/></svg>' }
+      };
+
+      const brushSvg = (c) => '<svg viewBox="0 0 24 24" fill="none"><path d="M18.37 2.63a2.12 2.12 0 0 1 3 3L14 13l-4 1 1-4 7.37-7.37Z" fill="' + c + '" stroke="' + c + '" stroke-width="1.4" stroke-linejoin="round"/><path d="M9 14c-2.5 0-4.5 1.8-4.5 4.2 0 1.3-.9 2.3-2 2.8 2.4.5 5.4.4 7.2-.9 1.6-1.1 2-3.4-.7-6.1Z" fill="' + c + '"/></svg>';
+
+      let locations = [{"id":"loc_1","cp":"CP-01","name":"Location - 1","level":1,"riddle":"Green is your first clue,\nBut green alone won't see you through.\nLook beyond the trees and ground,\nFor a place where knowledge is profound.  \nThree letters hold the key,\nA college name is what you seek.\nThink of medicine, prescriptions, and care—\nThen find the garden hiding there."},{"id":"loc_3","cp":"CP-02","name":"Location - 2","level":1,"riddle":"Machines that think, and data that flows,\nIn this place, intelligence grows.  \nDon't search below, don't search above,\nOne floor up is where you must shove. \nFind the place where corridors meet,\nWhere students pause before they leave.\nA number and letter mark your way,\nThen find the open space where people stay."},{"id":"loc_5","cp":"CP-03","name":"Location - 3","level":1,"riddle":"When lectures end and stomachs call,\nStudents gather, one and all. \nFind a place where friends unite,\nFor a little break before the next fight. \nNearby, something peaceful catches your eye,\nReflecting the clouds beneath the sky. \nFollow that hint and you will find,\nThe next secret waiting close behind."},{"id":"loc_6","cp":"CP-04","name":"Location - 4","level":1,"riddle":"A place where moments take the light,\nWhere cheers can echo day or night. \nBehind the scenes, something stands high,\nHolding a treasure you can't deny. \nOne brings applause, one brings life,\nTogether they make your next clue right.\nFind where these two quietly stay,\nAnd your hunt continues on its way."},{"id":"loc_11","cp":"CP-05","name":"Location - 5","level":1,"riddle":"No students live here, yet it has its own space,\nWith little visitors you won't see in every place. \nSome walk, some crawl, some may fly,\nLook around and you might wonder why. \nNot a zoo, but creatures stay near,\nFind the place where they are cared for here. \nFollow the paws, the wings, or the sound,\nYour next hidden clue can be found around."},{"id":"loc_2","cp":"CP-06","name":"Location - 6","level":2,"riddle":"Where ideas turn into lines of code,\nAnd digital dreams begin to load. \nScreens may glow and logic may flow,\nBut the name of this place is what you must know. \nLook for a name that begins with “C”,\nA place where technology holds the key. \nNot every screen will lead you there,\nFind the place where applications fill the air. \nDecode the clue, follow the sign,\nAnd the next treasure will be yours to find!"},{"id":"loc_4","cp":"CP-07","name":"Location - 7","level":2,"riddle":"Not a garden, not a gate,\nYet many footsteps meet their fate. \nIts name carries a story of its own,\nA familiar name carved into stone. \nFind the place whose title sounds like a person,\nAnd your treasure hunt takes a new version. \nLook carefully, don't rush past,\nYour next clue is waiting there at last."},{"id":"loc_7","cp":"CP-08","name":"Location - 8","level":2,"riddle":"Where bytes and brains come together,\nStudents chase their dreams in every weather. \nA place of learning, known by a star,\nFind the college that isn't very far. \nOnce you've found where the tech minds stay,\nLook for the spot that can brighten your day. \nA little corner where cravings may start,\nFind the place that wins the sweetest heart."},{"id":"loc_8","cp":"CP-09","name":"Location - 9","level":2,"riddle":"Every journey on campus has a start,\nAnd this is where you play your part. \nStudents arrive, the day begins,\nAnd countless footsteps cross within. \nLook for the place where paths unite,\nWhere coming in feels just right. \nNot every doorway holds the key,\nFind the first welcome the campus gives thee. \nOnce you've found where journeys begin,\nYour next clue is waiting just within."},{"id":"loc_10","cp":"CP-10","name":"Location - 10","level":2,"riddle":"I travel without footsteps, yet I carry a voice,\nI cross a silent distance without making a noise.\nA pulse may become a message, a signal may become sound,\nAnd unseen paths may connect what cannot be found.  \nSeek not the place where such messages are merely read,\nBut where their hidden language is taught instead.\nAmong the numbered homes of engineering minds,\nI follow five before me, yet leave their names behind.  \nDo not stop where the first footsteps meet the floor;\nthe answer waits where the journey has gone a little more.\nThere, rooms may open on either side of your way,\nwhile the path between them gives nothing away.  \nFollow the language of signals,\nthe number that comes after five,\nand the level reached after one more rise.\nThree thoughts, one place —\nwhere does the trail arrive?"},{"id":"loc_9","cp":"CP-11","name":"Location - 11","level":3,"riddle":"When books are closed and the lessons are done,\nThere's another place where battles are won. \nNo swords are needed, no armies in sight,\nJust skill, speed, and the will to fight. \nWhere cheers can rise and footsteps race,\nWhere every challenger finds their place. \nLeave the classrooms, follow the sound,\nWhere energy and competition surround. \nYour next clue waits where champions train,\nFind the place where effort beats the strain."},{"id":"loc_12","cp":"CP-12","name":"Location - 12","level":3,"riddle":"Many green corners may cross your way,\nBut only one holds what you seek today. \nA certain building carries your clue,\nA letter and number will guide you through. \nDon't climb the stairs, stay close to the ground,\nLook for the little green space around. \nWhen the right building comes into view,\nThe hidden treasure is waiting for you."},{"id":"loc_13","cp":"CP-13","name":"Location - 13","level":3,"riddle":"When someone needs a helping hand,\nThere's a place where caring hearts stand. \nWhere knowledge meets a helping soul,\nAnd healing is always the goal. \nLook for the place where patients come,\nWhere caring hands get things done. \nIt's part of the campus, yet serves a greater need,\nFind the place where health takes the lead. \nYour next clue waits where care begins,\nGo find it before someone else wins!"},{"id":"loc_14","cp":"CP-14","name":"Location - 14","level":3,"riddle":"Where caring hands are trained with care,\nAnd helping others becomes a daily affair. \nWhite coats may pass and footsteps may flow,\nLearning to heal is what they know. \nLook for the place where compassion is taught,\nWhere knowledge and kindness become one thought. \nA name from the campus will guide your way,\nFind this place and your clue won't stay away."},{"id":"loc_15","cp":"CP-15","name":"Location - 15","level":3,"riddle":"Where metal meets the hands of skill,\nAnd turning wheels obey your will. \nSparks may fly, and tools may sound,\nWhile curious minds gather around. \nNot a classroom, yet lessons are made,\nWith gears and machines that never fade. \nFollow the sound of work in motion,\nFind the place where machines meet devotion"}];
+      let questions = [{"id":"Q-01","type":"one_word","text":"Open source applications Which command-line package management tool did Red Hat originally develop and fund to establish a standardized binary package format across Linux distributions?","image":"","options":[{"id":"A","text":"uname -r","image":""},{"id":"B","text":"kernel --version","image":""},{"id":"C","text":"sysctl kernel.info","image":""},{"id":"D","text":"cat /etc/kernel-release","image":""}],"correct_option_id":"A","answer":"RPM","regex":"","points":100,"time_sec":50,"hint_loc":"CP-01"},{"id":"Q-02","type":"one_word","text":"Open source applications Which open-source enterprise container application platform developed by Red Hat packages Kubernetes and CRI runtimes to host and manage distributed middleware?","image":"","options":[{"id":"A","text":"Tux the Penguin","image":""},{"id":"B","text":"Shadowman the Detective","image":""},{"id":"C","text":"Beastie the Daemon","image":""},{"id":"D","text":"Wilber the GIMP","image":""}],"correct_option_id":"A","answer":"OpenShift","regex":"","points":100,"time_sec":50,"hint_loc":"CP-01"},{"id":"Q-03","type":"one_word","text":"Open source applications What open-source, vendor-neutral standard for container formats and runtimes was created by Docker, CoreOS and partners to establish a common industry container execution specification?","image":"","options":[{"id":"A","text":"DNF (Dandified YUM)","image":""},{"id":"B","text":"Apt-get","image":""},{"id":"C","text":"Pacman","image":""},{"id":"D","text":"Zypper","image":""}],"correct_option_id":"A","answer":"OCI","regex":"","points":100,"time_sec":50,"hint_loc":"CP-01"},{"id":"Q-04","type":"one_word","text":"Which command regenerates modules.dep so that modprobe can resolve module dependencies?","image":"","options":[{"id":"A","text":"git checkout -b \u003cname>","image":""},{"id":"B","text":"git branch --create-jump \u003cname>","image":""},{"id":"C","text":"git switch -new \u003cname>","image":""},{"id":"D","text":"git commit -b \u003cname>","image":""}],"correct_option_id":"A","answer":"depmod","regex":"","points":200,"time_sec":75,"hint_loc":"CP-06"},{"id":"Q-05","type":"one_word","text":"What is a region of a file called that reads as zeros but has no disk blocks allocated?","image":"","options":[{"id":"A","text":"Port 22","image":""},{"id":"B","text":"Port 80","image":""},{"id":"C","text":"Port 443","image":""},{"id":"D","text":"Port 21","image":""}],"correct_option_id":"A","answer":"hole","regex":"","points":200,"time_sec":75,"hint_loc":"CP-06"},{"id":"Q-06","type":"one_word","text":"Which open() flag makes every write atomically move to the end of the file first?","image":"","options":[{"id":"A","text":"Signal 9","image":""},{"id":"B","text":"Signal 15","image":""},{"id":"C","text":"Signal 2","image":""},{"id":"D","text":"Signal 1","image":""}],"correct_option_id":"A","answer":"O_APPEND","regex":"","points":200,"time_sec":75,"hint_loc":"CP-06"},{"id":"Q-07","type":"one_word","text":"Which command displays the current SELinux mode?","image":"","options":[{"id":"A","text":"Richard Stallman","image":""},{"id":"B","text":"Ken Thompson","image":""},{"id":"C","text":"Dennis Ritchie","image":""},{"id":"D","text":"Linus Torvalds","image":""}],"correct_option_id":"A","answer":"getenforce","regex":"","points":100,"time_sec":50,"hint_loc":"CP-02"},{"id":"Q-08","type":"one_word","text":"Which file extension must repository definition files in /etc/yum.repos.d have?","image":"","options":[{"id":"A","text":"Access to the corresponding source code","image":""},{"id":"B","text":"Exclusive trademark ownership","image":""},{"id":"C","text":"Guaranteed 24/7 technical support","image":""},{"id":"D","text":"Immunity from all copyright laws","image":""}],"correct_option_id":"A","answer":".repo","regex":"","points":120,"time_sec":50,"hint_loc":"CP-02"},{"id":"Q-09","type":"one_word","text":"Which target name represents the non-graphical, multi-user, networked runlevel in systemd?","image":"","options":[{"id":"A","text":"GNU's Not Unix","image":""},{"id":"B","text":"General Network Utility","image":""},{"id":"C","text":"Great New Unit","image":""},{"id":"D","text":"Global Native User","image":""}],"correct_option_id":"A","answer":"multi-user.target","regex":"","points":100,"time_sec":50,"hint_loc":"CP-02"},{"id":"Q-10","type":"mcq","text":"Johnny smuggles a huge amount of data compressed inside his head. Pick the command that archives /data into a gzip-compressed tarball AND the command that extracts it.","image":"","options":[{"id":"A","text":"tar -xzvf data.tar.gz /data ; tar -czvf data.tar.gz","image":""},{"id":"B","text":"tar -cvf data.tar.gz /data ; tar -tvf data.tar.gz","image":""},{"id":"C","text":"tar -czvf data.tar.gz /data ; tar -xzvf data.tar.gz","image":""},{"id":"D","text":"gzip -r /data ; gunzip data.tar.gz","image":""}],"correct_option_id":"C","answer":"dentry","regex":"","points":200,"time_sec":75,"hint_loc":"CP-06"},{"id":"Q-11","type":"mcq","text":"Five runners finish a race. P finishes before Q but after R. S finishes before R. T finishes after Q. Who finished exactly in the middle (3rd place)?","image":"","options":[{"id":"A","text":"P","image":""},{"id":"B","text":"Q","image":""},{"id":"C","text":"R","image":""},{"id":"D","text":"S","image":""}],"correct_option_id":"A","answer":"/proc/interrupts","regex":"","points":200,"time_sec":75,"hint_loc":"CP-06"},{"id":"Q-12","type":"one_word","text":"Which kernel-level isolation namespace conceals process IDs, restructuring child processes into an independent numbering hierarchy starting at PID 1?","image":"","options":[{"id":"A","text":"cgroups (Control Groups)","image":""},{"id":"B","text":"Chroot jail","image":""},{"id":"C","text":"Namespaces","image":""},{"id":"D","text":"SELinux","image":""}],"correct_option_id":"A","answer":"pid","regex":"","points":200,"time_sec":75,"hint_loc":"CP-07"},{"id":"Q-13","type":"one_word","text":"Which signal stops a process and can be neither caught nor ignored?","image":"","options":[{"id":"A","text":"754","image":""},{"id":"B","text":"745","image":""},{"id":"C","text":"654","image":""},{"id":"D","text":"764","image":""}],"correct_option_id":"A","answer":"SIGSTOP","regex":"","points":100,"time_sec":50,"hint_loc":"CP-03"},{"id":"Q-14","type":"one_word","text":"Which single-letter process state in ps marks a zombie?","image":"","options":[{"id":"A","text":"/etc/shadow","image":""},{"id":"B","text":"/etc/passwd","image":""},{"id":"C","text":"/var/log/secure","image":""},{"id":"D","text":"/etc/security/keys","image":""}],"correct_option_id":"A","answer":"Z","regex":"","points":100,"time_sec":50,"hint_loc":"CP-03"},{"id":"Q-15","type":"one_word","text":"Which type of link, unlike a hard link, can cross filesystem boundaries?","image":"","options":[{"id":"A","text":"systemctl daemon-reload","image":""},{"id":"B","text":"systemctl service-refresh","image":""},{"id":"C","text":"service restart daemon","image":""},{"id":"D","text":"init.d reload units","image":""}],"correct_option_id":"A","answer":"symbolic","regex":"","points":100,"time_sec":50,"hint_loc":"CP-03"},{"id":"Q-16","type":"one_word","text":"Which mount option prevents execution of binaries on a filesystem?","image":"","options":[{"id":"A","text":"418","image":""},{"id":"B","text":"404","image":""},{"id":"C","text":"503","image":""},{"id":"D","text":"451","image":""}],"correct_option_id":"A","answer":"noexec","regex":"","points":100,"time_sec":50,"hint_loc":"CP-04"},{"id":"Q-17","type":"one_word","text":"Which specialized virtual memory filesystem type uses volatile RAM to provide fast storage for temporary runtime data without writing to backing flash storage?","image":"","options":[{"id":"A","text":"ss","image":""},{"id":"B","text":"ping","image":""},{"id":"C","text":"traceroute","image":""},{"id":"D","text":"telnet","image":""}],"correct_option_id":"A","answer":"tmpfs","regex":"","points":120,"time_sec":50,"hint_loc":"CP-04"},{"id":"Q-18","type":"one_word","text":"#include \u003cstdio.h> int main(void) { printf(\"%d\\n\", -15 / 4); }","image":"","options":[{"id":"A","text":"$?","image":""},{"id":"B","text":"$$","image":""},{"id":"C","text":"$#","image":""},{"id":"D","text":"$!","image":""}],"correct_option_id":"A","answer":"Truncation","regex":"","points":150,"time_sec":50,"hint_loc":"CP-04"},{"id":"Q-19","type":"one_word","text":"Which open-source log collector daemon, commonly deployed as a cluster-wide logging agent via a DaemonSet in Kubernetes clusters, mounts /var/log directly from the host filesystem?","image":"","options":[{"id":"A","text":"SELinux (Security-Enhanced Linux)","image":""},{"id":"B","text":"AppArmor","image":""},{"id":"C","text":"Tomoyo","image":""},{"id":"D","text":"Smack","image":""}],"correct_option_id":"A","answer":"fluentd","regex":"","points":200,"time_sec":75,"hint_loc":"CP-08"},{"id":"Q-20","type":"one_word","text":"Which system daemon on Linux worker nodes is responsible for watching the local pod lifecycle and synchronizing container health with the control plane?","image":"","options":[{"id":"A","text":"setenforce 0","image":""},{"id":"B","text":"selinux disable","image":""},{"id":"C","text":"systemctl stop selinux","image":""},{"id":"D","text":"chmod -R selinux 0","image":""}],"correct_option_id":"A","answer":"kubelet","regex":"","points":200,"time_sec":75,"hint_loc":"CP-08"},{"id":"Q-21","type":"one_word","text":"Which single term identifies the runtime-sized array type used here? #include \u003cstdio.h> void f(int cols) { int a[cols]; printf(\"%zu\\n\", sizeof a); } int main(void) { f(4); }","image":"","options":[{"id":"A","text":"sestatus","image":""},{"id":"B","text":"chkconfig selinux","image":""},{"id":"C","text":"selinux-info","image":""},{"id":"D","text":"cat /etc/security","image":""}],"correct_option_id":"A","answer":"VLA","regex":"","points":200,"time_sec":75,"hint_loc":"CP-08"},{"id":"Q-22","type":"one_word","text":"Which open-source tool allows building and inspecting single-node local Kubernetes development environments inside a local hypervisor or VM without multi-node overhead?","image":"","options":[{"id":"A","text":"grep","image":""},{"id":"B","text":"cat","image":""},{"id":"C","text":"touch","image":""},{"id":"D","text":"mkdir","image":""}],"correct_option_id":"A","answer":"minikube","regex":"","points":200,"time_sec":75,"hint_loc":"CP-09"},{"id":"Q-23","type":"one_word","text":"Which open-source log collector daemon, commonly deployed as a cluster-wide logging agent via a DaemonSet in Kubernetes clusters, mounts /var/log directly from the host filesystem?","image":"","options":[{"id":"A","text":"0","image":""},{"id":"B","text":"1","image":""},{"id":"C","text":"2","image":""},{"id":"D","text":"-1","image":""}],"correct_option_id":"A","answer":"fluentd","regex":"","points":200,"time_sec":75,"hint_loc":"CP-09"},{"id":"Q-24","type":"one_word","text":"Which system daemon on Linux worker nodes is responsible for watching the local pod lifecycle and synchronizing container health with the control plane?","image":"","options":[{"id":"A","text":"wc","image":""},{"id":"B","text":"count","image":""},{"id":"C","text":"stat","image":""},{"id":"D","text":"size","image":""}],"correct_option_id":"A","answer":"kubelet","regex":"","points":200,"time_sec":75,"hint_loc":"CP-09"},{"id":"Q-25","type":"mcq","text":"What are the five output lines? #!/bin/bash arr=(a b c d e) unset 'arr[1]' arr[9]=\"z echo \"1:${#arr[@]}\" echo \"2:${!arr[@]}\" echo \"3:${arr[@]:1:3}\" echo \"4:${arr[-1]}\" copy=(\"${arr[@]}\") echo \"5:${!copy[@]}\"","image":"","options":[{"id":"A","text":"1:5 / 2:0 2 3 4 9 / 3:c d e / 4:z / 5:0 1 2 3 4","image":""},{"id":"B","text":"1:10 / 2:0 1 2 3 4 9 / 3:b c d / 4:z / 5:0 2 3 4 9","image":""},{"id":"C","text":"1:5 / 2:0 2 3 4 9 / 3:b c d / 4:e / 5:0 2 3 4 9","image":""},{"id":"D","text":"1:6 / 2:0 2 3 4 9 / 3:c d e / 4:z / 5:0 2 3 4 9","image":""}],"correct_option_id":"A","answer":"","regex":"","points":300,"time_sec":120,"hint_loc":"CP-11"},{"id":"Q-26","type":"mcq","text":"Which letters are printed, and what is the exit status? #!/bin/bash set -e echo \"start\" ! false echo \"A\" if false; then echo \"no\"; fi echo \"B\" while false; do echo \"never\"; done echo \"C\" false || echo \"D\" f() { false; echo \"E\"; } f || echo \"F\" echo \"G\" false echo \"H\"","image":"","options":[{"id":"A","text":"start A B C D E F G — exit status 1","image":""},{"id":"B","text":"start A B C D E G — exit status 1","image":""},{"id":"C","text":"start A B C D E G H — exit status 0","image":""},{"id":"D","text":"start only, aborting at ! false — exit status 1","image":""}],"correct_option_id":"B","answer":"","regex":"","points":300,"time_sec":120,"hint_loc":"CP-11"},{"id":"Q-27","type":"mcq","text":"What are the two output lines? #!/bin/bashappend() { local -n target=$1; shift; target+=(\"$@\"); }list=(a)append list b cecho \"1:${list[*]}\"rename() { local -n ref=$1; local value=\"shadow\"; ref=\"written\"; }value=\"original\"rename valueecho \"2:$value\"","image":"","options":[{"id":"A","text":"1:a b c and 2:written","image":""},{"id":"B","text":"1:a and 2:written","image":""},{"id":"C","text":"1:a b c and 2:original","image":""},{"id":"D","text":"1:a b c and 2:shadow","image":""}],"correct_option_id":"C","answer":"","regex":"","points":300,"time_sec":120,"hint_loc":"CP-11"},{"id":"Q-28","type":"one_word","text":"Which single term identifies the runtime-sized array type used here? #include \u003cstdio.h> void f(int cols) { int a[cols]; printf(\"%zu\\n\", sizeof a); } int main(void) { f(4); }","image":"","options":[{"id":"A","text":"/proc","image":""},{"id":"B","text":"/sys","image":""},{"id":"C","text":"/dev","image":""},{"id":"D","text":"/etc","image":""}],"correct_option_id":"A","answer":"VLA","regex":"","points":200,"time_sec":75,"hint_loc":"CP-10"},{"id":"Q-29","type":"one_word","text":"Which single term identifies x as the special integer member with a fixed-width bit allocation? #include \u003cstdio.h> struct S { signed int x : 1; }; int main(void) { struct S s = {1}; printf(\"%d\\n\", s.x); }","image":"","options":[{"id":"A","text":"df -h","image":""},{"id":"B","text":"du -a","image":""},{"id":"C","text":"fdisk -l","image":""},{"id":"D","text":"lsblk -u","image":""}],"correct_option_id":"A","answer":"Bitfield","regex":"","points":200,"time_sec":75,"hint_loc":"CP-10"},{"id":"Q-30","type":"one_word","text":"Which single term describes p after make returns? const int *make(void) { return (int[]){10, 20, 30}; } int main(void) { const int *p = make(); return p[0]; }","image":"","options":[{"id":"A","text":"top / htop","image":""},{"id":"B","text":"ps -ef","image":""},{"id":"C","text":"killall","image":""},{"id":"D","text":"nohup","image":""}],"correct_option_id":"A","answer":"Dangling","regex":"","points":200,"time_sec":75,"hint_loc":"CP-10"},{"id":"Q-31","type":"one_word","text":"#include \u003climits.h> int add(int x, int y) { return x + y; } int main(void) { return add(INT_MAX, 1); }","image":"","options":[{"id":"A","text":"crond","image":""},{"id":"B","text":"systemd-resolved","image":""},{"id":"C","text":"sshd","image":""},{"id":"D","text":"auditd","image":""}],"correct_option_id":"A","answer":"Overflow","regex":"","points":100,"time_sec":50,"hint_loc":"CP-05"},{"id":"Q-32","type":"one_word","text":"#include \u003cstdio.h> int main(void) { char s[4] = \"PING\"; printf(\"%s\\n\", s); }","image":"","options":[{"id":"A","text":"Minute (0 - 59)","image":""},{"id":"B","text":"Hour (0 - 23)","image":""},{"id":"C","text":"Day of the month","image":""},{"id":"D","text":"Month of the year","image":""}],"correct_option_id":"A","answer":"Termination","regex":"","points":150,"time_sec":50,"hint_loc":"CP-05"},{"id":"Q-33","type":"mcq","text":"In Hackers, Crash Override's password has 3 uppercase letters (A–Z) followed by 2 digits (0–9), with repetition allowed. How many different passwords are possible?","image":"","options":[{"id":"A","text":"1,560,000","image":""},{"id":"B","text":"1,757,600","image":""},{"id":"C","text":"109089","image":""},{"id":"D","text":"17,576,000","image":""}],"correct_option_id":"B","answer":"","regex":"","points":150,"time_sec":50,"hint_loc":"CP-05"},{"id":"Q-34","type":"mcq","text":"When implementing block devicerequest processing in a modern 2.6 Linux kernel driver using the request queueinfrastructure, which core data structure encapsulates the major/minor numbers and actsas the primary descriptor for a disk or partition?","image":"","options":[{"id":"A","text":"struct block_device_operations","image":""},{"id":"B","text":"struct gendisk","image":""},{"id":"C","text":"struct request_queue","image":""},{"id":"D","text":"struct bio","image":""}],"correct_option_id":"B","answer":"","regex":"","points":300,"time_sec":110,"hint_loc":"CP-12"},{"id":"Q-35","type":"mcq","text":"A data structure is shared between process-contextcode and an interrupt handler on an SMP system. Which primitive should the process-context code use to protect it?","image":"","options":[{"id":"A","text":"spin_lock()","image":""},{"id":"B","text":"mutex_lock()","image":""},{"id":"C","text":"down_interruptible()","image":""},{"id":"D","text":"spin_lock_irqsave()","image":""}],"correct_option_id":"D","answer":"","regex":"","points":300,"time_sec":115,"hint_loc":"CP-12"},{"id":"Q-36","type":"one_word","text":"What is the specific compiler directive orattribute used in kernel code to optimize branch prediction paths for performance-criticalconditional checks?","image":"","options":[{"id":"A","text":"Given enough eyeballs, all bugs are shallow (Linus’s Law)","image":""},{"id":"B","text":"Closed code keeps secrets safer","image":""},{"id":"C","text":"Write once, run anywhere","image":""},{"id":"D","text":"Ship first, test in production","image":""}],"correct_option_id":"A","answer":"likely","regex":"","points":300,"time_sec":120,"hint_loc":"CP-12"},{"id":"Q-37","type":"mcq","text":"In WarGames, David Lightman checks whether a remote machine at 10.0.0.5 is alive. Which command sends exactly 4 echo requests?","image":"","options":[{"id":"A","text":"ping -c 4 10.0.0.5","image":""},{"id":"B","text":"ping -c 4 10.0.0.3","image":""},{"id":"C","text":"ping -c 4 10.0.0.8","image":""},{"id":"D","text":"ping -c 4 110.0.0.5","image":""}],"correct_option_id":"A","answer":"tux","regex":"","points":120,"time_sec":50,"hint_loc":"CP-01"},{"id":"Q-38","type":"mcq","text":"WOPR needs a 4-digit launch code in which all four digits (0–9) are different. How many such codes are possible?","image":"","options":[{"id":"A","text":"5040","image":""},{"id":"B","text":"1090","image":""},{"id":"C","text":"900","image":""},{"id":"D","text":"799","image":""}],"correct_option_id":"A","answer":"whoami","regex":"","points":100,"time_sec":50,"hint_loc":"CP-01"},{"id":"Q-39","type":"mcq","text":"Special You create the directory /web, whose files carry the SELinux type default_t, to serve content with Apache. Which procedure makes the correct label persist, even after a full filesystem relabel?","image":"","options":[{"id":"A","text":"chcon -R -t httpd_sys_content_t /web","image":""},{"id":"B","text":"  semanage context -a -t httpd_sys_content_t \"/web(/.*)?\" followed by restorecon -Rv /web","image":""},{"id":"C","text":"restorecon -Rv /web","image":""},{"id":"D","text":"setsebool -P httpd_enable_homedirs on","image":""}],"correct_option_id":"B","answer":"git","regex":"","points":200,"time_sec":75,"hint_loc":"CP-07"},{"id":"Q-40","type":"mcq","text":"In Hackers everyone has a handle, and Who Am I – No System Is Safe asks the identity question. Pick the command that prints your current username AND the command that prints your UID, GID and group memberships.","image":"","options":[{"id":"A","text":"who ; id","image":""},{"id":"B","text":"id ; whoami","image":""},{"id":"C","text":"whoami ; id","image":""},{"id":"D","text":"id ; whoami","image":""}],"correct_option_id":"C","answer":"gpl","regex":"","points":120,"time_sec":50,"hint_loc":"CP-02"},{"id":"Q-41","type":"mcq","text":"A room of NSA analysts, like those in Snowden, is gathered. What is the smallest number of people that GUARANTEES at least two share a birthday? Ignore February 29.","image":"","options":[{"id":"A","text":"365","image":""},{"id":"B","text":"366","image":""},{"id":"C","text":"390","image":""},{"id":"D","text":"466","image":""}],"correct_option_id":"B","answer":"gnu","regex":"","points":100,"time_sec":50,"hint_loc":"CP-02"},{"id":"Q-42","type":"one_word","text":"Which LVM command moves allocated extents off a physical volume before you remove it with vgreduce?","image":"","options":[],"correct_option_id":"A","answer":"pvmove","regex":"","points":200,"time_sec":75,"hint_loc":"CP-07"},{"id":"Q-43","type":"mcq","text":"You must select exactly 2 people from a group of 4 (A, B, C, D). • Rule 1: If you pick A, you cannot pick B. • Rule 2: If you pick C, you MUST pick B. Which of the following pairs is logically valid?","image":"","options":[{"id":"A","text":"A and C ","image":""},{"id":"B","text":"A and B ","image":""},{"id":"C","text":"C and D ","image":""},{"id":"D","text":"B and D","image":""}],"correct_option_id":"D","answer":"minikube","regex":"","points":200,"time_sec":75,"hint_loc":"CP-07"},{"id":"Q-44","type":"mcq","text":"Cobb's totem spins endlessly. Pick the bash one-liner that loops forever printing \"spin\" AND the key combination that interrupts it.","image":"","options":[{"id":"A","text":"while true; do echo spin; done ; Ctrl+Z","image":""},{"id":"B","text":"while false; do echo spin; done ; Ctrl+C","image":""},{"id":"C","text":"for spin in forever; do echo spin; done ; Ctrl+C","image":""},{"id":"D","text":"while true; do echo spin; done ; Ctrl+C","image":""}],"correct_option_id":"D","answer":"ping","regex":"","points":100,"time_sec":50,"hint_loc":"CP-03"},{"id":"Q-45","type":"mcq","text":"Suppose, Inception-style, each deeper dream level runs 20 times faster than the level directly above it, and level 0 is reality. How many times faster than reality does level 3 run?","image":"","options":[{"id":"A","text":"8,000","image":""},{"id":"B","text":"4000","image":""},{"id":"C","text":"2000","image":""},{"id":"D","text":"455","image":""}],"correct_option_id":"A","answer":"ansible","regex":"","points":120,"time_sec":50,"hint_loc":"CP-03"},{"id":"Q-46","type":"mcq","text":"Edward Snowden is known for relying on a privacy-focused, Debian-based live Linux system that routes all traffic through Tor. Which one?","image":"","options":[{"id":"A","text":"Red Hat Enterprise Linux","image":""},{"id":"B","text":"Tails","image":""},{"id":"C","text":"Red Hat Enterprise Linux","image":""},{"id":"D","text":"Fedora Workstation","image":""}],"correct_option_id":"B","answer":"openshift","regex":"","points":150,"time_sec":50,"hint_loc":"CP-04"},{"id":"Q-47","type":"mcq","text":"Skynet grants access only if (P AND Q) OR (NOT R). For which values of (P, Q, R) is access DENIED?","image":"","options":[{"id":"A","text":"P = F, Q = R, R = T","image":""},{"id":"B","text":"P = F, Q = T, R = T","image":""},{"id":"C","text":"P = F, Q = T, R = P","image":""},{"id":"D","text":"P = T, Q = T, R = T","image":""}],"correct_option_id":"B","answer":"markdown","regex":"","points":100,"time_sec":50,"hint_loc":"CP-04"},{"id":"Q-48","type":"mcq","text":"In Terminator 2, John switches the Terminator’s CPU from read-only to read/write so it can learn. On RHEL, the root filesystem was mounted read-only. Which command remounts it read/write without a reboot?","image":"","options":[{"id":"A","text":"mount -o remount,ro /","image":""},{"id":"B","text":"mount -o rw,remove /","image":""},{"id":"C","text":"mount -o remount,rw /","image":""},{"id":"D","text":"umount -o rw /","image":""}],"correct_option_id":"C","answer":"Bitfield","regex":"","points":200,"time_sec":75,"hint_loc":"CP-08"},{"id":"Q-49","type":"mcq","text":"A clock shows exactly 9:00. The minute hand points directly North. In what direction does the hour hand point?","image":"","options":[{"id":"A","text":"East","image":""},{"id":"B","text":"West","image":""},{"id":"C","text":"North","image":""},{"id":"D","text":"South","image":""}],"correct_option_id":"B","answer":"Dangling","regex":"","points":200,"time_sec":75,"hint_loc":"CP-08"},{"id":"Q-50","type":"one_word","text":"A father is currently 24 years older than his son. In exactly 2 years, the father will be exactly twice his son's age. How old is the son today?","image":"","options":[],"correct_option_id":"A","answer":"22","regex":"","points":200,"time_sec":75,"hint_loc":"CP-09"},{"id":"Q-51","type":"mcq","text":"In Ghost in the Shell, a ‘ghost’ lingers after the body is gone. In Linux, a finished process whose entry stays in the process table until its parent collects its exit status is called what, and which STAT letter does ps show?","image":"","options":[{"id":"A","text":"Zombie (defunct) ; Z","image":""},{"id":"B","text":"Orphan ; Z","image":""},{"id":"C","text":"Zombie ; D","image":""},{"id":"D","text":"Daemon ; S","image":""}],"correct_option_id":"A","answer":"cat","regex":"","points":200,"time_sec":75,"hint_loc":"CP-09"},{"id":"Q-52","type":"mcq","text":"You have three boxes. • Box A says: \"The prize is in Box B.\" • Box B says: \"The prize is not in Box B.\" • Box C says: \"The prize is not in Box A.\" Exactly ONE box is telling the truth. Where is the prize?","image":"","options":[{"id":"A","text":"Box A","image":""},{"id":"B","text":"Box B","image":""},{"id":"C","text":"Box C","image":""},{"id":"D","text":"Cannot be determined","image":""}],"correct_option_id":"A","answer":"tcp","regex":"","points":300,"time_sec":120,"hint_loc":"CP-11"},{"id":"Q-53","type":"mcq","text":"In Tron, the Master Control Program rules every program in the system. On RHEL 9, which process with PID 1 plays that role, AND which command sets the DEFAULT boot target to text mode (no GUI)?","image":"","options":[{"id":"A","text":"systemd ; systemctl set-default graphical.target","image":""},{"id":"B","text":"systemd ; systemctl isolate multi-user.target","image":""},{"id":"C","text":"kthreadd ; systemctl set-default multi-user.target","image":""},{"id":"D","text":"systemd ; systemctl set-default multi-user.target","image":""}],"correct_option_id":"D","answer":"dns","regex":"","points":300,"time_sec":100,"hint_loc":"CP-11"},{"id":"Q-54","type":"mcq","text":"In Live Free or Die Hard the ‘fire sale’ shuts everything down. On a RHEL server, pick the command that schedules a power-off (halt) in 10 minutes AND the command that cancels it.","image":"","options":[{"id":"A","text":"shutdown -r +10 ; shutdown -c","image":""},{"id":"B","text":"shutdown -h 10:00 ; shutdown -c","image":""},{"id":"C","text":"shutdown -h +10 ; shutdown -c","image":""},{"id":"D","text":"shutdown -h +10 ; shutdown -k","image":""}],"correct_option_id":"C","answer":"proc","regex":"","points":200,"time_sec":75,"hint_loc":"CP-10"},{"id":"Q-55","type":"one_word","text":"You have a drawer containing 10 black socks and 10 white socks. You are in complete darkness. What is the absolute minimum number of socks you must pull out to mathematically guarantee you have a matching pair?","image":"","options":[],"correct_option_id":"A","answer":"3","regex":"","points":200,"time_sec":75,"hint_loc":"CP-10"},{"id":"Q-56","type":"mcq","text":"In The Net, Angela Bennett's identity is wiped from the system. Which command deletes the user angela AND her home directory and mail spool?","image":"","options":[{"id":"A","text":"userdel -r angela","image":""},{"id":"B","text":"passwd -d angela","image":""},{"id":"C","text":"userdel angela","image":""},{"id":"D","text":"usermod -L angela","image":""}],"correct_option_id":"A","answer":"cron","regex":"","points":100,"time_sec":50,"hint_loc":"CP-05"},{"id":"Q-57","type":"one_word","text":"Which command displays the current SELinux mode?","image":"","options":[],"correct_option_id":"A","answer":"getenforce","regex":"","points":100,"time_sec":50,"hint_loc":"CP-05"},{"id":"Q-58","type":"mcq","text":"Enemy of the State is about total surveillance. Using Linux auditd, pick the command that watches /etc/shadow for writes and attribute changes under the key shadow_watch, AND the command that searches the audit log for that key.","image":"","options":[{"id":"A","text":"auditctl -w /etc/shadow -p r -k shadow_watch ; ausearch -k shadow_watch","image":""},{"id":"B","text":"auditctl -l /etc/shadow -p wa -k shadow_watch ; ausearch -k shadow_watch","image":""},{"id":"C","text":"auditctl -w /etc/shadow -p wa -k shadow_watch ; ausearch -k shadow_watch","image":""},{"id":"D","text":"auditctl -w /etc/shadow -p wa -k shadow_watch ; ausearch -f shadow_watch","image":""}],"correct_option_id":"C","answer":"RCU","regex":"","points":300,"time_sec":110,"hint_loc":"CP-12"},{"id":"Q-59","type":"one_word","text":"What is the next letter in this logical sequence: O, T, T, F, F, S, S, E, ?","image":"","options":[],"correct_option_id":"A","answer":"N","regex":"","points":300,"time_sec":120,"hint_loc":"CP-12"},{"id":"Q-60","type":"one_word","text":"Which non-blocking synchronization mechanism allows concurrent read operations to execute without lock contention while writers publish updated pointers and defer reclamation?","image":"","options":[{"id":"A","text":"/etc/shadow","image":""},{"id":"B","text":"/etc/passwd","image":""},{"id":"C","text":"/etc/security","image":""},{"id":"D","text":"/etc/crypt","image":""}],"correct_option_id":"A","answer":"RCU","regex":"","points":300,"time_sec":115,"hint_loc":"CP-13"},{"id":"Q-61","type":"one_word","text":"What scheduler metric represents the weighted, monotonic execution time allocated to a task in the Completely Fair Scheduler?","image":"","options":[{"id":"A","text":"UID 0","image":""},{"id":"B","text":"UID 1","image":""},{"id":"C","text":"UID 1000","image":""},{"id":"D","text":"UID -1","image":""}],"correct_option_id":"A","answer":"vruntime","regex":"","points":300,"time_sec":109,"hint_loc":"CP-13"},{"id":"Q-62","type":"one_word","text":"Which single C++ utility is associated with obtaining a usable pointer after certain same-storage object replacement cases? struct Node { int x; };int main() { Node n{1}; Node *p = &n; n.~Node(); new (&n) Node{2}; return p->x;}","image":"","options":[{"id":"A","text":"Port 443","image":""},{"id":"B","text":"Port 80","image":""},{"id":"C","text":"Port 8080","image":""},{"id":"D","text":"Port 22","image":""}],"correct_option_id":"A","answer":"Launder","regex":"","points":300,"time_sec":120,"hint_loc":"CP-14"},{"id":"Q-63","type":"one_word","text":"Which single optimization can eliminate the copy or move of the named local k in the return statement? struct Key { Key() {} Key(const Key&) {} Key(Key&&) {}};Key make_key() { Key k; return k;}","image":"","options":[{"id":"A","text":"traceroute","image":""},{"id":"B","text":"ping","image":""},{"id":"C","text":"netstat","image":""},{"id":"D","text":"ifconfig","image":""}],"correct_option_id":"A","answer":"NRVO","regex":"","points":300,"time_sec":120,"hint_loc":"CP-14"},{"id":"Q-64","type":"one_word","text":"Which company, recognized by Eric S.Raymond as arguably the first commercial open-source business, monetized GNUsoftware by creating the unified configure script and selling support contracts under the\"Give Away the Recipe, Open a Restaurant\" model?","image":"","options":[{"id":"A","text":"Ed25519 / RSA","image":""},{"id":"B","text":"DES","image":""},{"id":"C","text":"MD5","image":""},{"id":"D","text":"ROT13","image":""}],"correct_option_id":"A","answer":"Cygnus","regex":"","points":300,"time_sec":120,"hint_loc":"CP-15"},{"id":"Q-65","type":"one_word","text":"What specific software license, designed with asymmetric provisions, was adopted for the Mozilla codebase to give Netscape the exclusive privilege of using the open-source code within proprietary derivative products?","image":"","options":[{"id":"A","text":"ssh-keygen","image":""},{"id":"B","text":"ssl-generate","image":""},{"id":"C","text":"crypto-new","image":""},{"id":"D","text":"ssh-agent","image":""}],"correct_option_id":"A","answer":"NPL","regex":"","points":300,"time_sec":120,"hint_loc":"CP-15"},{"id":"Q-66","type":"mcq","text":"The Sneakers team guards secrets from code breakers. Using GnuPG, pick the command that encrypts secrets.txt with a passphrase (symmetric) AND the command that decrypts secrets.txt.gpg.","image":"","options":[{"id":"A","text":"gpg -c secrets.txt ; gpg -d secrets.txt.gpg","image":""},{"id":"B","text":"gpg -e secrets.txt ; gpg -c secrets.txt.gpg","image":""},{"id":"C","text":"gpg --sign secrets.txt ; gpg --verify secrets.txt.gpg","image":""},{"id":"D","text":"gpg -d secrets.txt ; gpg -c secrets.txt.gpg","image":""}],"correct_option_id":"A","answer":"xfs_growfs","regex":"","points":200,"time_sec":75,"hint_loc":"CP-07"},{"id":"Q-67","type":"one_word","text":"In modern UNIX memory subsystems, which kernel page scanner thread is responsible for reclaiming dirty or unpinned pages under memory pressure?","image":"","options":[],"correct_option_id":"A","answer":"kswapd","regex":"","points":300,"time_sec":115,"hint_loc":"CP-13"},{"id":"Q-68","type":"mcq","text":"In Swordfish, Stanley has only 60 seconds to deliver the worm. Pick the command that runs ./worm.sh but stops it after 60 seconds, AND the exit status timeout returns when the limit is hit.","image":"","options":[{"id":"A","text":"timeout 60 ./worm.sh ; 124","image":""},{"id":"B","text":"timeout 60 ./worm.sh ; 137","image":""},{"id":"C","text":"watch -n 60 ./worm.sh ; 124","image":""},{"id":"D","text":"sleep 60 ./worm.sh ; 0","image":""}],"correct_option_id":"A","answer":"","regex":"","points":300,"time_sec":110,"hint_loc":"CP-13"},{"id":"Q-69","type":"one_word","text":"A 3x3x3 solid wooden cube is painted red on all of its outside faces. It is then cut into 27 smaller 1x1x1 cubes. Exactly how many of the small cubes have ONLY ONE side painted red?","image":"","options":[],"correct_option_id":"A","answer":"6","regex":"","points":300,"time_sec":115,"hint_loc":"CP-13"},{"id":"Q-70","type":"one_word","text":"Which single C++ lookup mechanism finds show(b) through Box's associated namespace? namespace N {template\u003cclass T>struct Box { friend void show(Box) {}};}int main() { N::Box\u003cint> b; show(b);}","image":"","options":[],"correct_option_id":"A","answer":"ADL","regex":"","points":300,"time_sec":120,"hint_loc":"CP-14"},{"id":"Q-71","type":"one_word","text":"Six people enter a room. Every person shakes hands with every other person exactly once. How many total handshakes occur?","image":"","options":[],"correct_option_id":"A","answer":"15","regex":"","points":300,"time_sec":120,"hint_loc":"CP-14"},{"id":"Q-72","type":"mcq","text":"“This message will self-destruct.” Pick the commands that (1) securely overwrite AND remove secret.txt, and (2) schedule that one-time deletion for 5 minutes from now.","image":"","options":[{"id":"A","text":"rm -f secret.txt ; echo 'rm -f secret.txt' | at now + 5 minutes","image":""},{"id":"B","text":"shred secret.txt ; echo 'shred secret.txt' | at now + 5 minutes","image":""},{"id":"C","text":"shred -u secret.txt ; echo 'shred -u secret.txt' | at now + 5 minutes","image":""},{"id":"D","text":"shred -u secret.txt ; echo 'shred -u secret.txt' | cron now + 5 minutes","image":""}],"correct_option_id":"C","answer":"","regex":"","points":300,"time_sec":110,"hint_loc":"CP-14"},{"id":"Q-73","type":"one_word","text":"What open-source PostScript interpreterengine used the dual-licensing \"Free the Future, Sell the Present\" model by distributing current releases under restrictive terms while promising future relicensing under the GNU GPL?","image":"","options":[],"correct_option_id":"A","answer":"Ghostscript","regex":"","points":300,"time_sec":120,"hint_loc":"CP-15"},{"id":"Q-74","type":"mcq","text":"Antitrust pits a proprietary software empire against open-source developers. Which type of license requires derivative works to stay open under the same terms (copyleft), AND which command shows the License field of the installed package bash on RHEL?","image":"","options":[{"id":"A","text":"GPL ; rpm -qi bash","image":""},{"id":"B","text":"MIT ; rpm -qi bash","image":""},{"id":"C","text":"GPL ; rpm -ql bash","image":""},{"id":"D","text":"Apache 2.0 ; dnf info --license bash","image":""}],"correct_option_id":"A","answer":"","regex":"","points":300,"time_sec":120,"hint_loc":"CP-15"},{"id":"Q-75","type":"one_word","text":"If you say my name, I break. What am I?","image":"","options":[],"correct_option_id":"A","answer":"Silence","regex":"","points":300,"time_sec":100,"hint_loc":"CP-15"}];
+      let qrs = [{"id":"QR-01","loc_cp":"CP-01","loc_seq":1,"note":"Mounted on main entrance left pillar, 5ft height","color":"#ee0000","badge":"fedora","banner":"CHARUSAT RED HAT DAY 2026","custom_img":"","linked_q_id":"Q-01"},{"id":"QR-02","loc_cp":"CP-02","loc_seq":1,"note":"First floor corridor corner beside notice board","color":"#ee0000","badge":"terminal","banner":"CHARUSAT RED HAT DAY 2026","custom_img":"","linked_q_id":"Q-06"},{"id":"QR-03","loc_cp":"CP-03","loc_seq":1,"note":"","color":"#ee0000","badge":"penguin","banner":"CHARUSAT RED HAT DAY 2026","custom_img":"","linked_q_id":"Q-11"},{"id":"QR-04","loc_cp":"CP-04","loc_seq":1,"note":"","color":"#ee0000","badge":"fedora","banner":"CHARUSAT RED HAT DAY 2026","custom_img":"","linked_q_id":""},{"id":"QR-05","loc_cp":"CP-05","loc_seq":1,"note":"","color":"#ee0000","badge":"fedora","banner":"CHARUSAT RED HAT DAY 2026","custom_img":"","linked_q_id":""},{"id":"QR-06","loc_cp":"CP-06","loc_seq":1,"note":"","color":"#ee0000","badge":"fedora","banner":"CHARUSAT RED HAT DAY 2026","custom_img":"","linked_q_id":""},{"id":"QR-07","loc_cp":"CP-07","loc_seq":1,"note":"","color":"#ee0000","badge":"fedora","banner":"CHARUSAT RED HAT DAY 2026","custom_img":"","linked_q_id":""},{"id":"QR-08","loc_cp":"CP-08","loc_seq":1,"note":"","color":"#ee0000","badge":"fedora","banner":"CHARUSAT RED HAT DAY 2026","custom_img":"","linked_q_id":""},{"id":"QR-09","loc_cp":"CP-09","loc_seq":1,"note":"","color":"#ee0000","badge":"fedora","banner":"CHARUSAT RED HAT DAY 2026","custom_img":"","linked_q_id":""},{"id":"QR-10","loc_cp":"CP-10","loc_seq":1,"note":"","color":"#ee0000","badge":"fedora","banner":"CHARUSAT RED HAT DAY 2026","custom_img":"","linked_q_id":""},{"id":"QR-11","loc_cp":"CP-11","loc_seq":1,"note":"","color":"#ee0000","badge":"fedora","banner":"CHARUSAT RED HAT DAY 2026","custom_img":"","linked_q_id":""},{"id":"QR-12","loc_cp":"CP-12","loc_seq":1,"note":"","color":"#ee0000","badge":"fedora","banner":"CHARUSAT RED HAT DAY 2026","custom_img":"","linked_q_id":""},{"id":"QR-13","loc_cp":"CP-13","loc_seq":1,"note":"","color":"#ee0000","badge":"fedora","banner":"CHARUSAT RED HAT DAY 2026","custom_img":"","linked_q_id":""},{"id":"QR-14","loc_cp":"CP-14","loc_seq":1,"note":"","color":"#ee0000","badge":"fedora","banner":"CHARUSAT RED HAT DAY 2026","custom_img":"","linked_q_id":""},{"id":"QR-15","loc_cp":"CP-15","loc_seq":1,"note":"","color":"#ee0000","badge":"fedora","banner":"CHARUSAT RED HAT DAY 2026","custom_img":"","linked_q_id":""}];
+
+      let locFilter = 'all';
+      let qrLinkFilter = 'all';
+      let qTypeFilter = 'all';
+      let qLinkFilter = 'all';
+      let linkModalType = 'all';
+      let linkingQrId = null;
+      let linkingQId = null;
+      let linkClickTimer = 0;
+      let previewingQ = null;
+      let previewingQr = null;
+
+      let editingQrId = null;
+      let qrDraftLoc = locations[0].cp;
+      let locDraftLvl = '1';
+      let qrDraftColor = '#ee0000';
+      let qrDraftBadge = 'fedora';
+      let qrDraftImg = '';
+
+      let editingQId = null;
+      let qDraftType = 'mcq';
+      let qDraftImg = '';
+      let qDraftCorrect = 'A';
+      let qDraftOpts = ['A','B','C','D'].map((id) => ({ id, text: '', image: '' }));
+
+      let testingQ = null;
+      let testPickedOpt = '';
+      let nextQrNum = qrs.length + 1;
+      let nextQNum = questions.length + 1;
+      let toastTimer = null;
+
+      const shell = document.getElementById('shell');
+      const esc = (s) => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+      const showToast = (msg) => { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('is-show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('is-show'), 2200); };
+      const locOf = (cp) => locations.find((l) => l.cp === cp);
+      const qOf = (id) => questions.find((q) => q.id === id);
+      const qrLinkedToQ = (qId) => qrs.filter((r) => r.linked_q_id === qId);
+
+      function buildQrSvg(seedText, color) {
+        let seed = 0; for (let i = 0; i < seedText.length; i++) seed = (seed * 31 + seedText.charCodeAt(i)) >>> 0;
+        const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+        let out = '<rect width="25" height="25" fill="#fff"/>';
+        const f = (x, y) => { out += '<rect x="'+x+'" y="'+y+'" width="7" height="7" fill="'+color+'"/><rect x="'+(x+1)+'" y="'+(y+1)+'" width="5" height="5" fill="#fff"/><rect x="'+(x+2)+'" y="'+(y+2)+'" width="3" height="3" fill="'+color+'"/>'; };
+        f(0,0); f(18,0); f(0,18);
+        for (let y = 0; y < 25; y++) for (let x = 0; x < 25; x++) {
+          if ((x < 8 && y < 8) || (x > 16 && y < 8) || (x < 8 && y > 16) || (x >= 9 && x <= 15 && y >= 9 && y <= 15)) continue;
+          if (rand() > 0.45) out += '<rect x="'+x+'" y="'+y+'" width="1" height="1" fill="'+color+'"/>';
+        }
+        return out;
+      }
+
+      /* Custom dropdowns */
+      function wireDd(id, cb) {
+        const dd = document.getElementById(id);
+        const btn = dd.querySelector('.dd-trigger');
+        const lbl = btn.querySelector('span');
+        const opts = Array.from(dd.querySelectorAll('.dd-opt'));
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          document.querySelectorAll('.dd.is-open').forEach((d) => { if (d !== dd) d.classList.remove('is-open'); });
+          dd.classList.toggle('is-open');
+        });
+        opts.forEach((o) => o.addEventListener('click', () => {
+          opts.forEach((x) => x.classList.remove('is-selected'));
+          o.classList.add('is-selected'); lbl.textContent = o.textContent.trim(); dd.classList.remove('is-open'); cb(o.dataset.val);
+        }));
+      }
+      document.addEventListener('click', () => document.querySelectorAll('.dd.is-open').forEach((d) => d.classList.remove('is-open')));
+      document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => closeModal(b.dataset.close)));
+      document.querySelectorAll('.modal-backdrop').forEach((m) => m.addEventListener('click', (e) => { if (e.target === m) closeModal(m.id); }));
+      function openModal(id) { const m = document.getElementById(id); m.classList.add('is-open'); m.setAttribute('aria-hidden', 'false'); }
+      function closeModal(id) {
+        if (id === 'linkModal') { clearTimeout(linkClickTimer); linkClickTimer = 0; }
+        const m = document.getElementById(id); m.classList.remove('is-open'); m.setAttribute('aria-hidden', 'true');
+      }
+
+      document.getElementById('qrCustomClear').innerHTML = DEL_ICO;
+      document.getElementById('qmImgClear').innerHTML = DEL_ICO;
+
+      function updateStats() {
+        const linked = qrs.filter((r) => !!r.linked_q_id).length;
+        document.getElementById('qrTabCount').textContent = String(qrs.length);
+        document.getElementById('qTabCount').textContent = String(questions.length);
+        document.getElementById('statLocs').textContent = String(locations.length);
+        document.getElementById('statLinked').textContent = String(linked);
+        document.getElementById('statUnlinked').textContent = String(qrs.length - linked);
+      }
+
+      /* Render location strip */
+      function renderLocStrip() {
+        const strip = document.getElementById('locStrip');
+        strip.innerHTML = '<span class="strip-label">Locations</span>';
+        const allBtn = document.createElement('button');
+        allBtn.type = 'button'; allBtn.className = 'loc-pill' + (locFilter === 'all' ? ' is-active' : '');
+        allBtn.innerHTML = 'All';
+        allBtn.addEventListener('click', () => { locFilter = 'all'; renderLocStrip(); renderQrs(); });
+        strip.appendChild(allBtn);
+
+        locations.forEach((l) => {
+          const b = document.createElement('button');
+          b.type = 'button'; b.title = l.name; b.className = 'loc-pill' + (locFilter === l.cp ? ' is-active' : '');
+          b.textContent = l.cp;
+          b.addEventListener('click', () => { locFilter = l.cp; renderLocStrip(); renderQrs(); });
+          strip.appendChild(b);
+        });
+      }
+
+      /* Render QR Pool */
+      function renderQrs() {
+        updateStats();
+        const search = document.getElementById('qrSearch').value.trim().toLowerCase();
+        const list = qrs.filter((r) => {
+          if (locFilter !== 'all' && r.loc_cp !== locFilter) return false;
+          if (qrLinkFilter === 'linked' && !r.linked_q_id) return false;
+          if (qrLinkFilter === 'unlinked' && r.linked_q_id) return false;
+          const loc = locOf(r.loc_cp);
+          if (search && !(r.id + ' ' + r.loc_cp + ' ' + (loc?.name || '') + ' ' + r.note + ' ' + r.linked_q_id).toLowerCase().includes(search)) return false;
+          return true;
+        });
+        document.getElementById('qrShownNote').textContent = list.length + ' shown';
+        const grid = document.getElementById('qrGrid'); grid.innerHTML = '';
+        if (!list.length) { grid.innerHTML = '<div style="grid-column:1/-1;padding:2rem;text-align:center;color:var(--muted);font-family:var(--font-alt);">No QR codes match. Click + Create QR to add one.</div>'; return; }
+
+        list.forEach((r) => {
+          const loc = locOf(r.loc_cp) || { cp: r.loc_cp, name: r.loc_cp, riddle: '' };
+          const lq = r.linked_q_id ? qOf(r.linked_q_id) : null;
+          const card = document.createElement('article');
+          card.className = 'qr-card';
+          const thumbHtml = r.custom_img
+            ? '<img src="' + r.custom_img + '" class="qr-img" alt="' + r.id + '" />'
+            : '<svg class="qr-svg" viewBox="0 0 25 25" shape-rendering="crispEdges">' + buildQrSvg(r.id + ':' + r.loc_cp, r.color) + '</svg>';
+          card.innerHTML =
+            '<div class="qc-top">' +
+              '<div class="qc-id-row"><span class="qc-id">' + r.id + '</span><span class="qc-loc-tag">' + r.loc_cp + ' &middot; #' + String(r.loc_seq).padStart(2, '0') + '</span></div>' +
+              '<div class="ico-actions">' +
+                '<button type="button" class="ico-btn edit js-edit" title="Edit QR">' + EDIT_ICO + '</button>' +
+                '<button type="button" class="ico-btn print js-print" title="Print Clean A4 Sign (note hidden)">' + PRINT_ICO + '</button>' +
+                '<button type="button" class="ico-btn del js-del" title="Delete QR">' + DEL_ICO + '</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="qc-mid">' +
+              '<div class="qr-thumb-box" style="border-color:' + r.color + ';">' + thumbHtml + '<span class="qr-badge-mini">' + (BADGES[r.badge] || BADGES.fedora).svg + '</span></div>' +
+              '<div class="qc-info">' +
+                '<h3 class="qc-loc-name">' + esc(loc.name) + '</h3>' +
+                '<p class="qc-note"><span class="qc-note-tag">Note</span>' + esc(r.note || 'No placement note yet') + '</p>' +
+              '</div>' +
+            '</div>' +
+            '<button type="button" class="qc-link-bar' + (lq ? (lq.type === 'one_word' ? ' is-linked-ow' : ' is-linked-mcq') : '') + ' js-link">' +
+              '<span class="qc-link-text">' + (lq ? ('Linked: ' + lq.id) : 'Unlinked — click to attach question') + '</span>' +
+              LINK_ICO.replace('<svg ', '<svg width="13" height="13" style="flex-shrink:0;" ') +
+            '</button>';
+          card.querySelector('.js-edit').addEventListener('click', () => openQrModal(r));
+          card.querySelector('.js-print').addEventListener('click', () => printCleanSign(r));
+          card.querySelector('.js-link').addEventListener('click', () => openLinkModalForQr(r));
+          card.querySelector('.js-del').addEventListener('click', () => {
+            qrs = qrs.filter((x) => x.id !== r.id);
+            renderLocStrip(); renderQrs(); renderQuestions(); showToast('Deleted ' + r.id);
+          });
+          grid.appendChild(card);
+        });
+      }
+
+      /* Render Independent Questions Pool (compact 3-col terminal grid) */
+      function renderQuestions() {
+        updateStats();
+        const search = document.getElementById('qSearch').value.trim().toLowerCase();
+        const list = questions.filter((q) => {
+          const attached = qrLinkedToQ(q.id);
+          if (qTypeFilter !== 'all' && q.type !== qTypeFilter) return false;
+          if (qLinkFilter === 'linked' && attached.length === 0) return false;
+          if (qLinkFilter === 'free' && attached.length > 0) return false;
+          if (search && !(q.id + ' ' + q.text + ' ' + q.answer).toLowerCase().includes(search)) return false;
+          return true;
+        });
+        document.getElementById('qShownNote').textContent = list.length + ' of ' + questions.length;
+        const grid = document.getElementById('qGrid'); grid.innerHTML = '';
+        if (!list.length) { grid.innerHTML = '<div style="grid-column:1/-1;padding:2rem;text-align:center;color:var(--muted);font-family:var(--font-alt);">No questions match.</div>'; return; }
+
+        list.forEach((q) => {
+          const attached = qrLinkedToQ(q.id);
+          const card = document.createElement('article');
+          card.className = 'q-card' + (q.type === 'one_word' ? ' is-oneword' : '');
+          const footer = q.type === 'one_word'
+            ? '<div class="q-term-bar"><span><em>$</em>' + esc(q.answer || '—') + '</span>' + (q.regex ? '<span class="q-regex-mini">/' + esc(q.regex) + '/i</span>' : '') + '</div>'
+            : '<div class="q-opts">' + q.options.map((o) => '<div class="q-opt' + (o.id === q.correct_option_id ? ' is-correct' : '') + '" title="' + esc(o.id + '. ' + o.text) + '">' + (o.image ? '<img src="' + o.image + '" class="q-opt-img" alt="" />' : '') + '<span><strong>' + o.id + '.</strong> ' + esc(o.text) + (o.id === q.correct_option_id ? ' ✓' : '') + '</span></div>').join('') + '</div>';
+          card.innerHTML =
+            '<div class="q-body">' +
+              '<div class="q-top">' +
+                '<div class="q-meta"><span class="qid-tag">' + q.id + '</span><span class="stat-pair"><span class="stat-time">' + CLOCK_ICO + q.time_sec + 's</span><span class="stat-pts">' + BOLT_ICO + q.points + '</span></span></div>' +
+                '<div class="ico-actions">' +
+                  '<button type="button" class="ico-btn link js-link" title="Link to QR">' + LINK_ICO + '</button>' +
+                  '<button type="button" class="ico-btn play js-test" title="Test">' + PLAY_ICO + '</button>' +
+                  '<button type="button" class="ico-btn edit js-edit" title="Edit">' + EDIT_ICO + '</button>' +
+                  '<button type="button" class="ico-btn del js-del" title="Delete">' + DEL_ICO + '</button>' +
+                '</div>' +
+              '</div>' +
+              '<p class="q-text" title="Click to expand">' + esc(q.text) + '</p>' +
+              (q.image ? '<img src="' + q.image + '" class="q-img-thumb" alt="" />' : '') +
+              '<div class="q-linked-line' + (attached.length ? '' : ' is-free') + '">' + (attached.length ? 'Linked → ' + attached.map((r) => r.id + ' (' + r.loc_cp + ')').join(', ') : 'Unlinked') + '</div>' +
+            '</div>' + footer;
+          card.querySelector('.q-text').addEventListener('click', () => card.classList.toggle('is-expanded'));
+          card.querySelector('.js-link').addEventListener('click', () => openLinkModalForQuestion(q));
+          card.querySelector('.js-test').addEventListener('click', () => openTestModal(q));
+          card.querySelector('.js-edit').addEventListener('click', () => openQuestionModal(q));
+          card.querySelector('.js-del').addEventListener('click', () => {
+            qrs.forEach((r) => { if (r.linked_q_id === q.id) r.linked_q_id = ''; });
+            questions = questions.filter((x) => x.id !== q.id);
+            renderQrs(); renderQuestions(); showToast('Deleted ' + q.id);
+          });
+          grid.appendChild(card);
+        });
+      }
+
+      /* Print clean A4 Sign — NEVER includes internal placement note, QR sequence ID, or Question ID! */
+      function printCleanSign(r) {
+        const loc = locOf(r.loc_cp) || { name: r.loc_cp, riddle: '' };
+        const qrBlock = r.custom_img
+          ? '<img src="' + r.custom_img + '" style="width:310px;height:310px;object-fit:contain;display:block;" alt="QR" />'
+          : '<svg width="310" height="310" viewBox="0 0 25 25" shape-rendering="crispEdges">' + buildQrSvg(r.id + ':' + r.loc_cp, r.color) + '</svg>';
+        const win = window.open('', '_blank'); if (!win) { showToast('Allow pop-ups to print'); return; }
+        win.document.write(
+          '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>' + esc(loc.name) + ' Poster</title>' +
+          '<style>@page{size:A4 portrait;margin:14mm;}body{font-family:Inter,system-ui,sans-serif;margin:0;padding:18px;color:#111;background:#fff;}' +
+          '.poster{max-width:640px;margin:0 auto;border:8px solid ' + r.color + ';border-radius:26px;padding:42px 30px;text-align:center;}' +
+          '.kicker{font-size:12px;font-weight:800;letter-spacing:0.16em;text-transform:uppercase;color:' + r.color + ';margin-bottom:12px;}' +
+          '.title{font-size:40px;font-weight:800;letter-spacing:-0.03em;margin:0 0 26px;}' +
+          '.qr-wrap{position:relative;display:inline-flex;margin:12px auto 34px;padding:14px;border:3px solid #18181b;border-radius:18px;background:#fff;}' +
+          '.badge{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:76px;height:76px;border-radius:999px;background:#fff;border:2.5px solid #e4e4e7;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,0.2);}' +
+          '.badge svg{width:48px;height:48px;}' +
+          '.foot{border-top:2px dashed #d4d4d8;padding-top:16px;font-size:14px;font-weight:700;color:#52525b;}</style></head><body>' +
+          '<div class="poster"><div class="kicker">' + esc(r.banner || 'CHARUSAT RED HAT DAY 2026') + '</div>' +
+          '<h1 class="title">' + esc(loc.name) + '</h1>' +
+          '<div class="qr-wrap">' + qrBlock + '<div class="badge">' + (BADGES[r.badge] || BADGES.fedora).svg + '</div></div>' +
+          '<div class="foot">Scan to reveal your challenge</div></div>' +
+          '<' + 'script>window.onload=function(){window.print();}<' + '/script></body></html>'
+        );
+        win.document.close();
+      }
+
+      /* Create / Edit QR Modal */
+      function renderQrModalPreview() {
+        const cp = qrDraftLoc;
+        const loc = locOf(cp);
+        document.getElementById('qrModalPreview').style.borderColor = qrDraftColor;
+        document.getElementById('qrPrevBanner').style.color = qrDraftColor;
+        document.getElementById('qrPrevBanner').textContent = document.getElementById('qrBanner').value.trim() || 'CHARUSAT RED HAT DAY 2026';
+        document.getElementById('qrPrevLoc').textContent = loc ? loc.name : cp;
+        const svg = document.getElementById('qrPrevSvg'), img = document.getElementById('qrPrevImg');
+        if (qrDraftImg) { svg.style.display = 'none'; img.src = qrDraftImg; img.hidden = false; }
+        else { svg.style.display = 'block'; svg.innerHTML = buildQrSvg((editingQrId || 'NEW') + ':' + cp, qrDraftColor); img.hidden = true; }
+        document.getElementById('qrPrevBadge').innerHTML = (BADGES[qrDraftBadge] || BADGES.fedora).svg;
+        document.getElementById('qrCustomClear').hidden = !qrDraftImg;
+        document.getElementById('qrCustomNote').textContent = qrDraftImg ? 'Custom artwork uploaded' : 'Using auto-generated QR';
+      }
+      function renderQrBrushes() {
+        const row = document.getElementById('qrBrushRow'); row.innerHTML = '';
+        BRUSHES.forEach((b) => {
+          const btn = document.createElement('button'); btn.type = 'button';
+          btn.className = 'brush-btn' + (qrDraftColor.toLowerCase() === b.color ? ' is-active' : '');
+          btn.style.setProperty('--brush-c', b.color); btn.innerHTML = brushSvg(b.color) + '<span>' + b.label + '</span>';
+          btn.addEventListener('click', () => { qrDraftColor = b.color; renderQrBrushes(); renderQrModalPreview(); });
+          row.appendChild(btn);
+        });
+        const isP = BRUSHES.some((b) => b.color === qrDraftColor.toLowerCase());
+        const lbl = document.createElement('label'); lbl.className = 'brush-btn' + (!isP ? ' is-active' : '');
+        lbl.style.setProperty('--brush-c', qrDraftColor);
+        lbl.innerHTML = brushSvg(isP ? '#52525b' : qrDraftColor) + '<span>Custom</span><input type="color" value="' + qrDraftColor + '" />';
+        lbl.querySelector('input').addEventListener('input', (e) => { qrDraftColor = e.target.value; renderQrModalPreview(); });
+        lbl.querySelector('input').addEventListener('change', renderQrBrushes);
+        row.appendChild(lbl);
+      }
+      function renderQrBadges() {
+        const grid = document.getElementById('qrBadgeGrid'); grid.innerHTML = '';
+        Object.keys(BADGES).forEach((k) => {
+          const btn = document.createElement('button'); btn.type = 'button';
+          btn.className = 'badge-tile' + (qrDraftBadge === k ? ' is-active' : '');
+          btn.innerHTML = '<span class="badge-well">' + BADGES[k].svg + '</span><span>' + BADGES[k].label + '</span>';
+          btn.addEventListener('click', () => { qrDraftBadge = k; renderQrBadges(); renderQrModalPreview(); });
+          grid.appendChild(btn);
+        });
+      }
+      function renderQrLocDd() {
+        const menu = document.getElementById('qrLocMenu');
+        menu.innerHTML = '';
+        const curLoc = locOf(qrDraftLoc) || locations[0];
+        qrDraftLoc = curLoc.cp;
+        document.getElementById('qrLocLabel').textContent = curLoc.cp + ' — ' + curLoc.name;
+        locations.forEach((l) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'dd-opt' + (l.cp === qrDraftLoc ? ' is-selected' : '');
+          btn.dataset.val = l.cp;
+          btn.textContent = l.cp + ' — ' + l.name;
+          btn.addEventListener('click', () => {
+            qrDraftLoc = l.cp;
+            document.getElementById('qrLocLabel').textContent = l.cp + ' — ' + l.name;
+            menu.querySelectorAll('.dd-opt').forEach((o) => o.classList.toggle('is-selected', o === btn));
+            document.getElementById('qrLocDd').classList.remove('is-open');
+            renderQrModalPreview();
+          });
+          menu.appendChild(btn);
+        });
+      }
+      function openQrModal(r) {
+        editingQrId = r ? r.id : null;
+        document.getElementById('qrModalTitle').textContent = r ? ('Edit ' + r.id) : 'Create New QR';
+        qrDraftLoc = r ? r.loc_cp : (locFilter !== 'all' ? locFilter : locations[0].cp);
+        renderQrLocDd();
+        document.getElementById('qrBanner').value = r ? r.banner : 'CHARUSAT RED HAT DAY 2026';
+        document.getElementById('qrNote').value = r ? r.note : '';
+        qrDraftColor = r ? r.color : '#ee0000';
+        qrDraftBadge = r ? r.badge : 'fedora';
+        qrDraftImg = r ? r.custom_img : '';
+        renderQrBrushes(); renderQrBadges(); renderQrModalPreview(); openModal('qrModal');
+      }
+      document.getElementById('qrLocBtn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        const dd = document.getElementById('qrLocDd');
+        document.querySelectorAll('.dd.is-open').forEach((d) => { if (d !== dd) d.classList.remove('is-open'); });
+        dd.classList.toggle('is-open');
+      });
+      document.getElementById('qrBanner').addEventListener('input', renderQrModalPreview);
+      document.getElementById('qrCustomFile').addEventListener('change', (e) => {
+        const f = e.target.files?.[0]; if (!f) return;
+        const rd = new FileReader(); rd.onload = () => { qrDraftImg = String(rd.result); renderQrModalPreview(); }; rd.readAsDataURL(f);
+      });
+      document.getElementById('qrCustomClear').addEventListener('click', () => { qrDraftImg = ''; renderQrModalPreview(); });
+      document.getElementById('qrSaveBtn').addEventListener('click', () => {
+        const cp = qrDraftLoc;
+        const banner = document.getElementById('qrBanner').value.trim() || 'CHARUSAT RED HAT DAY 2026';
+        const note = document.getElementById('qrNote').value.trim();
+        if (editingQrId) {
+          const r = qrs.find((x) => x.id === editingQrId);
+          if (r) {
+            if (r.loc_cp !== cp) r.loc_seq = qrs.filter((x) => x.loc_cp === cp).length + 1;
+            r.loc_cp = cp; r.banner = banner; r.note = note; r.color = qrDraftColor; r.badge = qrDraftBadge; r.custom_img = qrDraftImg;
+          }
+          showToast('Updated ' + editingQrId);
+        } else {
+          const id = 'QR-' + String(nextQrNum++).padStart(2, '0');
+          const loc_seq = qrs.filter((x) => x.loc_cp === cp).length + 1;
+          qrs.unshift({ id, loc_cp: cp, loc_seq, note, color: qrDraftColor, badge: qrDraftBadge, banner, custom_img: qrDraftImg, linked_q_id: '' });
+          showToast('Created ' + id + ' at ' + cp + ' (unlinked)');
+        }
+        closeModal('qrModal'); renderLocStrip(); renderQrs(); renderQuestions();
+      });
+
+      function openQPreview(q, qr) {
+        previewingQ = q;
+        previewingQr = qr || null;
+        document.getElementById('qpTitle').textContent = q.id;
+        const pill = document.getElementById('qpTypePill');
+        pill.textContent = q.type === 'one_word' ? 'One-Word' : 'MCQ';
+        pill.className = 'qp-pill' + (q.type === 'one_word' ? ' is-ow' : '');
+
+        let bodyHtml = '<p class="qp-text">' + esc(q.text) + '</p>';
+        if (q.image) bodyHtml += '<img class="qp-img" src="' + esc(q.image) + '" alt="Question image" />';
+        if (q.type === 'one_word') {
+          bodyHtml += '<div class="qp-label">Answer</div>' +
+            '<div class="qp-ans-box">' +
+              '<span><em>$</em>' + esc(q.answer || '—') + '</span>' +
+              (q.regex ? '<span class="qp-regex-line">Regex: /' + esc(q.regex) + '/i</span>' : '') +
+            '</div>';
+        } else {
+          bodyHtml += '<div class="qp-label">Options &amp; Answer</div><div class="qp-opts">' +
+            (q.options || []).map((opt) => {
+              const isCorrect = opt.id === q.correct_option_id;
+              return '<div class="qp-opt' + (isCorrect ? ' is-correct' : '') + '">' +
+                '<span class="qp-opt-key">' + esc(opt.id) + '</span>' +
+                (opt.image ? '<img class="qp-opt-img" src="' + esc(opt.image) + '" alt="" />' : '') +
+                '<span style="min-width:0;word-break:break-word;">' + esc(opt.text || '—') + '</span>' +
+                (isCorrect ? '<span class="qp-opt-tag">&#10003; Correct</span>' : '') +
+              '</div>';
+            }).join('') +
+          '</div>';
+        }
+        document.getElementById('qpBody').innerHTML = bodyHtml;
+
+        const metaParts = [];
+        if (q.points) metaParts.push(q.points + ' pts');
+        if (q.time_sec) metaParts.push(q.time_sec + 's');
+        if (q.hint_loc) metaParts.push(q.hint_loc);
+        document.getElementById('qpMeta').textContent = metaParts.join(' · ');
+
+        const linkBtn = document.getElementById('qpLinkBtn');
+        if (qr) {
+          linkBtn.hidden = false;
+          const already = qr.linked_q_id === q.id;
+          linkBtn.disabled = already;
+          linkBtn.textContent = already ? ('Linked to ' + qr.id + ' ✓') : ('Link to ' + qr.id);
+        } else {
+          linkBtn.hidden = true;
+        }
+        openModal('qPreviewModal');
+      }
+
+      document.getElementById('qpCloseBtn').addEventListener('click', () => closeModal('qPreviewModal'));
+      document.getElementById('qpLinkBtn').addEventListener('click', () => {
+        if (!previewingQ || !previewingQr) return;
+        previewingQr.linked_q_id = previewingQ.id;
+        closeModal('qPreviewModal');
+        closeModal('linkModal');
+        renderQrs(); renderQuestions();
+        showToast('Linked ' + previewingQr.id + ' → ' + previewingQ.id);
+      });
+
+      /* Link Modal (works both QR->Question AND Question->QR!) */
+      function renderLinkList() {
+        clearTimeout(linkClickTimer); linkClickTimer = 0;
+        const term = document.getElementById('linkSearch').value.trim().toLowerCase();
+        const wrap = document.getElementById('linkPickList'); wrap.innerHTML = '';
+        const hint = document.getElementById('linkModalHint');
+        if (linkingQrId) {
+          hint.hidden = false;
+          const qr = qrs.find((x) => x.id === linkingQrId);
+          if (!qr) return;
+          const noneBtn = document.createElement('button'); noneBtn.type = 'button';
+          noneBtn.className = 'link-pick-item' + (!qr.linked_q_id ? ' is-selected' : '');
+          noneBtn.innerHTML = '<span>Leave Unlinked (no question)</span><span>' + (!qr.linked_q_id ? '✓' : '') + '</span>';
+          noneBtn.addEventListener('click', () => { clearTimeout(linkClickTimer); qr.linked_q_id = ''; closeModal('linkModal'); renderQrs(); renderQuestions(); showToast(qr.id + ' unlinked'); });
+          wrap.appendChild(noneBtn);
+          questions.filter((q) => (linkModalType === 'all' || q.type === linkModalType) && (!term || (q.id + ' ' + q.text + ' ' + q.answer).toLowerCase().includes(term))).forEach((q) => {
+            const btn = document.createElement('button'); btn.type = 'button';
+            btn.className = 'link-pick-item' + (qr.linked_q_id === q.id ? ' is-selected' : '');
+            btn.title = 'Click to link · Double-click to view full question & answer';
+            btn.innerHTML = '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><strong>' + q.id + '</strong> &middot; ' + esc(q.text) + '</span><span class="type-dot' + (q.type === 'one_word' ? ' is-ow' : '') + '" title="' + (q.type === 'one_word' ? 'One-Word' : 'MCQ') + '"></span>';
+            btn.addEventListener('click', (e) => {
+              if (e.detail > 1) { clearTimeout(linkClickTimer); linkClickTimer = 0; return; }
+              clearTimeout(linkClickTimer);
+              linkClickTimer = setTimeout(() => {
+                linkClickTimer = 0;
+                qr.linked_q_id = q.id;
+                closeModal('linkModal'); renderQrs(); renderQuestions();
+                showToast('Linked ' + qr.id + ' → ' + q.id);
+              }, 230);
+            });
+            btn.addEventListener('dblclick', (e) => {
+              e.preventDefault();
+              clearTimeout(linkClickTimer); linkClickTimer = 0;
+              openQPreview(q, qr);
+            });
+            wrap.appendChild(btn);
+          });
+        } else if (linkingQId) {
+          hint.hidden = true;
+          const q = qOf(linkingQId); if (!q) return;
+          qrs.filter((r) => !term || (r.id + ' ' + r.loc_cp + ' ' + r.note).toLowerCase().includes(term)).forEach((r) => {
+            const isThis = r.linked_q_id === q.id;
+            const btn = document.createElement('button'); btn.type = 'button';
+            btn.className = 'link-pick-item' + (isThis ? ' is-selected' : '');
+            btn.innerHTML = '<span><strong>' + r.id + '</strong> &middot; ' + r.loc_cp + ' (#' + String(r.loc_seq).padStart(2,'0') + ')</span><span style="font-size:0.7rem;">' + (isThis ? 'Linked ✓' : (r.linked_q_id ? ('Has ' + r.linked_q_id) : 'Unlinked')) + '</span>';
+            btn.addEventListener('click', () => { r.linked_q_id = isThis ? '' : q.id; closeModal('linkModal'); renderQrs(); renderQuestions(); showToast(isThis ? ('Unlinked ' + r.id) : ('Linked ' + r.id + ' → ' + q.id)); });
+            wrap.appendChild(btn);
+          });
+        }
+      }
+      function openLinkModalForQr(r) {
+        linkingQrId = r.id; linkingQId = null;
+        document.getElementById('lmTitle').textContent = 'Link Question to ' + r.id + ' (' + r.loc_cp + ')';
+        document.getElementById('linkSearch').value = '';
+        document.getElementById('linkTypeDd').hidden = false;
+        renderLinkList(); openModal('linkModal');
+      }
+      function openLinkModalForQuestion(q) {
+        linkingQrId = null; linkingQId = q.id;
+        document.getElementById('lmTitle').textContent = 'Attach ' + q.id + ' to QR Code';
+        document.getElementById('linkSearch').value = '';
+        document.getElementById('linkTypeDd').hidden = true;
+        renderLinkList(); openModal('linkModal');
+      }
+      document.getElementById('linkSearch').addEventListener('input', renderLinkList);
+
+      /* Question Modal (MCQ with images OR One-Word: Answer + Regex only) */
+      function renderQOpts() {
+        const w = document.getElementById('qmOptsWrap'); w.innerHTML = '';
+        qDraftOpts.forEach((o, i) => {
+          const row = document.createElement('div'); row.className = 'opt-editor-row';
+          row.innerHTML = '<button type="button" class="opt-radio' + (qDraftCorrect === o.id ? ' is-correct' : '') + '">' + o.id + '</button><input type="text" class="text-input" value="' + esc(o.text) + '" placeholder="Option ' + o.id + '" /><label class="img-pick-btn"><span>' + (o.image ? 'Img ✓' : '+ Img') + '</span><input type="file" accept="image/*" /></label>';
+          row.querySelector('.opt-radio').addEventListener('click', () => { qDraftCorrect = o.id; renderQOpts(); });
+          row.querySelector('input[type="text"]').addEventListener('input', (e) => { qDraftOpts[i].text = e.target.value; });
+          row.querySelector('input[type="file"]').addEventListener('change', (e) => { const f = e.target.files?.[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => { qDraftOpts[i].image = String(rd.result); renderQOpts(); }; rd.readAsDataURL(f); });
+          w.appendChild(row);
+        });
+      }
+      function syncQType() {
+        document.querySelectorAll('#qmTypeRow .seg-btn').forEach((b) => b.classList.toggle('is-active', b.dataset.qt === qDraftType));
+        document.getElementById('qmMcqFields').hidden = qDraftType !== 'mcq';
+        document.getElementById('qmOwFields').hidden = qDraftType !== 'one_word';
+      }
+      function openQuestionModal(q) {
+        editingQId = q ? q.id : null;
+        document.getElementById('qmTitle').textContent = q ? ('Edit ' + q.id) : 'Add Question';
+        qDraftType = q ? q.type : 'mcq';
+        document.getElementById('qmPts').value = String(q ? q.points : 100);
+        document.getElementById('qmSec').value = String(q ? q.time_sec : 50);
+        document.getElementById('qmText').value = q ? q.text : '';
+        document.getElementById('qmAnswer').value = q ? q.answer : '';
+        document.getElementById('qmRegex').value = q ? (q.regex || '') : '';
+        qDraftImg = q ? q.image : ''; qDraftCorrect = q ? q.correct_option_id : 'A';
+        qDraftOpts = q && q.options.length ? q.options.map((o) => ({ ...o })) : ['A','B','C','D'].map((id) => ({ id, text: '', image: '' }));
+        const p = document.getElementById('qmImgPrev'); p.hidden = !qDraftImg; if (qDraftImg) p.src = qDraftImg;
+        document.getElementById('qmImgClear').hidden = !qDraftImg;
+        syncQType(); renderQOpts(); openModal('qModal');
+      }
+      document.querySelectorAll('#qmTypeRow .seg-btn').forEach((b) => b.addEventListener('click', () => { qDraftType = b.dataset.qt; syncQType(); }));
+      document.getElementById('qmImgInput').addEventListener('change', (e) => { const f = e.target.files?.[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => { qDraftImg = String(rd.result); const p = document.getElementById('qmImgPrev'); p.src = qDraftImg; p.hidden = false; document.getElementById('qmImgClear').hidden = false; }; rd.readAsDataURL(f); });
+      document.getElementById('qmImgClear').addEventListener('click', () => { qDraftImg = ''; document.getElementById('qmImgPrev').hidden = true; document.getElementById('qmImgClear').hidden = true; });
+      document.getElementById('qmSaveBtn').addEventListener('click', () => {
+        const text = document.getElementById('qmText').value.trim(); if (!text) { showToast('Enter question text'); return; }
+        const rec = {
+          id: editingQId || ('Q-' + String(nextQNum++).padStart(2, '0')),
+          type: qDraftType, text, image: qDraftImg, options: qDraftOpts.map((o) => ({ ...o })),
+          correct_option_id: qDraftCorrect, answer: document.getElementById('qmAnswer').value.trim(),
+          regex: document.getElementById('qmRegex').value.trim(),
+          points: Number(document.getElementById('qmPts').value) || 100, time_sec: Number(document.getElementById('qmSec').value) || 50
+        };
+        if (editingQId) questions = questions.map((x) => (x.id === editingQId ? rec : x));
+        else questions.unshift(rec);
+        closeModal('qModal'); renderQrs(); renderQuestions(); showToast((editingQId ? 'Updated ' : 'Created ') + rec.id);
+      });
+
+      /* Quick Test Modal */
+      function openTestModal(q) {
+        testingQ = q; testPickedOpt = '';
+        document.getElementById('tmTitle').textContent = 'Test ' + q.id;
+        document.getElementById('tmPrompt').innerHTML = esc(q.text) + (q.image ? '<br><img src="' + q.image + '" class="q-img-thumb" style="margin-top:0.5rem;" />' : '');
+        document.getElementById('tmResult').innerHTML = '';
+        const area = document.getElementById('tmArea');
+        if (q.type === 'one_word') {
+          area.innerHTML = '<div class="sb-term"><span>$</span><input type="text" id="tmInput" placeholder="Type answer..." /></div>';
+        } else {
+          area.innerHTML = '<div class="q-opts" style="padding:0;">' + q.options.map((o) => '<button type="button" class="q-opt" data-opt="' + o.id + '" style="cursor:pointer;width:100%;"><span><strong>' + o.id + '.</strong> ' + esc(o.text) + '</span></button>').join('') + '</div>';
+          area.querySelectorAll('[data-opt]').forEach((b) => b.addEventListener('click', () => {
+            testPickedOpt = b.dataset.opt;
+            area.querySelectorAll('[data-opt]').forEach((x) => { x.classList.toggle('is-correct', x === b); });
+          }));
+        }
+        openModal('testModal');
+      }
+      document.getElementById('tmCheckBtn').addEventListener('click', () => {
+        if (!testingQ) return;
+        let ok = false, exp = '';
+        if (testingQ.type === 'one_word') {
+          const val = (document.getElementById('tmInput')?.value || '').trim();
+          ok = val.length > 0 && val.toLowerCase() === String(testingQ.answer || '').trim().toLowerCase();
+          if (!ok && testingQ.regex) { try { ok = new RegExp(testingQ.regex, 'i').test(val); } catch (_) { ok = false; } }
+          exp = testingQ.answer + (testingQ.regex ? ' (/' + testingQ.regex + '/i)' : '');
+        } else { ok = testPickedOpt === testingQ.correct_option_id; exp = testingQ.correct_option_id; }
+        document.getElementById('tmResult').innerHTML = '<div class="sb-result' + (ok ? '' : ' is-wrong') + '">' + (ok ? 'Correct!' : 'Incorrect.') + ' Expected: ' + esc(exp) + '</div>';
+      });
+
+      /* Add Location Modal */
+      document.getElementById('addLocBtn').addEventListener('click', () => {
+        const n = locations.length + 1;
+        document.getElementById('locCp').value = 'CP-' + String(n).padStart(2, '0');
+        document.getElementById('locName').value = 'Location - ' + n;
+        document.getElementById('locRiddle').value = '';
+        locDraftLvl = '1';
+        document.getElementById('locLvlLabel').textContent = 'Easy';
+        document.querySelectorAll('#locLvlDd .dd-opt').forEach((o) => o.classList.toggle('is-selected', o.dataset.val === '1'));
+        openModal('locModal');
+      });
+      document.getElementById('locSaveBtn').addEventListener('click', () => {
+        const cp = document.getElementById('locCp').value.trim().toUpperCase();
+        const name = document.getElementById('locName').value.trim();
+        if (!cp || !name) { showToast('Code and name required'); return; }
+        if (locations.some((l) => l.cp === cp)) { showToast(cp + ' already exists'); return; }
+        locations.push({ id: 'loc_' + Date.now(), cp, name, level: Number(locDraftLvl), riddle: document.getElementById('locRiddle').value.trim() });
+        locFilter = cp; closeModal('locModal'); renderLocStrip(); renderQrs(); showToast('Added ' + cp + ' (' + name + ')');
+      });
+
+      /* Tabs, Filters, Theme, Global Actions */
+      document.querySelectorAll('.main-tab').forEach((t) => t.addEventListener('click', () => {
+        document.querySelectorAll('.main-tab').forEach((x) => { x.classList.toggle('is-active', x === t); x.setAttribute('aria-selected', String(x === t)); });
+        document.getElementById('paneQrs').hidden = t.dataset.tab !== 'qrs';
+        document.getElementById('paneQuestions').hidden = t.dataset.tab !== 'questions';
+      }));
+      document.getElementById('themeBtn').addEventListener('click', (e) => {
+        const dark = shell.getAttribute('data-theme') === 'dark';
+        shell.setAttribute('data-theme', dark ? 'light' : 'dark');
+        e.currentTarget.setAttribute('aria-pressed', String(!dark));
+      });
+      document.getElementById('addQrBtn').addEventListener('click', () => openQrModal(null));
+      document.getElementById('addQBtn').addEventListener('click', () => openQuestionModal(null));
+      document.getElementById('qrSearch').addEventListener('input', renderQrs);
+      document.getElementById('qSearch').addEventListener('input', renderQuestions);
+      wireDd('qrLinkDd', (v) => { qrLinkFilter = v; renderQrs(); });
+      wireDd('qTypeDd', (v) => { qTypeFilter = v; renderQuestions(); });
+      wireDd('qLinkDd', (v) => { qLinkFilter = v; renderQuestions(); });
+      wireDd('linkTypeDd', (v) => { linkModalType = v; renderLinkList(); });
+      wireDd('locLvlDd', (v) => { locDraftLvl = v; });
+      document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        const previewOpen = document.getElementById('qPreviewModal');
+        if (previewOpen && previewOpen.classList.contains('is-open')) { closeModal('qPreviewModal'); return; }
+        document.querySelectorAll('.modal-backdrop.is-open').forEach((m) => closeModal(m.id));
+      });
+
+      renderLocStrip(); renderQrs(); renderQuestions();
+    })();
+  </script>
+</body>
+</html>

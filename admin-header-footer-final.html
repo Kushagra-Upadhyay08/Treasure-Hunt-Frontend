@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Treasure Hunt — Admin Header &amp; Footer Preview</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+
+    :root {
+      --font-ui: 'Inter', system-ui, -apple-system, sans-serif;
+      --font-tabs: 'DM Sans', system-ui, -apple-system, sans-serif;
+      --red: #ee0000;
+      --red-dark: #c40000;
+      --ink: #111111;
+      --muted: #6b7280;
+      --border: #e4e4e7;
+      --border-strong: #d4d4d8;
+      --surface: #ffffff;
+      --canvas: #f8f8fa;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--canvas);
+      color: var(--ink);
+      font-family: var(--font-ui);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .preview-canvas {
+      flex: 1 0 auto;
+      min-height: 36vh;
+      background: var(--canvas);
+    }
+
+    /* ========================================================= */
+    /* HEADER WRAPPER (3-tier clean architectural design)        */
+    /* ========================================================= */
+    .app-header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+
+    /* Subtle signature crimson top rule (replaces heavy black bar) */
+    .brand-accent-bar {
+      height: 3px;
+      width: 100%;
+      background: linear-gradient(90deg, #ee0000 0%, #ee0000 32%, #18181b 32%, #18181b 100%);
+    }
+
+    /* ---------- TIER 1: Brand Hierarchy + Clean Unboxed Nav ---------- */
+    .topbar {
+      border-bottom: 1px solid #f0f0f2;
+      background:
+        linear-gradient(135deg, rgba(238, 0, 0, 0.028) 0%, transparent 28%),
+        #ffffff;
+    }
+
+    .topbar-inner {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 0 1.5rem;
+      height: 68px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1.5rem;
+    }
+
+    /* Brand lockup: quiet "Red Hat" parent + dominant "Treasure Hunt" title */
+    .brand-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.78rem;
+      text-decoration: none;
+      color: var(--ink);
+      flex-shrink: 0;
+    }
+
+    .brand-mark {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 28px;
+      flex-shrink: 0;
+    }
+
+    .brand-stack {
+      display: flex;
+      flex-direction: column;
+      line-height: 1;
+      gap: 5px;
+    }
+
+    .brand-parent {
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: #71717a;
+    }
+
+    .brand-title {
+      font-size: 1.38rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: #111111;
+      display: inline-flex;
+      align-items: baseline;
+    }
+
+    .hunt-netted {
+      position: relative;
+      display: inline-block;
+      margin-left: 0.24em;
+    }
+
+    .hunt-net-img {
+      position: absolute;
+      left: -12%;
+      top: -3px;
+      width: 124%;
+      height: auto;
+      display: block;
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-drag: none;
+      filter: drop-shadow(0 0.5px 0 rgba(255, 255, 255, 0.42));
+    }
+
+    .brand-title .dot {
+      color: var(--red);
+    }
+
+    /* Right side simple unboxed navigation */
+    .topnav {
+      display: flex;
+      align-items: center;
+      gap: 1.6rem;
+    }
+
+    .nav-link {
+      position: relative;
+      appearance: none;
+      border: 0;
+      background: transparent;
+      padding: 0.45rem 0.1rem;
+      font-family: inherit;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: #52525b;
+      text-decoration: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.32rem;
+      transition: color 160ms ease;
+    }
+
+    .nav-link:hover {
+      color: #111111;
+    }
+
+    .nav-link::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -2px;
+      height: 2px;
+      background: var(--red);
+      transform: scaleX(0);
+      transform-origin: left center;
+      transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .nav-link:hover::after,
+    .nav-link.is-active::after {
+      transform: scaleX(1);
+    }
+
+    .nav-link.is-active {
+      color: #111111;
+    }
+
+    /* Admin Dropdown (houses Control Panel + Volunteer) */
+    .admin-menu-wrap {
+      position: relative;
+    }
+
+    .caret {
+      font-size: 0.72rem;
+      display: inline-block;
+      transition: transform 180ms ease;
+      color: #71717a;
+    }
+
+    .admin-menu-wrap.is-open .caret {
+      transform: rotate(180deg);
+      color: var(--red);
+    }
+
+    .admin-dropdown {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 10px);
+      min-width: 196px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.4rem;
+      box-shadow: 0 14px 36px -10px rgba(0, 0, 0, 0.14), 0 2px 6px rgba(0, 0, 0, 0.05);
+      opacity: 0;
+      transform: translateY(-6px) scale(0.98);
+      pointer-events: none;
+      transition: opacity 160ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 50;
+    }
+
+    .admin-menu-wrap.is-open .admin-dropdown {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    .dropdown-item {
+      width: 100%;
+      appearance: none;
+      border: 0;
+      background: transparent;
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: #27272a;
+      padding: 0.6rem 0.75rem;
+      border-radius: 7px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: background 140ms ease, color 140ms ease;
+    }
+
+    .dropdown-item:hover {
+      background: #f4f4f5;
+      color: #111111;
+    }
+
+    .dropdown-item.is-selected {
+      background: rgba(238, 0, 0, 0.06);
+      color: #111111;
+    }
+
+    .dropdown-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--red);
+      opacity: 0;
+    }
+
+    .dropdown-item.is-selected .dropdown-dot {
+      opacity: 1;
+    }
+
+    .nav-divider {
+      width: 1px;
+      height: 20px;
+      background: var(--border);
+    }
+
+    .session-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.85rem;
+    }
+
+    .session-user {
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: #71717a;
+    }
+
+    .exit-btn {
+      position: relative;
+      appearance: none;
+      border: 0;
+      background: transparent;
+      padding: 0.25rem 0.35rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: inherit;
+      cursor: pointer;
+      outline: none;
+    }
+
+    .exit-door {
+      position: relative;
+      width: 15px;
+      height: 20px;
+      border: 1.75px solid var(--red);
+      border-bottom: 0;
+      border-radius: 2px 2px 0 0;
+      background: #18181b;
+      perspective: 52px;
+      display: block;
+    }
+
+    .exit-door::after {
+      content: "";
+      position: absolute;
+      left: -3.5px;
+      right: -3.5px;
+      bottom: 0;
+      height: 1.75px;
+      border-radius: 2px;
+      background: var(--red);
+    }
+
+    .exit-door-leaf {
+      position: absolute;
+      inset: 0;
+      background: var(--red);
+      transform-origin: left center;
+      transform: rotateY(0deg);
+      box-shadow: inset -1px 0 0 rgba(0, 0, 0, 0.14);
+      transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), background 180ms ease;
+    }
+
+    .exit-door-knob {
+      position: absolute;
+      right: 2.5px;
+      top: 52%;
+      width: 2.5px;
+      height: 2.5px;
+      border-radius: 999px;
+      background: #ffffff;
+      transform: translateY(-50%);
+    }
+
+    .exit-label {
+      position: absolute;
+      top: calc(100% + 1px);
+      left: 50%;
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      color: var(--red);
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateX(-50%) translateY(-4px);
+      transition: opacity 180ms ease, transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .exit-btn:hover .exit-door-leaf,
+    .exit-btn:focus-visible .exit-door-leaf {
+      transform: rotateY(-46deg);
+      background: #cc0000;
+    }
+
+    .exit-btn:hover .exit-label,
+    .exit-btn:focus-visible .exit-label {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .exit-btn:focus-visible {
+      border-radius: 5px;
+      box-shadow: 0 0 0 2px rgba(238, 0, 0, 0.28);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .exit-door-leaf,
+      .exit-label {
+        transition: none;
+      }
+    }
+
+    /* ---------- TIER 2: Clean Control Panel Title + Actions ---------- */
+    .title-bar {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 1.45rem 1.5rem 1.15rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .page-title {
+      margin: 0;
+      font-size: clamp(1.55rem, 2.4vw, 1.95rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: #111111;
+      line-height: 1.1;
+    }
+
+    .action-group {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+    }
+
+    .btn-secondary {
+      appearance: none;
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: #18181b;
+      background: #ffffff;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 0.62rem 1.05rem;
+      cursor: pointer;
+      transition: border-color 160ms ease, background 160ms ease, transform 140ms ease;
+    }
+
+    .btn-secondary:hover {
+      border-color: #18181b;
+      background: #fafafa;
+    }
+
+    .btn-danger {
+      appearance: none;
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: #ffffff;
+      background: var(--red);
+      border: 1px solid var(--red);
+      border-radius: 8px;
+      padding: 0.62rem 1.2rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      transition: background 160ms ease, transform 140ms ease, box-shadow 180ms ease;
+    }
+
+    .btn-danger:hover {
+      background: var(--red-dark);
+      border-color: var(--red-dark);
+      box-shadow: 0 6px 16px -6px rgba(238, 0, 0, 0.5);
+    }
+
+    .btn-danger:active,
+    .btn-secondary:active {
+      transform: scale(0.985);
+    }
+
+    /* ---------- TIER 3: Section Tabs (Black Text + Muted BG Artwork, No Icons) ---------- */
+    .tabs-bar {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 0 1.5rem 1rem;
+    }
+
+    .tabs-scroll {
+      display: flex;
+      align-items: stretch;
+      gap: 0.55rem;
+      overflow-x: auto;
+      scrollbar-width: thin;
+      padding: 4px 2px 6px;
+    }
+
+    .tabs-scroll::-webkit-scrollbar { height: 4px; }
+    .tabs-scroll::-webkit-scrollbar-thumb { background: #d4d4d8; border-radius: 999px; }
+
+    .section-tab {
+      position: relative;
+      appearance: none;
+      border: 1px solid #d4d6dc;
+      border-radius: 10px;
+      padding: 0.72rem 1.2rem;
+      min-height: 46px;
+      font-family: var(--font-tabs);
+      font-size: 0.84rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: #111111;
+      background-color: #f4f4f6;
+      background-repeat: no-repeat;
+      background-position: right center;
+      background-size: cover;
+      white-space: nowrap;
+      cursor: pointer;
+      overflow: hidden;
+      flex-shrink: 0;
+      transition: border-color 180ms ease, box-shadow 180ms ease, transform 160ms ease, background-color 180ms ease;
+    }
+
+    /* Light matte wash keeps artwork clearly visible without losing black-text contrast */
+    .section-tab::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, rgba(248, 248, 250, 0.72) 0%, rgba(245, 245, 247, 0.48) 54%, rgba(244, 244, 246, 0.20) 100%);
+      pointer-events: none;
+      transition: background 180ms ease;
+    }
+
+    .section-tab > span {
+      position: relative;
+      z-index: 1;
+      text-shadow: 0 0 8px rgba(255, 255, 255, 0.9);
+    }
+
+    .section-tab:hover {
+      border-color: #9ca3af;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px -6px rgba(0, 0, 0, 0.14);
+    }
+
+    .section-tab:hover::before {
+      background: linear-gradient(90deg, rgba(255, 255, 255, 0.64) 0%, rgba(255, 255, 255, 0.38) 54%, rgba(252, 252, 253, 0.12) 100%);
+    }
+
+    /* Active tab stays crisp BLACK text with red architectural border + bottom bar */
+    .section-tab.is-active {
+      background-color: #ffffff;
+      border-color: #ee0000;
+      font-weight: 700;
+      box-shadow: 0 6px 18px -10px rgba(238, 0, 0, 0.45);
+    }
+
+    .section-tab.is-active::before {
+      background: linear-gradient(90deg, rgba(255, 255, 255, 0.76) 0%, rgba(255, 250, 250, 0.50) 54%, rgba(254, 242, 242, 0.22) 100%);
+    }
+
+    .section-tab.is-active::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 3px;
+      background: var(--red);
+      z-index: 2;
+    }
+
+    /* Clearer muted matte SVG artwork backgrounds per tab (readable, non-glowy) */
+    .tab-ops {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='60' viewBox='0 0 220 60'%3E%3Cg fill='none' stroke='%2352525b' stroke-opacity='0.48' stroke-width='1.1'%3E%3Cpath d='M120 0V60M144 0V60M168 0V60M192 0V60M98 18H220M98 40H220'/%3E%3Ccircle cx='168' cy='30' r='17' stroke='%23ee0000' stroke-opacity='0.58' stroke-width='1.6'/%3E%3Ccircle cx='168' cy='30' r='6' fill='%23ee0000' fill-opacity='0.42' stroke='none'/%3E%3C/g%3E%3C/svg%3E");
+    }
+
+    .tab-teams {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='60' viewBox='0 0 220 60'%3E%3Cg fill='none' stroke='%2352525b' stroke-opacity='0.52' stroke-width='1.2' stroke-linecap='round'%3E%3Ccircle cx='168' cy='30' r='19' stroke-dasharray='3 3' stroke-opacity='0.38'/%3E%3Cpath d='M160 25L140 16M176 24L196 15M177 31L201 34M173 37L189 47M161 36L142 45'/%3E%3Ccircle cx='168' cy='30' r='8.5' stroke-width='1.5'/%3E%3C/g%3E%3Cg fill='%2327272a' fill-opacity='0.36'%3E%3Ccircle cx='168' cy='30' r='3.6'/%3E%3Ccircle cx='137' cy='15' r='3.6'/%3E%3Ccircle cx='199' cy='14' r='3.8'/%3E%3Ccircle cx='204' cy='34' r='3.2'/%3E%3Ccircle cx='191' cy='48' r='3.4'/%3E%3Ccircle cx='139' cy='46' r='3.6'/%3E%3C/g%3E%3C/svg%3E");
+    }
+
+    .tab-paths {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='60' viewBox='0 0 220 60'%3E%3Cg fill='none' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M100 46 C126 46 130 16 158 16 S186 42 216 18' stroke='%2352525b' stroke-opacity='0.55'/%3E%3Cpath d='M116 14 C146 14 150 48 182 48 L216 48' stroke='%23ee0000' stroke-opacity='0.58' stroke-dasharray='4 4'/%3E%3Ccircle cx='158' cy='16' r='4' fill='%2327272a' fill-opacity='0.58'/%3E%3Ccircle cx='182' cy='48' r='4' fill='%23ee0000' fill-opacity='0.58'/%3E%3C/g%3E%3C/svg%3E");
+    }
+
+    .tab-locations {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='60' viewBox='0 0 220 60'%3E%3Cg fill='none' stroke='%2352525b' stroke-opacity='0.52' stroke-width='1.15'%3E%3Cpath d='M108 48 Q140 16 170 38 T220 18'/%3E%3Cpath d='M108 34 Q146 4 176 26 T220 6'/%3E%3Crect x='138' y='24' width='28' height='22' transform='rotate(-12 152 35)'/%3E%3C/g%3E%3Cpath d='M188 10c-6 0-10 4.5-10 10 0 7.5 10 18 10 18s10-10.5 10-18c0-5.5-4-10-10-10z' fill='%23ee0000' fill-opacity='0.44'/%3E%3Ccircle cx='188' cy='20' r='3.5' fill='%23ffffff' fill-opacity='0.8'/%3E%3C/svg%3E");
+    }
+
+    .tab-qrstyle {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='60' viewBox='0 0 220 60'%3E%3Cg fill='none' stroke='%2352525b' stroke-opacity='0.56' stroke-width='2'%3E%3Cpath d='M136 12h-14v14M196 12h14v14M136 48h-14V34M196 48h14V34'/%3E%3Crect x='145' y='19' width='42' height='22' rx='3' stroke-dasharray='4 3' stroke='%23ee0000' stroke-opacity='0.58'/%3E%3C/g%3E%3C/svg%3E");
+    }
+
+    .tab-qrquestions {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='60' viewBox='0 0 220 60'%3E%3Cg fill='%2327272a' fill-opacity='0.42'%3E%3Crect x='140' y='8' width='17' height='17' rx='2'/%3E%3Crect x='184' y='8' width='17' height='17' rx='2'/%3E%3Crect x='140' y='34' width='17' height='17' rx='2'/%3E%3Crect x='164' y='22' width='7' height='7'/%3E%3Crect x='173' y='29' width='7' height='7'/%3E%3Crect x='184' y='34' width='9' height='9'/%3E%3Crect x='195' y='43' width='6' height='6'/%3E%3C/g%3E%3Crect x='144' y='12' width='9' height='9' fill='%23f4f4f6'/%3E%3Crect x='188' y='12' width='9' height='9' fill='%23f4f4f6'/%3E%3Crect x='144' y='38' width='9' height='9' fill='%23f4f4f6'/%3E%3C/svg%3E");
+    }
+
+    .tab-customqr {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='60' viewBox='0 0 220 60'%3E%3Cg fill='none' stroke='%2352525b' stroke-opacity='0.5' stroke-width='1.2'%3E%3Cpath d='M118 60L168 0M136 60L186 0M154 60L204 0M172 60L222 0'/%3E%3C/g%3E%3Crect x='156' y='13' width='34' height='34' rx='6' fill='none' stroke='%23ee0000' stroke-opacity='0.52' stroke-width='1.9' transform='rotate(14 173 30)'/%3E%3C/svg%3E");
+    }
+
+    .tab-fakeqr {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='60' viewBox='0 0 220 60'%3E%3Cg fill='none' stroke='%23ee0000' stroke-opacity='0.44' stroke-width='3'%3E%3Cpath d='M124 60L156 0M148 60L180 0M172 60L204 0M196 60L228 0'/%3E%3C/g%3E%3C/svg%3E");
+    }
+
+    .tab-flags {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='60' viewBox='0 0 220 60'%3E%3Cpath d='M154 50V12' stroke='%2327272a' stroke-opacity='0.6' stroke-width='2.2' stroke-linecap='round'/%3E%3Cpath d='M154 12h36l-7.5 11 7.5 11h-36z' fill='%23ee0000' fill-opacity='0.38' stroke='%23ee0000' stroke-opacity='0.58' stroke-width='1.3'/%3E%3Cpath d='M118 50H214' stroke='%2352525b' stroke-opacity='0.44' stroke-width='1.2'/%3E%3C/svg%3E");
+    }
+
+    /* ========================================================= */
+    /* FOOTER — Option 06: Stacked Left + Tilted Right Mark      */
+    /* ========================================================= */
+    .site-footer {
+      position: relative;
+      background: #08080a;
+      color: #f4f4f5;
+      border-top: 1px solid #1c1d24;
+      font-family: var(--font-ui);
+    }
+
+    .footer-main {
+      position: relative;
+      overflow: hidden;
+      background: #08080a;
+    }
+
+    .footer-main-inner {
+      position: relative;
+      z-index: 2;
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 2.6rem 1.5rem 2.3rem;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+    }
+
+    .footer-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      padding-left: 1rem;
+      border-left: 2px solid var(--red);
+    }
+
+    .footer-brand-title {
+      margin: 0;
+      font-size: clamp(1rem, 1.45vw, 1.2rem);
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      line-height: 1.2;
+      color: #f4f4f5;
+    }
+
+    .footer-brand-title .accent {
+      color: var(--red);
+    }
+
+    .footer-brand-sub {
+      margin: 0;
+      font-size: 0.88rem;
+      font-weight: 500;
+      letter-spacing: 0.01em;
+      color: #9e9fa9;
+      line-height: 1.3;
+    }
+
+    /* Tilted darker-crimson half Red Hat anchored bottom-right */
+    .footer-hat-stage {
+      position: absolute;
+      right: clamp(0.5rem, 3.5vw, 3.5rem);
+      bottom: -18px;
+      width: clamp(230px, 26vw, 350px);
+      line-height: 0;
+      transform: rotate(-7deg);
+      transform-origin: center bottom;
+      pointer-events: none;
+      user-select: none;
+      z-index: 1;
+    }
+
+    .footer-hat-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    /* Full-width bottom strip with centered copyright */
+    .footer-bottom {
+      background: #08080a;
+      border-top: 1px solid #1c1d24;
+      padding: 0.9rem 1.5rem;
+      text-align: center;
+    }
+
+    .footer-copy {
+      margin: 0;
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: #7c7e88;
+      letter-spacing: 0.01em;
+    }
+
+    @media (max-width: 720px) {
+      .topbar-inner { padding: 0 1rem; height: 62px; }
+      .topnav { gap: 1rem; }
+      .session-user { display: none; }
+      .title-bar, .tabs-bar { padding-left: 1rem; padding-right: 1rem; }
+      .brand-title { font-size: 1.12rem; }
+      .preview-canvas { min-height: 28vh; }
+      .footer-main-inner {
+        padding: 2rem 1rem 4.8rem;
+      }
+      .footer-hat-stage {
+        right: -18px;
+        bottom: -16px;
+        width: 215px;
+      }
+      .footer-bottom {
+        padding: 0.9rem 1rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ========================================================= -->
+  <!-- HEADER ONLY — Clean 3-Tier Redesign                       -->
+  <!-- ========================================================= -->
+  <header class="app-header">
+    <!-- Subtle Crimson + Charcoal Architectural Accent Rule -->
+    <div class="brand-accent-bar" aria-hidden="true"></div>
+
+    <!-- TIER 1: Brand Hierarchy ("Red Hat" subtle, "Treasure Hunt" dominant) + Unboxed Nav -->
+    <div class="topbar">
+      <div class="topbar-inner">
+        <a href="javascript:void(0)" class="brand-link" aria-label="Red Hat Treasure Hunt">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="36" height="26" viewBox="0 0 320 220">
+              <path d="M87 79 C56 80, 30 88, 26 102 C20 136, 82 174, 174 180 C248 185, 298 160, 294 130 C290 108, 260 100, 240 98 L87 79 Z" fill="#EE0000"/>
+              <path d="M80 100 L99 46 C104 32, 118 26, 134 31 C144 34, 150 40, 158 35 C168 28, 180 26, 198 32 C216 38, 228 47, 232 62 L244 118 C166 142, 100 128, 80 100 Z" fill="#EE0000"/>
+              <path d="M87 80 C106 106, 168 122, 240 99 L244 118 C166 142, 100 128, 80 100 Z" fill="#111111"/>
+            </svg>
+          </span>
+          <span class="brand-stack">
+            <span class="brand-parent">Red Hat</span>
+            <span class="brand-title">
+              <span>Treasure</span>
+              <span class="hunt-netted">Hunt<img src="assets/net-only-black.png" alt="" class="hunt-net-img" aria-hidden="true" /></span>
+              <span class="dot">.</span>
+            </span>
+          </span>
+        </a>
+
+        <nav class="topnav" aria-label="Primary">
+          <a href="javascript:void(0)" class="nav-link">Leaderboard</a>
+
+          <!-- Admin Dropdown containing Control Panel & Volunteer -->
+          <div class="admin-menu-wrap" id="adminMenuWrap">
+            <button type="button"
+                    class="nav-link is-active"
+                    id="adminMenuBtn"
+                    aria-expanded="false"
+                    aria-haspopup="menu">
+              <span>Admin</span>
+              <span class="caret" aria-hidden="true">▾</span>
+            </button>
+            <div class="admin-dropdown" role="menu" aria-label="Admin sections">
+              <button type="button" class="dropdown-item is-selected" role="menuitem" data-admin-view="Control Panel">
+                <span>Control Panel</span>
+                <span class="dropdown-dot" aria-hidden="true"></span>
+              </button>
+              <button type="button" class="dropdown-item" role="menuitem" data-admin-view="Volunteer">
+                <span>Volunteer</span>
+                <span class="dropdown-dot" aria-hidden="true"></span>
+              </button>
+            </div>
+          </div>
+
+          <span class="nav-divider" aria-hidden="true"></span>
+
+          <div class="session-group">
+            <span class="session-user">FEDORA</span>
+            <button type="button" class="exit-btn" aria-label="Exit" title="Exit">
+              <span class="exit-door" aria-hidden="true">
+                <span class="exit-door-leaf">
+                  <span class="exit-door-knob"></span>
+                </span>
+              </span>
+              <span class="exit-label" aria-hidden="true">Exit</span>
+            </button>
+          </div>
+        </nav>
+      </div>
+    </div>
+
+    <!-- TIER 2: Clean Title Row ("Control Panel") + Actions ("Reset Event", "Emergency Pause") -->
+    <div class="title-bar">
+      <h1 class="page-title" id="pageTitle">Control Panel</h1>
+      <div class="action-group">
+        <button type="button" class="btn-secondary">Reset Event</button>
+        <button type="button" class="btn-danger">
+          <svg width="13" height="13" viewBox="0 0 14 14" aria-hidden="true">
+            <rect x="2" y="1.5" width="3.5" height="11" rx="1" fill="currentColor"/>
+            <rect x="8.5" y="1.5" width="3.5" height="11" rx="1" fill="currentColor"/>
+          </svg>
+          <span>Emergency Pause</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- TIER 3: Section Tabs (Black Text, No Left Icons, Subtle Muted Background Artwork) -->
+    <div class="tabs-bar">
+      <div class="tabs-scroll" role="tablist" aria-label="Control Panel Sections">
+        <button type="button" role="tab" aria-selected="true" class="section-tab tab-ops is-active">
+          <span>Live Ops Grid</span>
+        </button>
+        <button type="button" role="tab" aria-selected="false" class="section-tab tab-teams">
+          <span>Teams &amp; Excel (57)</span>
+        </button>
+        <button type="button" role="tab" aria-selected="false" class="section-tab tab-paths">
+          <span>Path Matrix</span>
+        </button>
+        <button type="button" role="tab" aria-selected="false" class="section-tab tab-locations">
+          <span>Locations &amp; Riddles (15)</span>
+        </button>
+        <button type="button" role="tab" aria-selected="false" class="section-tab tab-qrstyle">
+          <span>QR Style Deployment</span>
+        </button>
+        <button type="button" role="tab" aria-selected="false" class="section-tab tab-qrquestions">
+          <span>QR &amp; Question Manager (75)</span>
+        </button>
+        <button type="button" role="tab" aria-selected="false" class="section-tab tab-customqr">
+          <span>Custom &amp; Creative QR</span>
+        </button>
+        <button type="button" role="tab" aria-selected="false" class="section-tab tab-fakeqr">
+          <span>Fake QR / Traps</span>
+        </button>
+        <button type="button" role="tab" aria-selected="false" class="section-tab tab-flags">
+          <span>Anti-Cheat Flags (0)</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="preview-canvas" aria-label="Workspace preview area"></main>
+
+  <!-- ========================================================= -->
+  <!-- FOOTER — Option 06: Stacked Left + Tilted Right Mark      -->
+  <!-- ========================================================= -->
+  <footer class="site-footer" aria-label="Site footer">
+    <div class="footer-main">
+      <div class="footer-hat-stage" aria-hidden="true">
+        <svg class="footer-hat-svg" viewBox="16 18 288 128" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="halfHatFill" x1="160" y1="26" x2="160" y2="146" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#c90e0e" />
+              <stop offset="100%" stop-color="#750606" />
+            </linearGradient>
+            <clipPath id="halfHatClip">
+              <rect x="0" y="0" width="320" height="146" />
+            </clipPath>
+          </defs>
+          <g clip-path="url(#halfHatClip)">
+            <path d="M87 79 C56 80, 30 88, 26 102 C20 136, 82 174, 174 180 C248 185, 298 160, 294 130 C290 108, 260 100, 240 98 L87 79 Z"
+                  fill="url(#halfHatFill)" stroke="#ee0000" stroke-opacity="0.7" stroke-width="1.6" stroke-linejoin="round" />
+            <path d="M80 100 L99 46 C104 32, 118 26, 134 31 C144 34, 150 40, 158 35 C168 28, 180 26, 198 32 C216 38, 228 47, 232 62 L244 118 C166 142, 100 128, 80 100 Z"
+                  fill="url(#halfHatFill)" stroke="#ee0000" stroke-opacity="0.7" stroke-width="1.6" stroke-linejoin="round" />
+            <path d="M134 31 C145 41, 151 49, 155 62 C161 50, 169 41, 183 34 C174 30, 165 30, 158 35 C150 40, 144 34, 134 31 Z"
+                  fill="rgba(8, 8, 10, 0.28)" />
+            <path d="M87 80 C106 106, 168 122, 240 99 L244 118 C166 142, 100 128, 80 100 Z"
+                  fill="#08080a" />
+            <path d="M87 80 C106 106, 168 122, 240 99"
+                  fill="none" stroke="rgba(255, 255, 255, 0.12)" stroke-width="1" />
+          </g>
+        </svg>
+      </div>
+
+      <div class="footer-main-inner">
+        <div class="footer-stack">
+          <p class="footer-brand-title">CHARUSAT <span class="accent">RED HAT DAY</span> 2026</p>
+          <p class="footer-brand-sub">Open Source Committee</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <p class="footer-copy">&copy; 2026 Red Hat Day Operations.</p>
+    </div>
+  </footer>
+
+  <script>
+    (function initHeaderPreview() {
+      const menuWrap = document.getElementById('adminMenuWrap');
+      const menuBtn = document.getElementById('adminMenuBtn');
+      const dropdownItems = Array.from(document.querySelectorAll('.dropdown-item'));
+      const pageTitle = document.getElementById('pageTitle');
+      const tabs = Array.from(document.querySelectorAll('.section-tab'));
+
+      function closeMenu() {
+        menuWrap.classList.remove('is-open');
+        menuBtn.setAttribute('aria-expanded', 'false');
+      }
+
+      if (menuBtn && menuWrap) {
+        menuBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const open = menuWrap.classList.toggle('is-open');
+          menuBtn.setAttribute('aria-expanded', String(open));
+        });
+
+        document.addEventListener('click', (e) => {
+          if (!menuWrap.contains(e.target)) closeMenu();
+        });
+
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') closeMenu();
+        });
+      }
+
+      dropdownItems.forEach((item) => {
+        item.addEventListener('click', () => {
+          dropdownItems.forEach(i => i.classList.remove('is-selected'));
+          item.classList.add('is-selected');
+          if (pageTitle) pageTitle.textContent = item.dataset.adminView;
+          closeMenu();
+        });
+      });
+
+      tabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          tabs.forEach(t => {
+            t.classList.remove('is-active');
+            t.setAttribute('aria-selected', 'false');
+          });
+          tab.classList.add('is-active');
+          tab.setAttribute('aria-selected', 'true');
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

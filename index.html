@@ -1,0 +1,2381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Red Hat Day 2026</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      --lp-bg: #08080a;
+      --lp-surface: #08080a;
+      --lp-ink: #f4f4f5;
+      --lp-muted: #a1a1aa;
+      --lp-border: #222328;
+      --lp-red: #ee0000;
+      --lp-map-bg: #08080a;
+      --lp-shadow: rgba(0, 0, 0, 0.75);
+      --lp-band: #000000;
+      --lp-band-stroke: #e4e4e7;
+    }
+
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .hero-display { letter-spacing: -0.04em; line-height: 0.96; }
+
+    /* Top Scroll Progress Hairline (GPU transform only, zero layout reflow) */
+    #scrollProgress {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 2px;
+      background: #ee0000;
+      transform: scaleX(0);
+      transform-origin: left center;
+      will-change: transform;
+      z-index: 60;
+      pointer-events: none;
+    }
+
+    /* Active nav indicator */
+    .nav-link {
+      position: relative;
+      padding: 4px 0;
+      transition: color 200ms ease, opacity 200ms ease;
+    }
+    .nav-link::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -2px;
+      height: 1.5px;
+      background: #ee0000;
+      transform: scaleX(0);
+      transform-origin: left center;
+      transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .nav-link.is-active {
+      color: var(--lp-ink) !important;
+      opacity: 1 !important;
+    }
+    .nav-link.is-active::after {
+      transform: scaleX(1);
+    }
+
+    /* Scroll-Triggered "Vanished Until Scrolled -> Builds In" Reveals */
+    .reveal {
+      opacity: 0;
+      transform: translateY(34px);
+      transition: opacity 720ms cubic-bezier(0.22, 1, 0.36, 1), transform 780ms cubic-bezier(0.22, 1, 0.36, 1);
+      transition-delay: var(--delay, 0ms);
+      will-change: opacity, transform;
+    }
+    .reveal-left {
+      opacity: 0;
+      transform: translateX(-28px);
+      transition: opacity 720ms cubic-bezier(0.22, 1, 0.36, 1), transform 780ms cubic-bezier(0.22, 1, 0.36, 1);
+      transition-delay: var(--delay, 0ms);
+    }
+    .reveal-scale {
+      opacity: 0;
+      transform: translateY(20px) scale(0.95);
+      transition: opacity 680ms cubic-bezier(0.22, 1, 0.36, 1), transform 740ms cubic-bezier(0.22, 1, 0.36, 1);
+      transition-delay: var(--delay, 0ms);
+    }
+    .reveal-right-hat {
+      opacity: 0;
+      transform: translate(56px, 28px) rotate(12deg);
+      transition: opacity 900ms cubic-bezier(0.22, 1, 0.36, 1), transform 980ms cubic-bezier(0.22, 1, 0.36, 1);
+      transition-delay: 140ms;
+    }
+    .reveal-row {
+      position: relative;
+      opacity: 0;
+      transform: translateY(22px);
+      transition: opacity 640ms cubic-bezier(0.22, 1, 0.36, 1), transform 680ms cubic-bezier(0.22, 1, 0.36, 1);
+      transition-delay: var(--delay, 0ms);
+    }
+    .reveal-row::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 1px;
+      background: var(--lp-border);
+      transform: scaleX(0);
+      transform-origin: left center;
+      transition: transform 680ms cubic-bezier(0.22, 1, 0.36, 1);
+      transition-delay: calc(var(--delay, 0ms) + 80ms);
+    }
+    .reveal-row.in-view::after {
+      transform: scaleX(1);
+    }
+    .reveal.in-view,
+    .reveal-left.in-view,
+    .reveal-scale.in-view,
+    .reveal-row.in-view {
+      opacity: 1;
+      transform: translate(0, 0) scale(1);
+    }
+    .reveal-right-hat.in-view {
+      opacity: 0.15;
+      transform: translate(0, 0) rotate(0deg);
+    }
+
+    /* Step number pop accent when card enters */
+    .step-num {
+      opacity: 0;
+      transform: translateY(14px) scale(0.88);
+      transition: opacity 520ms ease, transform 620ms cubic-bezier(0.34, 1.56, 0.64, 1);
+      transition-delay: calc(var(--delay, 0ms) + 180ms);
+    }
+    .in-view .step-num {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    /* SVG Route line draw & station pop on scroll */
+    .route-line {
+      transition: stroke-dashoffset 1050ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .route-station {
+      opacity: 0;
+      transform-box: fill-box;
+      transform-origin: center;
+      transform: scale(0.45);
+      transition: opacity 420ms ease, transform 520ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .route-station.is-built {
+      opacity: 1;
+      transform: scale(1);
+    }
+    .route-legend {
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 520ms ease 180ms, transform 520ms ease 180ms;
+    }
+    .route-legend.is-built {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Sketch → Fill → Tip of the Hat Sequence */
+    @keyframes drawStroke {
+      to { stroke-dashoffset: 0; }
+    }
+
+    @keyframes sketchFadeOut {
+      0%, 72% { opacity: 1; }
+      100% { opacity: 0; }
+    }
+
+    @keyframes colorFillIn {
+      0% { opacity: 0; }
+      100% { opacity: 1; }
+    }
+
+    @keyframes hatTipGreeting {
+      0% { transform: translate(0, 0) rotate(0deg); }
+      32% { transform: translate(9px, -9px) rotate(11deg); }
+      68% { transform: translate(-2px, 2px) rotate(-2deg); }
+      100% { transform: translate(0, 0) rotate(0deg); }
+    }
+
+    @keyframes shadowReveal {
+      0% { opacity: 0; transform: scaleX(0.45); }
+      55% { opacity: 0.95; transform: scaleX(1.06); }
+      100% { opacity: 1; transform: scaleX(1); }
+    }
+
+    @keyframes subtleFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    @keyframes ruleSweep {
+      0% { transform: scaleX(0); opacity: 0; }
+      100% { transform: scaleX(1); opacity: 1; }
+    }
+
+    @keyframes textRise {
+      0% { opacity: 0; transform: translateY(16px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+
+    .hat-stage.is-playing .sketch-group {
+      animation: sketchFadeOut 1350ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .hat-stage.is-playing .fill-group {
+      opacity: 0;
+      animation: colorFillIn 520ms cubic-bezier(0.22, 1, 0.36, 1) 820ms forwards;
+    }
+
+    .hat-stage.is-playing .hat-tip-wrap {
+      animation: hatTipGreeting 760ms cubic-bezier(0.22, 1, 0.36, 1) 1180ms both;
+    }
+
+    .hat-stage.is-playing .hat-shadow {
+      opacity: 0;
+      transform-origin: center;
+      animation: shadowReveal 700ms cubic-bezier(0.22, 1, 0.36, 1) 820ms forwards;
+    }
+
+    .hat-float-idle {
+      animation: subtleFloat 4.2s ease-in-out infinite;
+    }
+
+    .hero-rule {
+      opacity: 0;
+      transform: scaleX(0);
+      transform-origin: left center;
+    }
+    .hero-rise-1, .hero-rise-2 {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+    .is-ready .hero-rule {
+      animation: ruleSweep 650ms cubic-bezier(0.22, 1, 0.36, 1) 120ms forwards;
+    }
+    .is-ready .hero-rise-1 { animation: textRise 650ms cubic-bezier(0.22, 1, 0.36, 1) 220ms forwards; }
+    .is-ready .hero-rise-2 { animation: textRise 650ms cubic-bezier(0.22, 1, 0.36, 1) 360ms forwards; }
+
+    /* Interactive subtle hover state on SVG map stations */
+    .station-node {
+      cursor: pointer;
+      transition: transform 160ms ease;
+    }
+    .station-ring {
+      transition: r 160ms ease, stroke-width 160ms ease;
+    }
+    .station-node:hover .station-halo {
+      opacity: 0.25;
+    }
+
+    /* Ambient Fixed Background Layer (GPU-composited, zero mask/blur overhead) */
+    #ambientBg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+      contain: strict;
+      color: var(--lp-ink);
+    }
+    #ambientInner {
+      position: absolute;
+      inset: -6% 0 -22% 0;
+      opacity: 0;
+      transform: translate3d(0, 0, 0);
+      will-change: transform, opacity;
+    }
+    #ambientInner.is-visible {
+      opacity: 1;
+    }
+    #ambientVignette {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(ellipse 92% 88% at 52% 48%, transparent 56%, #08080a 100%);
+    }
+    .page-layer {
+      position: relative;
+      z-index: 1;
+    }
+    /* Pure GPU Entrance Animation for Background Map (0 CPU repaints) */
+    @keyframes mapZoomSettle {
+      0% { opacity: 0; transform: scale(1.06); }
+      35% { opacity: 1; }
+      100% { opacity: 1; transform: scale(1); }
+    }
+    @keyframes mapLabelsIn {
+      0% { opacity: 0; }
+      100% { opacity: 1; }
+    }
+    @keyframes roundaboutRipple {
+      0% { transform: scale(0.08); opacity: 0.55; }
+      100% { transform: scale(1); opacity: 0; }
+    }
+    .map-entering {
+      transform-origin: 50% 50%;
+      will-change: transform, opacity;
+      animation: mapZoomSettle 1450ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .map-entering .map-labels {
+      opacity: 0;
+      animation: mapLabelsIn 750ms ease-out 450ms forwards;
+    }
+    .map-entering .map-ripple {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: roundaboutRipple 1350ms cubic-bezier(0.16, 1, 0.3, 1) 80ms forwards;
+    }
+
+    /* Gen-Z Wall-Mounted Mashal Stand & Dark Spotlight Letter Reveal */
+    @keyframes flameFlicker {
+      0%, 100% { transform: rotate(var(--flame-counter, -19deg)) scaleY(1) skewX(-2deg); }
+      28% { transform: rotate(var(--flame-counter, -19deg)) scaleY(1.07) skewX(3deg); }
+      55% { transform: rotate(var(--flame-counter, -19deg)) scaleY(0.94) skewX(-4deg); }
+      82% { transform: rotate(var(--flame-counter, -19deg)) scaleY(1.05) skewX(2deg); }
+    }
+    @keyframes emberFloat {
+      0% { transform: translateY(0) scale(1); opacity: 0.85; }
+      100% { transform: translateY(-22px) scale(0.3); opacity: 0; }
+    }
+    @keyframes dockPulse {
+      0%, 100% { opacity: 0.45; transform: scale(1); }
+      50% { opacity: 0.9; transform: scale(1.08); }
+    }
+    .mashal-flame-pivot {
+      transform-box: fill-box;
+      transform-origin: 50% 92%;
+      animation: flameFlicker 1.25s ease-in-out infinite;
+    }
+    .mashal-ember-1 {
+      animation: emberFloat 1.5s ease-out infinite;
+    }
+    .mashal-ember-2 {
+      animation: emberFloat 1.8s ease-out 0.6s infinite;
+    }
+    #mashalEl {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      cursor: grab;
+      will-change: transform;
+      transform-origin: center center;
+    }
+    #mashalEl.is-dragging {
+      cursor: grabbing;
+    }
+    #mashalEl.is-smooth {
+      transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    /* Hidden completely until Mashal flame touches letters */
+    .treasure-reveal {
+      --fx: -999px;
+      --fy: -999px;
+      opacity: 0;
+      transition: opacity 140ms ease;
+      -webkit-mask-image: radial-gradient(circle 126px at var(--fx) var(--fy), #000 0%, rgba(0,0,0,0.9) 42%, rgba(0,0,0,0.3) 74%, transparent 100%);
+      mask-image: radial-gradient(circle 126px at var(--fx) var(--fy), #000 0%, rgba(0,0,0,0.9) 42%, rgba(0,0,0,0.3) 74%, transparent 100%);
+      -webkit-mask-repeat: no-repeat;
+      mask-repeat: no-repeat;
+    }
+    .reveal-zone.is-lit .treasure-reveal {
+      opacity: 1;
+    }
+    .reveal-zone.is-kbd .treasure-reveal {
+      opacity: 1;
+      -webkit-mask-image: none;
+      mask-image: none;
+    }
+    .dock-ring-pulse {
+      opacity: 0;
+      transition: opacity 180ms ease;
+    }
+    .stand-ready .dock-ring-pulse {
+      animation: dockPulse 1s ease-in-out infinite;
+    }
+
+    /* Interactive Hover Animation for Hero Sign In Button */
+    @keyframes arrowNudge {
+      0%, 100% { transform: translateX(0); }
+      50% { transform: translateX(7px); }
+    }
+    .cta-signin {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      background: #ee0000;
+      color: #ffffff;
+      box-shadow: 0 2px 10px -2px rgba(238, 0, 0, 0.35);
+      transform-origin: center center;
+      transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 260ms ease, background-color 220ms ease;
+    }
+    .cta-signin:hover {
+      background: #f51212;
+      transform: scale(1.06);
+      box-shadow: 0 10px 24px -6px rgba(238, 0, 0, 0.55);
+    }
+    .cta-signin:active {
+      transform: scale(0.98);
+    }
+    .cta-arrow {
+      display: inline-block;
+      transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .cta-signin:hover .cta-arrow {
+      animation: arrowNudge 850ms ease-in-out infinite;
+    }
+
+    /* Hero Curiosity Scroll Cue Pill */
+    @keyframes hookBob {
+      0%, 100% { transform: translateY(-1.5px); }
+      50% { transform: translateY(2.5px); }
+    }
+    .hero-hook {
+      position: absolute;
+      left: 50%;
+      bottom: 26px;
+      transform: translateX(-50%);
+      z-index: 10;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      text-decoration: none;
+      color: #f4f4f5;
+      font-size: 0.82rem;
+      font-weight: 500;
+      line-height: 1;
+      letter-spacing: -0.01em;
+      padding: 0.6rem 1.15rem;
+      border: 1.5px solid #ee0000;
+      border-radius: 999px;
+      background: rgba(14, 14, 19, 0.92);
+      white-space: nowrap;
+      transition: border-color 200ms ease, color 200ms ease, box-shadow 220ms ease, transform 200ms ease;
+    }
+    .hero-hook > span {
+      display: inline-flex;
+      align-items: center;
+      line-height: 1;
+    }
+    .hero-hook:hover {
+      border-color: #ff2b2b;
+      color: #ffffff;
+      box-shadow: 0 0 18px -4px rgba(238, 0, 0, 0.55);
+      transform: translateX(-50%) translateY(2px);
+    }
+    .hero-hook .arrow-down {
+      color: #ee0000;
+      animation: hookBob 1.6s ease-in-out infinite;
+    }
+
+    /* Header Team Sign In button crimson wipe animation */
+    .nav-signin {
+      position: relative;
+      overflow: hidden;
+      background: var(--lp-ink);
+      color: var(--lp-bg);
+      transition: color 260ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 260ms ease;
+    }
+    .nav-signin::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: #ee0000;
+      transform: scaleX(0);
+      transform-origin: left center;
+      transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .nav-signin > span {
+      position: relative;
+      z-index: 1;
+    }
+    .nav-signin:hover {
+      color: #ffffff;
+      transform: translateY(-1px);
+      box-shadow: 0 8px 20px -6px rgba(238, 0, 0, 0.55);
+    }
+    .nav-signin:hover::before {
+      transform: scaleX(1);
+    }
+    .nav-signin:active {
+      transform: translateY(0) scale(0.98);
+    }
+
+    /* Steps 3-Card Deck Deal & Vanish */
+    .cards-stage {
+      position: relative;
+      perspective: 1400px;
+      padding: 1.75rem 0.5rem 2.25rem;
+    }
+    .deck-anchor {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 244px;
+      height: 300px;
+      margin-left: -122px;
+      margin-top: -150px;
+      z-index: 5;
+      pointer-events: none;
+      transform-style: preserve-3d;
+    }
+    .deck-anchor.is-hidden { visibility: hidden; }
+    .deck-shadow {
+      position: absolute;
+      inset: 14px 4px -18px 4px;
+      border-radius: 18px;
+      background: radial-gradient(ellipse 75% 45% at 50% 85%, rgba(0, 0, 0, 0.85), transparent 72%);
+      opacity: 1;
+      transition: opacity 550ms ease, transform 550ms ease;
+    }
+    .deck-anchor.is-vanishing .deck-shadow {
+      opacity: 0;
+      transform: scale(0.7);
+    }
+    .deck-card {
+      position: absolute;
+      inset: 0;
+      border-radius: 16px;
+      border: 1px solid #30323c;
+      background:
+        repeating-linear-gradient(45deg, rgba(238, 0, 0, 0.06) 0px, rgba(238, 0, 0, 0.06) 1px, transparent 1px, transparent 11px),
+        repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.022) 0px, rgba(255, 255, 255, 0.022) 1px, transparent 1px, transparent 11px),
+        linear-gradient(155deg, #16161d 0%, #0b0b0f 100%);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+      transform: translate3d(var(--ox, 0px), var(--oy, 0px), 0) rotate(var(--or, 0deg));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      will-change: transform, opacity, filter;
+    }
+    .deck-card::before {
+      content: "";
+      position: absolute;
+      inset: 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(238, 0, 0, 0.34);
+      pointer-events: none;
+    }
+    .deck-card::after {
+      content: "";
+      position: absolute;
+      inset: 16px;
+      border-radius: 6px;
+      border: 1px dashed rgba(255, 255, 255, 0.06);
+      pointer-events: none;
+    }
+    .deck-card:nth-child(2) { --ox: -5px; --oy: 8px; --or: -2.2deg; }
+    .deck-card:nth-child(3) { --ox: -3px; --oy: 5px; --or: -1.1deg; }
+    .deck-card:nth-child(4) { --ox: -1px; --oy: 2px; --or: 0.6deg; }
+    .deck-card:nth-child(5) { --ox: 2px;  --oy: -1px; --or: -0.7deg; }
+    .deck-card:nth-child(6) { --ox: 0px;  --oy: -4px; --or: 1.2deg; }
+    @keyframes deckFloat {
+      0%, 100% { transform: translate3d(0, 0, 0); }
+      50% { transform: translate3d(0, -5px, 0); }
+    }
+    .deck-anchor.is-idle { animation: deckFloat 2.8s ease-in-out infinite; }
+    .deck-vanish-ring {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 210px;
+      height: 210px;
+      margin-left: -105px;
+      margin-top: -105px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(238, 0, 0, 0.72);
+      opacity: 0;
+      transform: scale(0.5);
+      pointer-events: none;
+    }
+    @keyframes ringBurst {
+      0% { opacity: 0.78; transform: scale(0.45); border-width: 2px; }
+      100% { opacity: 0; transform: scale(1.85); border-width: 0.5px; }
+    }
+    .deck-anchor.is-vanishing .deck-vanish-ring {
+      animation: ringBurst 720ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .vanish-spark {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 5px;
+      height: 5px;
+      border-radius: 999px;
+      background: #ee0000;
+      opacity: 0;
+      pointer-events: none;
+    }
+    @keyframes sparkDrift {
+      0% { opacity: 0.9; transform: translate3d(0, 0, 0) scale(1); }
+      100% { opacity: 0; transform: translate3d(var(--sx), var(--sy), 0) scale(0.15); }
+    }
+    .deck-anchor.is-vanishing .vanish-spark {
+      animation: sparkDrift 680ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes deckCardVanish {
+      0% {
+        opacity: 1;
+        filter: blur(0px);
+        transform: translate3d(var(--ox, 0px), var(--oy, 0px), 0) rotate(var(--or, 0deg)) scale(1);
+      }
+      22% {
+        opacity: 0.96;
+        filter: blur(0px);
+        transform: translate3d(var(--ox, 0px), calc(var(--oy, 0px) + 6px), 0) rotate(calc(var(--or, 0deg) - 2deg)) scale(0.94);
+      }
+      100% {
+        opacity: 0;
+        filter: blur(10px);
+        transform: translate3d(calc(var(--ox, 0px) + var(--vx, 0px)), calc(var(--oy, 0px) - 38px), 0) rotate(calc(var(--or, 0deg) + var(--vr, -10deg))) scale(0.68);
+      }
+    }
+    .deck-anchor.is-vanishing .deck-card {
+      animation: deckCardVanish 680ms cubic-bezier(0.32, 0, 0.67, 0) var(--vdelay, 0ms) forwards;
+    }
+    .deck-label {
+      position: absolute;
+      left: 50%;
+      bottom: -34px;
+      transform: translateX(-50%);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.68rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #71717a;
+      white-space: nowrap;
+      transition: opacity 280ms ease;
+    }
+    .deck-anchor.is-vanishing .deck-label,
+    .deck-anchor.is-dealing .deck-label { opacity: 0; }
+    .cards-grid {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 2.25rem;
+      align-items: stretch;
+      z-index: 10;
+    }
+    @media (min-width: 820px) {
+      .cards-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 2.4rem;
+        padding: 1.5rem 0.75rem;
+      }
+    }
+    .deal-card {
+      position: relative;
+      min-height: 300px;
+      transform-style: preserve-3d;
+      transform-origin: center center;
+      will-change: transform, opacity;
+      cursor: default;
+      opacity: 0;
+      --final-y: 0px;
+      --final-rot: 0deg;
+    }
+    .deal-card[data-card="1"] { --final-y: 8px;   --final-rot: -2.4deg; }
+    .deal-card[data-card="2"] { --final-y: -8px;  --final-rot: 1.8deg; }
+    .deal-card[data-card="3"] { --final-y: 10px;  --final-rot: -2deg; }
+    @media (min-width: 820px) {
+      .deal-card[data-card="1"] { --final-y: 14px;  --final-rot: -5.2deg; }
+      .deal-card[data-card="2"] { --final-y: -14px; --final-rot: 1.8deg; }
+      .deal-card[data-card="3"] { --final-y: 16px;  --final-rot: 5.6deg; }
+    }
+    .deal-card.is-dealt {
+      opacity: 1;
+      transform: translate3d(0, var(--final-y), 0) rotate(var(--final-rot)) rotateY(0deg) scale(1);
+      transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), z-index 0ms;
+    }
+    .deal-card.is-dealt:hover {
+      z-index: 25;
+      transform: translate3d(0, calc(var(--final-y) - 12px), 24px) rotate(0deg) scale(1.035);
+    }
+    .card-face {
+      position: absolute;
+      inset: 0;
+      border-radius: 16px;
+      overflow: hidden;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    .card-front {
+      background: linear-gradient(160deg, #15151c 0%, #0d0d11 58%, #0a0a0e 100%);
+      border: 1px solid #2b2c36;
+      padding: 2rem 1.85rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      box-shadow: 0 20px 44px -18px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      transition: border-color 260ms ease, box-shadow 260ms ease;
+    }
+    .card-front::before {
+      content: "";
+      position: absolute;
+      inset: 9px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.045);
+      pointer-events: none;
+      transition: border-color 260ms ease;
+    }
+    .deal-card.is-dealt:hover .card-front {
+      border-color: rgba(238, 0, 0, 0.65);
+      box-shadow: 0 26px 54px -16px rgba(0, 0, 0, 0.9), 0 0 28px -10px rgba(238, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    .deal-card.is-dealt:hover .card-front::before {
+      border-color: rgba(238, 0, 0, 0.25);
+    }
+    .card-body { position: relative; z-index: 1; }
+    .card-num {
+      font-size: 3.5rem;
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -0.05em;
+      font-variant-numeric: tabular-nums;
+      color: #ee0000;
+      margin-bottom: 0.9rem;
+    }
+    .card-title {
+      margin: 0 0 0.6rem;
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--lp-ink);
+    }
+    .card-desc {
+      margin: 0;
+      font-size: 0.875rem;
+      line-height: 1.62;
+      color: var(--lp-muted);
+    }
+    .card-back {
+      transform: rotateY(180deg);
+      border: 1px solid #30323c;
+      background:
+        repeating-linear-gradient(45deg, rgba(238, 0, 0, 0.065) 0px, rgba(238, 0, 0, 0.065) 1px, transparent 1px, transparent 11px),
+        repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.025) 0px, rgba(255, 255, 255, 0.025) 1px, transparent 1px, transparent 11px),
+        linear-gradient(155deg, #16161d 0%, #0b0b0f 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.8);
+    }
+    .card-back::before {
+      content: "";
+      position: absolute;
+      inset: 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(238, 0, 0, 0.36);
+      pointer-events: none;
+    }
+    .card-back::after {
+      content: "";
+      position: absolute;
+      inset: 16px;
+      border-radius: 6px;
+      border: 1px dashed rgba(255, 255, 255, 0.06);
+      pointer-events: none;
+    }
+    .back-emblem {
+      opacity: 0.88;
+      filter: drop-shadow(0 0 14px rgba(238, 0, 0, 0.25));
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+      .hat-stage .sketch-group { opacity: 0 !important; }
+      .hat-stage .fill-group { opacity: 1 !important; }
+      .hat-stage .hat-shadow { opacity: 1 !important; }
+      .deck-anchor { display: none !important; }
+      .deal-card { opacity: 1 !important; transform: translate3d(0, var(--final-y), 0) rotate(var(--final-rot)) !important; }
+      .reveal, .reveal-left, .reveal-scale, .reveal-row, .step-num, .route-station, .route-legend, .map-labels {
+        opacity: 1 !important;
+        transform: none !important;
+      }
+      .map-ripple { opacity: 0 !important; }
+      .reveal-right-hat { opacity: 0.15 !important; transform: none !important; }
+      .reveal-row::after { transform: scaleX(1) !important; }
+    }
+
+    /* Integrated Minimal Black Landing Header & Non-Sticky Option 06 Footer */
+    .lh-header {
+      position: relative;
+      z-index: 40;
+      background: #08080a;
+      border-bottom: 1px solid #1c1d24;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    .lh-accent-bar {
+      height: 2px;
+      width: 100%;
+      background: linear-gradient(90deg, #ee0000 0%, #ee0000 28%, #1c1d24 28%, #1c1d24 100%);
+    }
+    .lh-inner {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 0 1.5rem;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1.5rem;
+    }
+    .lh-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.72rem;
+      text-decoration: none;
+      color: #f4f4f5;
+      flex-shrink: 0;
+    }
+    .lh-brand-mark {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+    .lh-brand-stack {
+      display: flex;
+      flex-direction: column;
+      line-height: 1;
+      gap: 4px;
+    }
+    .lh-brand-parent {
+      font-size: 0.64rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #8b8b96;
+    }
+    .lh-brand-title {
+      font-size: 1.24rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: #f4f4f5;
+    }
+    .lh-brand-title .dot { color: #ee0000; }
+    .lh-nav {
+      display: flex;
+      align-items: center;
+      gap: 1.65rem;
+    }
+    .lh-nav-link {
+      position: relative;
+      appearance: none;
+      border: 0;
+      background: transparent;
+      padding: 0.4rem 0.08rem;
+      font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: #a1a1aa;
+      text-decoration: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.34rem;
+      transition: color 160ms ease;
+    }
+    .lh-nav-link:hover,
+    .lh-nav-link.is-active { color: #ffffff; }
+    .lh-nav-link::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -2px;
+      height: 2px;
+      background: #ee0000;
+      transform: scaleX(0);
+      transform-origin: left center;
+      transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .lh-nav-link:hover::after,
+    .lh-menu-wrap.is-open .lh-nav-link::after { transform: scaleX(1); }
+    .lh-menu-wrap { position: relative; }
+    .lh-caret {
+      font-size: 0.72rem;
+      display: inline-block;
+      color: #71717a;
+      transition: transform 180ms ease, color 160ms ease;
+    }
+    .lh-menu-wrap.is-open .lh-caret {
+      transform: rotate(180deg);
+      color: #ee0000;
+    }
+    .lh-dropdown {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 10px);
+      min-width: 192px;
+      background: #121216;
+      border: 1px solid #26262f;
+      border-radius: 10px;
+      padding: 0.4rem;
+      box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.78);
+      opacity: 0;
+      transform: translateY(-6px) scale(0.98);
+      pointer-events: none;
+      transition: opacity 160ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 60;
+    }
+    .lh-menu-wrap.is-open .lh-dropdown {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+    .lh-dropdown-item {
+      width: 100%;
+      appearance: none;
+      border: 0;
+      background: transparent;
+      font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: #d4d4d8;
+      padding: 0.58rem 0.74rem;
+      border-radius: 7px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: background 140ms ease, color 140ms ease;
+    }
+    .lh-dropdown-item:hover { background: #1e1e26; color: #ffffff; }
+    .lh-dropdown-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: #ee0000;
+      opacity: 0;
+    }
+    .lh-dropdown-item.is-selected { background: rgba(238, 0, 0, 0.14); color: #ffffff; }
+    .lh-dropdown-item.is-selected .lh-dropdown-dot { opacity: 1; }
+
+    /* Option 06 Footer — normal document flow (strictly NOT sticky or fixed) */
+    .site-footer {
+      position: relative;
+      z-index: 1;
+      background: #08080a;
+      color: #f4f4f5;
+      border-top: 1px solid #1c1d24;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    .footer-main {
+      position: relative;
+      overflow: hidden;
+      background: #08080a;
+    }
+    .footer-main-inner {
+      position: relative;
+      z-index: 2;
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 2.6rem 1.5rem 2.3rem;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+    }
+    .footer-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      padding-left: 1rem;
+      border-left: 2px solid #ee0000;
+    }
+    .footer-brand-title {
+      margin: 0;
+      font-size: clamp(1rem, 1.45vw, 1.2rem);
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      line-height: 1.2;
+      color: #f4f4f5;
+    }
+    .footer-brand-title .accent { color: #ee0000; }
+    .footer-brand-sub {
+      margin: 0;
+      font-size: 0.88rem;
+      font-weight: 500;
+      letter-spacing: 0.01em;
+      color: #9e9fa9;
+      line-height: 1.3;
+    }
+    .footer-hat-stage {
+      position: absolute;
+      right: clamp(0.5rem, 3.5vw, 3.5rem);
+      bottom: -18px;
+      width: clamp(230px, 26vw, 350px);
+      line-height: 0;
+      transform: rotate(-7deg);
+      transform-origin: center bottom;
+      pointer-events: none;
+      user-select: none;
+      z-index: 1;
+    }
+    .footer-hat-svg { display: block; width: 100%; height: auto; }
+    .footer-bottom {
+      background: #08080a;
+      border-top: 1px solid #1c1d24;
+      padding: 0.9rem 1.5rem;
+      text-align: center;
+    }
+    .footer-copy {
+      margin: 0;
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: #7c7e88;
+      letter-spacing: 0.01em;
+    }
+    @media (max-width: 720px) {
+      .lh-inner { padding: 0 1rem; height: 60px; }
+      .lh-nav { gap: 1rem; }
+      .lh-brand-title { font-size: 1.08rem; }
+      .footer-main-inner { padding: 2rem 1rem 4.8rem; }
+      .footer-hat-stage { right: -18px; bottom: -16px; width: 215px; }
+      .footer-bottom { padding: 0.9rem 1rem; }
+    }
+
+    /* ===== Mobile Phone Polish (320px–640px, desktop untouched) ===== */
+    html, body { overflow-x: clip; }
+    .route-swipe-hint {
+      display: none;
+      margin: -0.25rem 0 0;
+      text-align: center;
+      font-size: 0.74rem;
+      font-weight: 500;
+      color: var(--lp-muted);
+      letter-spacing: 0.01em;
+    }
+
+    @media (max-width: 819px) {
+      .cards-stage { padding: 0.75rem 0 1.25rem; }
+      .cards-grid { gap: 1.15rem; }
+      .deal-card { min-height: 205px; }
+      .deal-card[data-card="1"] { --final-y: 0px; --final-rot: -1.1deg; }
+      .deal-card[data-card="2"] { --final-y: 0px; --final-rot: 0.9deg; }
+      .deal-card[data-card="3"] { --final-y: 0px; --final-rot: -0.7deg; }
+      .card-front { padding: 1.45rem 1.3rem; }
+      .card-num { font-size: 2.7rem; margin-bottom: 0.55rem; }
+      .card-title { font-size: 1.08rem; margin-bottom: 0.45rem; }
+      .card-desc { font-size: 0.84rem; line-height: 1.55; }
+      .deck-anchor {
+        top: 112px;
+        width: 206px;
+        height: 210px;
+        margin-left: -103px;
+        margin-top: -105px;
+      }
+    }
+
+    @media (max-width: 640px) {
+      #top > div {
+        padding-top: 2.15rem !important;
+        padding-bottom: 2.5rem !important;
+        padding-left: 1.15rem !important;
+        padding-right: 1.15rem !important;
+      }
+      #top .grid { gap: 1.65rem !important; }
+      #hatStage { max-width: 248px; margin: 0 auto; }
+      #top .order-2 {
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+      #top .hero-rule { margin-left: auto; margin-right: auto; }
+      #top h1.hero-display { font-size: 2.25rem !important; line-height: 1.04 !important; }
+      #top .hero-rise-2 { width: 100%; justify-content: center; }
+      #heroSignInBtn { width: 100%; max-width: 290px; justify-content: center; }
+
+      #steps > div { padding: 2.65rem 1.15rem 2.9rem !important; }
+      #steps > div > h2 { font-size: 1.72rem !important; text-align: center; }
+      #steps > div > * + * { margin-top: 1.5rem !important; }
+
+      #route > div { padding: 2.55rem 1rem 2.65rem !important; }
+      #route h2 { font-size: 1.72rem !important; line-height: 1.15; }
+      #routeMapWrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+      #routeMapWrap svg { min-width: 680px; }
+      .route-swipe-hint { display: block; }
+
+      #platform > div { padding: 2.5rem 1.15rem 2.65rem !important; }
+      #platform .grid { gap: 1.75rem !important; }
+      #platform h2 { font-size: 1.55rem !important; line-height: 1.2; }
+      .reveal-row { padding-top: 1rem !important; padding-bottom: 1rem !important; }
+
+      #mashalSection { background: #08080a !important; }
+      #mashalSection > div { padding: 1.8rem 0 2rem !important; }
+      #mashalStage { gap: 0.4rem !important; }
+      #whiteSpaceZone { min-height: 156px !important; padding: 0.65rem 1.2rem 1.4rem !important; }
+      #torchGlow { width: 190px !important; height: 190px !important; }
+      #treasureReveal h2 { font-size: 1.72rem !important; line-height: 1.22 !important; }
+      #loginModal .p-6 { padding: 1.25rem !important; }
+    }
+
+    @media (max-width: 560px) {
+      .lh-inner { padding: 0 0.85rem; height: 56px; gap: 0.55rem; }
+      .lh-brand { gap: 0.48rem; }
+      .lh-brand-mark, .lh-brand-mark svg { width: 26px; height: 19px; }
+      .lh-brand-stack { gap: 2px; }
+      .lh-brand-parent { font-size: 0.54rem; letter-spacing: 0.08em; }
+      .lh-brand-title { font-size: 0.94rem; }
+      .lh-nav { gap: 0.7rem; }
+      .lh-nav-link { font-size: 0.78rem; padding: 0.35rem 0.04rem; gap: 0.24rem; }
+      .lh-dropdown { min-width: 168px; top: calc(100% + 8px); }
+      .footer-main-inner { padding: 1.8rem 1rem 4.2rem; }
+      .footer-stack { padding-left: 0.8rem; gap: 0.38rem; }
+      .footer-brand-title { font-size: 0.94rem; }
+      .footer-brand-sub { font-size: 0.78rem; }
+      .footer-hat-stage { right: -18px; bottom: -14px; width: 154px; }
+      .footer-bottom { padding: 0.78rem 1rem; }
+      .footer-copy { font-size: 0.71rem; }
+    }
+  </style>
+</head>
+<body class="m-0 p-0 antialiased" style="background:var(--lp-bg);color:var(--lp-ink);transition:background 220ms ease,color 220ms ease">
+
+  <!-- Ambient Fixed Background Layer (real CHARUSAT campus map) -->
+  <div id="ambientBg" aria-hidden="true">
+    <div id="ambientInner"></div>
+    <div id="ambientVignette"></div>
+  </div>
+
+  <!-- Thin Scroll Progress Indicator -->
+  <div id="scrollProgress" aria-hidden="true"></div>
+
+  <!-- Minimal Black Landing Header (No Home, Team Sign In, FEDORA, or Exit Door) -->
+  <header id="siteHeader" class="lh-header">
+    <div class="lh-accent-bar" aria-hidden="true"></div>
+    <div class="lh-inner">
+      <a href="#top" data-scroll-to="#top" class="lh-brand" aria-label="Red Hat Treasure Hunt">
+        <span class="lh-brand-mark" aria-hidden="true">
+          <svg width="32" height="23" viewBox="0 0 320 220">
+            <path d="M87 79 C56 80, 30 88, 26 102 C20 136, 82 174, 174 180 C248 185, 298 160, 294 130 C290 108, 260 100, 240 98 L87 79 Z" fill="#EE0000"/>
+            <path d="M80 100 L99 46 C104 32, 118 26, 134 31 C144 34, 150 40, 158 35 C168 28, 180 26, 198 32 C216 38, 228 47, 232 62 L244 118 C166 142, 100 128, 80 100 Z" fill="#EE0000"/>
+            <path d="M87 80 C106 106, 168 122, 240 99 L244 118 C166 142, 100 128, 80 100 Z" fill="#08080a"/>
+          </svg>
+        </span>
+        <span class="lh-brand-stack">
+          <span class="lh-brand-parent">Red Hat</span>
+          <span class="lh-brand-title">Treasure Hunt<span class="dot">.</span></span>
+        </span>
+      </a>
+
+      <nav class="lh-nav" aria-label="Primary">
+        <a href="leaderboard-final.html" class="lh-nav-link">Leaderboard</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ========================================================= -->
+  <!-- HERO — Clean, Minimal, Full-Sketch Tip of the Hat         -->
+  <!-- ========================================================= -->
+  <section id="top" class="page-layer relative overflow-hidden border-b" style="border-color:var(--lp-border)">
+    <div class="max-w-6xl mx-auto px-5 sm:px-8 lg:px-12 py-20 sm:py-28 lg:py-32">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
+
+        <!-- Left Column -->
+        <div class="lg:col-span-6 space-y-6 order-2 lg:order-1">
+          <div class="hero-rule h-1 w-14 bg-[#EE0000]"></div>
+          <h1 class="hero-rise-1 hero-display text-4xl sm:text-6xl font-bold">
+            One campus.<br/>
+            One treasure.<br/>
+            <span class="text-[#EE0000]">One clock.</span>
+          </h1>
+          <div class="hero-rise-2 flex flex-wrap items-center gap-3 pt-2">
+            <button id="heroSignInBtn" onclick="location.href='login-page-final.html'"
+              class="cta-signin px-6 py-3 text-sm font-semibold rounded">
+              <span>Sign in with Team Pass</span>
+              <span class="cta-arrow" aria-hidden="true">→</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Right Column: Full-Border Sketch → Fill → Tip of the Hat -->
+        <div class="lg:col-span-6 flex items-center justify-center order-1 lg:order-2">
+          <div id="hatStage"
+               onclick="replayHat()"
+               title="Click to replay animation"
+               class="hat-stage relative w-full max-w-[460px] aspect-[320/220] flex items-center justify-center cursor-pointer select-none"
+               aria-label="Animated Red Hat Fedora: full border sketch followed by color fill and tip greeting">
+            <div id="hatParallax" class="w-full h-full flex items-center justify-center" style="will-change:transform">
+              <svg viewBox="0 0 320 220" class="w-full h-full overflow-visible">
+                <defs>
+                  <linearGradient id="brimShade" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#ff1a1a"/>
+                    <stop offset="55%" stop-color="#ee0000"/>
+                    <stop offset="100%" stop-color="#b80000"/>
+                  </linearGradient>
+                  <linearGradient id="crownShade" x1="0.15" y1="0" x2="0.9" y2="1">
+                    <stop offset="0%" stop-color="#ff2929"/>
+                    <stop offset="48%" stop-color="#ee0000"/>
+                    <stop offset="100%" stop-color="#a80000"/>
+                  </linearGradient>
+                </defs>
+
+                <!-- Soft Contact Shadow -->
+                <ellipse class="hat-shadow" cx="162" cy="194" rx="108" ry="11" style="fill:var(--lp-shadow)"/>
+
+                <!-- Tip of the Hat Pivot Group -->
+                <g class="hat-tip-wrap" style="transform-origin:160px 115px">
+                  <g id="hatFloat">
+
+                    <!-- LAYER 1: COLOR FILL (Reveals smoothly AFTER full sketch draws) -->
+                    <g class="fill-group">
+                      <!-- Brim -->
+                      <path d="M87 79 C56 80, 30 88, 26 102 C20 136, 82 174, 174 180 C248 185, 298 160, 294 130 C290 108, 260 100, 240 98 L87 79 Z"
+                            fill="url(#brimShade)"/>
+                      <!-- Subtle brim highlight rim -->
+                      <path d="M36 116 C56 148, 120 172, 206 173 C252 173, 282 158, 289 140"
+                            fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="2" stroke-linecap="round"/>
+
+                      <!-- Crown -->
+                      <path d="M80 100 L99 46 C104 32, 118 26, 134 31 C144 34, 150 40, 158 35 C168 28, 180 26, 198 32 C216 38, 228 47, 232 62 L244 118 C166 142, 100 128, 80 100 Z"
+                            fill="url(#crownShade)"/>
+                      <!-- Top pinch crease shadow -->
+                      <path d="M126 36 C140 44, 158 46, 178 40 C166 50, 144 50, 126 36 Z"
+                            fill="rgba(0,0,0,0.16)"/>
+                      <!-- Front bevel highlight -->
+                      <path d="M108 50 L96 86" stroke="rgba(255,255,255,0.22)" stroke-width="3" stroke-linecap="round"/>
+
+                      <!-- Curved Black Ribbon Band -->
+                      <path d="M87 80 C106 106, 168 122, 240 99 L244 118 C166 142, 100 128, 80 100 Z"
+                            style="fill:var(--lp-band)"/>
+                    </g>
+
+                    <!-- LAYER 2: COMPLETE FULL-HAT SKETCH OUTLINE (Draws FIRST across every single edge!) -->
+                    <g class="sketch-group" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                      <!-- 1. Full outer brim border (left back → sweeping front lip → right back edge) -->
+                      <path class="sketch-line" data-delay="0" data-dur="620"
+                            stroke="#EE0000" stroke-width="2.6"
+                            d="M87 79 C56 80, 30 88, 26 102 C20 136, 82 174, 174 180 C248 185, 298 160, 294 130 C290 108, 260 100, 240 98"/>
+
+                      <!-- 2. Full closed crown outline + crown bottom base curve -->
+                      <path class="sketch-line" data-delay="90" data-dur="660"
+                            stroke="#EE0000" stroke-width="2.6"
+                            d="M80 100 L99 46 C104 32, 118 26, 134 31 C144 34, 150 40, 158 35 C168 28, 180 26, 198 32 C216 38, 228 47, 232 62 L244 118 C166 142, 100 128, 80 100 Z"/>
+
+                      <!-- 3. Pinched crown top crease line -->
+                      <path class="sketch-line" data-delay="360" data-dur="320"
+                            stroke="#EE0000" stroke-width="2"
+                            d="M126 36 C142 46, 162 47, 180 40"/>
+
+                      <!-- 4. Curved inner ribbon band top edge -->
+                      <path class="sketch-line" data-delay="420" data-dur="380"
+                            style="stroke:var(--lp-band-stroke)" stroke-width="2.1"
+                            d="M87 80 C106 106, 168 122, 240 99"/>
+
+                      <!-- 5. Inner brim rim detail stroke -->
+                      <path class="sketch-line" data-delay="320" data-dur="440"
+                            stroke="#EE0000" stroke-width="1.4" stroke-opacity="0.55"
+                            d="M36 116 C56 148, 120 172, 206 173 C252 173, 282 158, 289 140"/>
+                    </g>
+
+                  </g>
+                </g>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Curiosity Scroll Cue -->
+    <a href="#steps" data-scroll-to="#steps" class="hero-hook" aria-label="Follow the trail to Steps">
+      <span>Follow the trail</span>
+      <span class="arrow-down" aria-hidden="true">↓</span>
+    </a>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- STEPS — Deck Deals 3 Tilted Cards, Then Vanishes          -->
+  <!-- ========================================================= -->
+  <section id="steps" class="page-layer border-b scroll-mt-16 overflow-x-clip" style="border-color:var(--lp-border)">
+    <div class="max-w-6xl mx-auto px-5 sm:px-8 lg:px-12 py-16 sm:py-24 space-y-12">
+      <h2 class="reveal text-3xl sm:text-4xl font-bold tracking-tight">Three steps to the finish.</h2>
+
+      <div class="cards-stage" id="cardsStage">
+        <!-- Centered Face-Down Deck (vanishes after dealing all 3 cards) -->
+        <div class="deck-anchor is-idle" id="deckAnchor" aria-hidden="true">
+          <div class="deck-shadow"></div>
+          <div class="deck-card" style="--vx:-28px; --vr:-14deg; --vdelay:140ms;"></div>
+          <div class="deck-card" style="--vx:24px;  --vr:11deg;  --vdelay:105ms;"></div>
+          <div class="deck-card" style="--vx:-18px; --vr:-9deg;  --vdelay:70ms;"></div>
+          <div class="deck-card" style="--vx:20px;  --vr:8deg;   --vdelay:35ms;"></div>
+          <div class="deck-card" style="--vx:-8px;  --vr:-12deg; --vdelay:0ms;">
+            <svg class="back-emblem" width="56" height="40" viewBox="0 0 320 220">
+              <path d="M87 79 C56 80, 30 88, 26 102 C20 136, 82 174, 174 180 C248 185, 298 160, 294 130 C290 108, 260 100, 240 98 L87 79 Z" fill="#EE0000"/>
+              <path d="M80 100 L99 46 C104 32, 118 26, 134 31 C144 34, 150 40, 158 35 C168 28, 180 26, 198 32 C216 38, 228 47, 232 62 L244 118 C166 142, 100 128, 80 100 Z" fill="#EE0000"/>
+              <path d="M87 80 C106 106, 168 122, 240 99 L244 118 C166 142, 100 128, 80 100 Z" fill="#08080a"/>
+            </svg>
+          </div>
+          <div class="deck-vanish-ring"></div>
+          <span class="vanish-spark" style="--sx:-96px; --sy:-78px;"></span>
+          <span class="vanish-spark" style="--sx:92px;  --sy:-64px;"></span>
+          <span class="vanish-spark" style="--sx:-72px; --sy:58px;"></span>
+          <span class="vanish-spark" style="--sx:84px;  --sy:50px;"></span>
+          <span class="vanish-spark" style="--sx:-18px; --sy:-110px;"></span>
+          <span class="vanish-spark" style="--sx:24px;  --sy:-102px;"></span>
+          <span class="deck-label">3-card deck</span>
+        </div>
+
+        <!-- 3 Dealt Cards (clean front faces without corner pips) -->
+        <div class="cards-grid" id="cardsGrid">
+          <article class="deal-card" data-card="1">
+            <div class="card-face card-front">
+              <div class="card-body">
+                <div class="card-num">01</div>
+                <h3 class="card-title">Find &amp; scan</h3>
+                <p class="card-desc">
+                  Read your squad’s active riddle, head to the campus landmark, and scan the signed Red Hat QR plaque mounted at the station.
+                </p>
+              </div>
+            </div>
+            <div class="card-face card-back" aria-hidden="true">
+              <svg class="back-emblem" width="56" height="40" viewBox="0 0 320 220">
+                <path d="M87 79 C56 80, 30 88, 26 102 C20 136, 82 174, 174 180 C248 185, 298 160, 294 130 C290 108, 260 100, 240 98 L87 79 Z" fill="#EE0000"/>
+                <path d="M80 100 L99 46 C104 32, 118 26, 134 31 C144 34, 150 40, 158 35 C168 28, 180 26, 198 32 C216 38, 228 47, 232 62 L244 118 C166 142, 100 128, 80 100 Z" fill="#EE0000"/>
+                <path d="M87 80 C106 106, 168 122, 240 99 L244 118 C166 142, 100 128, 80 100 Z" fill="#08080a"/>
+              </svg>
+            </div>
+          </article>
+
+          <article class="deal-card" data-card="2">
+            <div class="card-face card-front">
+              <div class="card-body">
+                <div class="card-num">02</div>
+                <h3 class="card-title">Solve the challenge</h3>
+                <p class="card-desc">
+                  Answer your unique timed question variant. Faster correct answers earn higher speed bonuses and climb the live leaderboard.
+                </p>
+              </div>
+            </div>
+            <div class="card-face card-back" aria-hidden="true">
+              <svg class="back-emblem" width="56" height="40" viewBox="0 0 320 220">
+                <path d="M87 79 C56 80, 30 88, 26 102 C20 136, 82 174, 174 180 C248 185, 298 160, 294 130 C290 108, 260 100, 240 98 L87 79 Z" fill="#EE0000"/>
+                <path d="M80 100 L99 46 C104 32, 118 26, 134 31 C144 34, 150 40, 158 35 C168 28, 180 26, 198 32 C216 38, 228 47, 232 62 L244 118 C166 142, 100 128, 80 100 Z" fill="#EE0000"/>
+                <path d="M87 80 C106 106, 168 122, 240 99 L244 118 C166 142, 100 128, 80 100 Z" fill="#08080a"/>
+              </svg>
+            </div>
+          </article>
+
+          <article class="deal-card" data-card="3">
+            <div class="card-face card-front">
+              <div class="card-body">
+                <div class="card-num">03</div>
+                <h3 class="card-title">Assemble the key</h3>
+                <p class="card-desc">
+                  Collect each level’s primary relic code across all three tiers, combine them into the 30-character Master Key, and claim victory.
+                </p>
+              </div>
+            </div>
+            <div class="card-face card-back" aria-hidden="true">
+              <svg class="back-emblem" width="56" height="40" viewBox="0 0 320 220">
+                <path d="M87 79 C56 80, 30 88, 26 102 C20 136, 82 174, 174 180 C248 185, 298 160, 294 130 C290 108, 260 100, 240 98 L87 79 Z" fill="#EE0000"/>
+                <path d="M80 100 L99 46 C104 32, 118 26, 134 31 C144 34, 150 40, 158 35 C168 28, 180 26, 198 32 C216 38, 228 47, 232 62 L244 118 C166 142, 100 128, 80 100 Z" fill="#EE0000"/>
+                <path d="M87 80 C106 106, 168 122, 240 99 L244 118 C166 142, 100 128, 80 100 Z" fill="#08080a"/>
+              </svg>
+            </div>
+          </article>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- ROUTE — Centered Heading + Full-Width Network Map         -->
+  <!-- ========================================================= -->
+  <section id="route" class="page-layer border-b scroll-mt-16" style="border-color:var(--lp-border)">
+    <div class="max-w-6xl mx-auto px-5 sm:px-8 lg:px-12 py-16 sm:py-20 space-y-8">
+      <div class="reveal text-center space-y-2">
+        <h2 class="text-3xl sm:text-4xl font-bold tracking-tight">Every squad walks a unique path.</h2>
+      </div>
+
+      <div class="reveal-scale border rounded-lg overflow-hidden" style="border-color:var(--lp-border);background:var(--lp-map-bg);--delay:100ms" id="routeMapWrap"></div>
+      <p class="route-swipe-hint">Swipe map sideways to explore all checkpoints →</p>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- PLATFORM — Clean Two-Column Feature Rules                 -->
+  <!-- ========================================================= -->
+  <section id="platform" class="page-layer border-b scroll-mt-16" style="border-color:var(--lp-border)">
+    <div class="max-w-6xl mx-auto px-5 sm:px-8 lg:px-12 py-16 sm:py-20">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+        <div class="reveal-left lg:col-span-5 space-y-3">
+          <h2 class="text-2xl sm:text-3xl font-bold tracking-tight">Engineered to stay fair at full campus scale.</h2>
+          <p class="text-sm leading-relaxed" style="color:var(--lp-muted)">
+            Built by the CHARUSAT Open Source Committee specifically for Red Hat Day — handling team onboarding, route balancing, live scoring, and volunteer verification in one place.
+          </p>
+        </div>
+
+        <div class="lg:col-span-7 border-t" style="border-color:var(--lp-border)">
+          <div class="reveal-row py-5 grid grid-cols-1 sm:grid-cols-12 gap-2" style="--delay:80ms">
+            <div class="sm:col-span-4 text-sm font-semibold">Balanced routing</div>
+            <div class="sm:col-span-8 text-sm" style="color:var(--lp-muted)">Teams are distributed evenly across starting stations with deterministic seeded routes so crowds never bottleneck.</div>
+          </div>
+          <div class="reveal-row py-5 grid grid-cols-1 sm:grid-cols-12 gap-2" style="--delay:190ms">
+            <div class="sm:col-span-4 text-sm font-semibold">Tamper-resistant QR</div>
+            <div class="sm:col-span-8 text-sm" style="color:var(--lp-muted)">Checkpoint plaques carry signed tokens verified strictly on the server — answers never appear in browser code.</div>
+          </div>
+          <div class="reveal-row py-5 grid grid-cols-1 sm:grid-cols-12 gap-2" style="--delay:300ms">
+            <div class="sm:col-span-4 text-sm font-semibold">No invasive GPS</div>
+            <div class="sm:col-span-8 text-sm" style="color:var(--lp-muted)">Fair-play review checks scan order and realistic walking times between buildings, with human organizer review before any penalty.</div>
+          </div>
+          <div class="reveal-row py-5 grid grid-cols-1 sm:grid-cols-12 gap-2" style="--delay:410ms">
+            <div class="sm:col-span-4 text-sm font-semibold">Real-time standings</div>
+            <div class="sm:col-span-8 text-sm" style="color:var(--lp-muted)">Live projector-ready leaderboard updates instantly as squads clear checkpoints, breaking ties by earliest finish time.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- GEN-Z WALL-MOUNTED MASHAL STAND FOOTER (EXTREME LEFT)     -->
+  <!-- ========================================================= -->
+  <section id="mashalSection" class="page-layer relative border-t overflow-x-clip" style="border-color:var(--lp-border);background:rgba(8, 8, 10, 0.78)">
+    <div class="relative z-10 w-full py-14 sm:py-16">
+      <div id="mashalStage" class="relative flex flex-col sm:flex-row items-start sm:items-center gap-6 sm:gap-8">
+
+        <!-- EXTREME LEFT: Iron Wall Sconce Stand bolted flush to left edge + Tilted Mashal -->
+        <div class="shrink-0 flex flex-col items-start space-y-2.5 relative z-20">
+          <div class="relative flex items-center justify-center w-40 h-44" id="standAnchor">
+            <!-- Subtle wall depth strip on extreme left edge -->
+            <div class="absolute left-0 top-4 bottom-4 w-5 bg-gradient-to-r from-[#121318]/85 to-transparent pointer-events-none"></div>
+
+            <!-- Subtle local wall bounce glow tucked strictly around docked torch -->
+            <div id="wallSconceGlow"
+                 class="absolute left-4 top-5 w-24 h-24 rounded-full pointer-events-none transition-opacity duration-300"
+                 style="background:radial-gradient(circle, rgba(238,0,0,0.16) 0%, transparent 66%)"></div>
+
+            <!-- Magnetic re-dock indicator ring -->
+            <div class="dock-ring-pulse absolute left-[45px] top-[74px] w-14 h-14 rounded-full border border-[#EE0000]/75 pointer-events-none"></div>
+
+            <!-- BACK LAYER (z-10): Iron backplate flush at x=0 + horizontal arm + back arc of ring -->
+            <svg width="160" height="176" viewBox="0 0 160 176" class="absolute inset-0 pointer-events-none z-10" aria-hidden="true">
+              <path d="M0 54 L10 50 L10 146 L0 142 Z" fill="#121316" stroke="#3f3f46" stroke-width="1.2" stroke-linejoin="round"/>
+              <circle cx="5" cy="60" r="1.7" fill="#52525b"/>
+              <circle cx="5" cy="136" r="1.7" fill="#52525b"/>
+              <path d="M10 98 L60 98 L60 105 L10 105 Z" fill="#141519" stroke="#3f3f46" stroke-width="1.1"/>
+              <ellipse cx="73" cy="102.5" rx="13" ry="5.5" transform="rotate(26 73 102.5)"
+                       fill="none" stroke="#27272a" stroke-width="3.5"/>
+            </svg>
+
+            <!-- MIDDLE LAYER (z-20): Draggable Tilted Mashal -->
+            <div id="mashalEl"
+                 class="is-smooth relative z-20 flex items-center justify-center w-[84px] h-[132px]"
+                 role="button" tabindex="0"
+                 aria-label="Pull torch out of wall stand to reveal the hidden message">
+              <svg width="84" height="132" viewBox="0 0 84 132" class="overflow-visible pointer-events-none" aria-hidden="true">
+                <circle cx="42" cy="30" r="24" fill="rgba(238,0,0,0.16)"/>
+                <circle class="mashal-ember-1" cx="38" cy="22" r="2.1" fill="#EE0000"/>
+                <circle class="mashal-ember-2" cx="48" cy="26" r="1.7" fill="#FF3B30"/>
+
+                <!-- Vibrant Red Flame (counter-rotates upward when held tilted) -->
+                <g class="mashal-flame-pivot">
+                  <path d="M42 6 C50 18, 59 27, 57 42 C56 51, 50 56, 42 57 C34 56, 28 51, 27 42 C25 28, 35 19, 42 6 Z" fill="#EE0000"/>
+                  <path d="M42 15 C47 24, 53 31, 51 42 C50 49, 46 53, 42 54 C38 53, 34 49, 33 42 C31 32, 37 24, 42 15 Z" fill="#FF3333"/>
+                  <path d="M42 28 C45 34, 47 39, 46 46 C45 50, 43.5 52, 42 52 C40.5 52, 39 50, 38 46 C37 39, 39 34, 42 28 Z" fill="#FFA5A5"/>
+                </g>
+
+                <!-- Black Under Part (Tapered dark handle & brazier cup) -->
+                <g>
+                  <path d="M27 54 L57 54 L51 67 L33 67 Z" fill="#050507" stroke="#52525b" stroke-width="1.15" stroke-linejoin="round"/>
+                  <rect x="26" y="52.5" width="32" height="3.2" rx="1.5" fill="#18181b" stroke="#52525b" stroke-width="0.9"/>
+                  <rect x="33" y="67" width="18" height="5" rx="1.5" fill="#09090b" stroke="#52525b" stroke-width="1"/>
+                  <path d="M35 72 L49 72 L45.5 123 C45.2 125.5, 43.8 127, 42 127 C40.2 127, 38.8 125.5, 38.5 123 Z"
+                        fill="#050507" stroke="#52525b" stroke-width="1.15" stroke-linejoin="round"/>
+                  <line x1="39.5" y1="75" x2="40.8" y2="122" stroke="#27272a" stroke-width="2" stroke-linecap="round"/>
+                  <line x1="36.2" y1="86" x2="47.8" y2="86" stroke="#3f3f46" stroke-width="1.2"/>
+                  <line x1="37" y1="98" x2="47" y2="98" stroke="#3f3f46" stroke-width="1.2"/>
+                  <circle cx="42" cy="126.5" r="3.6" fill="#050507" stroke="#52525b" stroke-width="1"/>
+                </g>
+              </svg>
+            </div>
+
+            <!-- FRONT LAYER (z-30): Front iron clasp wrapping OVER the Mashal handle -->
+            <svg width="160" height="176" viewBox="0 0 160 176" class="absolute inset-0 pointer-events-none z-30" aria-hidden="true">
+              <path d="M61.3 96.8 A13 5.5 26 0 0 84.7 108.2"
+                    fill="none" stroke="#52525b" stroke-width="3.8" stroke-linecap="round"/>
+              <path d="M62.8 97.5 A12 4.8 26 0 0 83.2 107.5"
+                    fill="none" stroke="#71717a" stroke-width="1" stroke-linecap="round"/>
+            </svg>
+          </div>
+
+          <p class="pl-5 sm:pl-6 text-xs tracking-wide text-[#a1a1aa] leading-snug max-w-[245px]">
+            Take the torch. Find <span class="text-[#f4f4f5] font-semibold italic">your first clue</span> <span class="hidden sm:inline text-[#EE0000] font-bold">→</span><span class="sm:hidden text-[#EE0000] font-bold">↓</span>
+          </p>
+        </div>
+
+        <!-- RIGHT: Open Pitch-Black Wall Space (illuminated cleanly by Mashal flame only) -->
+        <div id="whiteSpaceZone"
+             class="reveal-zone relative flex-1 w-full min-h-[220px] sm:min-h-[250px] flex items-center justify-center px-6 sm:pr-12 lg:pr-24 py-8 select-none">
+
+          <!-- Warm subtle red fire halo tracking the handheld flame tip -->
+          <div id="torchGlow"
+               class="pointer-events-none absolute w-56 h-56 rounded-full opacity-0 transition-opacity duration-150"
+               style="left:0;top:0;transform:translate3d(-999px,-999px,0);background:radial-gradient(circle, rgba(238,0,0,0.28) 0%, rgba(238,0,0,0.08) 44%, transparent 68%)"></div>
+
+          <!-- Hidden Stylish Text: ONLY letters touched by Mashal flame illuminate -->
+          <div id="treasureReveal" class="treasure-reveal relative z-10 text-center pointer-events-none px-4 py-6">
+            <h2 class="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight text-[#f4f4f5] leading-[1.2]">
+              You’re already on the <span class="text-[#EE0000] italic underline decoration-2 underline-offset-4">clock.</span>
+            </h2>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- Option 06 Footer — normal document flow (strictly NOT sticky or fixed) -->
+  <footer class="site-footer page-layer" aria-label="Site footer">
+    <div class="footer-main">
+      <div class="footer-hat-stage" aria-hidden="true">
+        <svg class="footer-hat-svg" viewBox="16 18 288 128" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="halfHatFill" x1="160" y1="26" x2="160" y2="146" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#c90e0e" />
+              <stop offset="100%" stop-color="#750606" />
+            </linearGradient>
+            <clipPath id="halfHatClip">
+              <rect x="0" y="0" width="320" height="146" />
+            </clipPath>
+          </defs>
+          <g clip-path="url(#halfHatClip)">
+            <path d="M87 79 C56 80, 30 88, 26 102 C20 136, 82 174, 174 180 C248 185, 298 160, 294 130 C290 108, 260 100, 240 98 L87 79 Z"
+                  fill="url(#halfHatFill)" stroke="#ee0000" stroke-opacity="0.7" stroke-width="1.6" stroke-linejoin="round" />
+            <path d="M80 100 L99 46 C104 32, 118 26, 134 31 C144 34, 150 40, 158 35 C168 28, 180 26, 198 32 C216 38, 228 47, 232 62 L244 118 C166 142, 100 128, 80 100 Z"
+                  fill="url(#halfHatFill)" stroke="#ee0000" stroke-opacity="0.7" stroke-width="1.6" stroke-linejoin="round" />
+            <path d="M134 31 C145 41, 151 49, 155 62 C161 50, 169 41, 183 34 C174 30, 165 30, 158 35 C150 40, 144 34, 134 31 Z"
+                  fill="rgba(8, 8, 10, 0.28)" />
+            <path d="M87 80 C106 106, 168 122, 240 99 L244 118 C166 142, 100 128, 80 100 Z"
+                  fill="#08080a" />
+            <path d="M87 80 C106 106, 168 122, 240 99"
+                  fill="none" stroke="rgba(255, 255, 255, 0.12)" stroke-width="1" />
+          </g>
+        </svg>
+      </div>
+
+      <div class="footer-main-inner">
+        <div class="footer-stack">
+          <p class="footer-brand-title">CHARUSAT <span class="accent">RED HAT DAY</span> 2026</p>
+          <p class="footer-brand-sub">Open Source Committee</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <p class="footer-copy">&copy; 2026 Red Hat Day Operations.</p>
+    </div>
+  </footer>
+
+  <!-- Team Sign In Modal Preview -->
+  <div id="loginModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75" onclick="if(event.target===this) closeModal()">
+    <div class="w-full max-w-sm rounded-lg border p-6 space-y-5 shadow-2xl" style="background:var(--lp-surface);border-color:var(--lp-border);color:var(--lp-ink)">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h3 class="text-lg font-bold">Team Sign In</h3>
+          <p class="text-xs mt-0.5" style="color:var(--lp-muted)">Enter your squad ID and 4-digit PIN.</p>
+        </div>
+        <button onclick="closeModal()" class="text-xs px-2 py-1 rounded hover:opacity-70" style="color:var(--lp-muted)">Close</button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-medium mb-1">Team ID</label>
+          <input value="RH-2026-0001" readonly class="w-full h-10 px-3 rounded border font-mono text-sm" style="background:var(--lp-bg);border-color:var(--lp-border);color:var(--lp-ink)"/>
+        </div>
+        <div>
+          <label class="block text-xs font-medium mb-1">4-digit PIN</label>
+          <input type="password" value="2001" readonly class="w-full h-10 px-3 rounded border font-mono text-sm tracking-widest" style="background:var(--lp-bg);border-color:var(--lp-border);color:var(--lp-ink)"/>
+        </div>
+        <button onclick="closeModal(); openToast('Signed in as 404 founder (preview)')" class="w-full h-10 rounded text-sm font-semibold text-white bg-[#EE0000] hover:bg-[#c40000]">
+          Continue to Portal
+        </button>
+      </div>
+      <p class="text-xs text-center" style="color:var(--lp-muted)">Or scan the QR code printed on your team badge.</p>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-md text-xs font-medium shadow-lg opacity-0 pointer-events-none transition-opacity"
+       style="background:var(--lp-ink);color:var(--lp-bg)"></div>
+
+  <script>
+    const STATIONS = [
+      { id: 'CP-01', short: 'Depstar', color: '#D62828', x: 110, y: 120 },
+      { id: 'CP-03', short: 'Library', color: '#D62828', x: 325, y: 120 },
+      { id: 'CP-05', short: 'Sports', color: '#D62828', x: 540, y: 120 },
+      { id: 'CP-08', short: 'CSPIT', color: '#B45309', x: 200, y: 222 },
+      { id: 'CP-11', short: 'Clock Twr', color: '#B45309', x: 430, y: 222 },
+      { id: 'CP-06', short: 'SAC', color: '#B45309', x: 660, y: 208 },
+      { id: 'CP-12', short: 'Finale', color: '#1D4E5F', x: 845, y: 120 },
+    ];
+
+    let activeStation = 'CP-03';
+    let routeBuilt = false;
+    let toastTimer = null;
+    let floatTimer = null;
+    let scrollRaf = null;
+
+    // Finalized Real CHARUSAT Campus Map background (OpenStreetMap)
+    function renderAmbientBg() {
+      const target = document.getElementById('ambientInner');
+      if (!target) return;
+      const charusatSvg = `
+        <svg viewBox="160 110 1120 710" preserveAspectRatio="xMidYMid slice" class="w-full h-full">
+          <defs>
+            <mask id="charusatPathMask" maskUnits="userSpaceOnUse" x="595" y="220" width="268" height="445">
+              <path id="bgRouteMaskPath"
+                    d="M603 231.7 L767.5 242.9 L726.4 408.4 L788.7 507.8 L850.9 583.1 L731.9 651 L685.4 572.6"
+                    fill="none" stroke="#ffffff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+            </mask>
+          </defs>
+
+          <!-- Real CHARUSAT Campus Boundary (OpenStreetMap) -->
+          <path d="M462.6 -16 L559.4 546.6 L471.3 624.9 L541.9 746.8 L627.5 701.5 L722.2 913.4 L1086.6 726.9 L1087.4 165.7 L462.6 -16 Z" fill="#f4f4f5" fill-opacity="0.008" stroke="#f4f4f5" stroke-opacity="0.06" stroke-width="1.2" stroke-dasharray="8 6"/>
+
+          <!-- Real Surrounding Highway & Major Roads -->
+          <g fill="none" stroke="#f4f4f5" stroke-opacity="0.075" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M538.6 924.5 L492.8 928.4 L376.3 955.8 L264 1003 L-24.1 1119.8 L-490 1313.9"/><path d="M2204.5 518.9 L2192.6 508.7 L2166.2 488.9 L2131.4 465.2 L2115.8 456.3 L2111 453.6 L2090.4 441.8 L2070.5 435.7 L2058.7 432 L2018.4 419.5 L2006.7 415.8 L1988.6 412.8 L1968.8 409.5 L1950.6 406.5 L1917.8 406 L1900.9 405.6 L1881.4 405.3 L1865.9 404.9 L1843.8 405.2 L1823.2 405.5 L1798.8 399.2 L1789.6 396.4 L1761.5 387.8 L1756.2 386.2 L1741.1 384.1 L1716.7 383.6 L1660.1 388.8 L1648.6 391.2 L1616.6 397.7 L1591.5 402.9 L1552.5 425.7 L1439.7 497.4 L1280.7 592.6 L1204.6 637.5 L1142.2 674.4 L1141.8 674.6"/><path d="M1069.2 717.9 L1061.3 705.5 L1001.6 612.8 L939.7 532.8 L833.9 411.3 L795.2 367 L792.8 364 L757.5 320.8 L588.4 113.9 L502.9 9.4 L489.7 -6.7 L440.2 -67.2 L410.3 -114.3 L409.3 -115.7 L407.2 -119.4"/><path d="M1141.8 674.6 L1123.4 685.5"/><path d="M1069.2 717.9 L931.5 799.5"/><path d="M1123.4 685.5 L1117.2 689.2 L1069.2 717.9"/><path d="M797 877.1 L701.1 910.4 L538.6 924.5"/><path d="M931.5 799.5 L917.1 808 L909.5 812.6 L815.2 868.5 L797 877.1"/>
+          </g>
+
+          <!-- Real Internal Campus Roads & Central Roundabout -->
+          <g fill="none" stroke="#f4f4f5" stroke-opacity="0.065" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M738.9 492.4 L745.6 502.9 L748 506.7 L751.6 512.4 L756.5 520.2 L766.1 535.2 L774.8 548.9 L783.2 562.2 L798.6 566.4 L810.1 586.5 L831.7 626 L830.5 647.6 L828.3 660.2 L905.5 790.1 L917.1 808"/><path d="M783.2 562.2 L779.9 564.1 L776.1 566.1 L758.4 575.9 L754.1 578.3"/><path d="M735.9 477.5 L809.3 428 L821.6 419.6 L833.9 411.3"/><path d="M710.1 472.5 L698.7 453.6 L698.6 453.5 L671.6 408.8 L666.9 401 L666.5 374.2 L659.4 355.2 L625.9 314.9 L622.2 305.9 L623.8 294 L630.3 284.8 L672.7 245.7"/><path d="M672.7 245.7 L681.3 257.5 L714.6 312.9 L809.3 428 L901.2 542"/><path d="M702.3 493.7 L604 555.9 L584.8 568 L581.6 572.6 L581.4 577.7 L583.9 584.2 L587.2 589.7 L617.8 641.4 L624.6 650.6 L628.6 655.9 L643.7 680.8"/><path d="M587.2 589.7 L580.1 620.8 L593.7 642.8 L624.6 650.6"/><path d="M736.7 498 L732.8 502.5 L727.8 505.7 L722 507.1 L716 506.7 L710 504 L705.2 499.5 L702.3 493.7 L701.5 487.7 L702.7 481.8 L705.6 476.5 L710.1 472.5 L715.3 470.1 L721.1 469.4 L726.8 470.5 L731.9 473.3 L735.9 477.5 L738.3 482.1 L739.3 487.2 L738.9 492.4 L736.7 498"/><path d="M622.2 305.9 L592.3 345.7 L590.4 347.1 L588.4 347.8 L574.5 350.5 L572.9 351.2 L571.4 352.6 L551.3 373.5 L549.6 376 L548.8 378.3 L549.7 415.8 L550.6 447.5 L551.9 455.1 L554 463.1 L604 555.9"/><path d="M549.7 415.8 L567.2 431.9 L570.3 436 L571.8 439.5 L572 441.5 L571.5 443.6 L554 463.1"/><path d="M792.8 364 L816.8 344.6 L838.4 327 L939.2 245.4 L1014.9 187.3"/><path d="M963.6 529.1 L909.5 462.4 L854.3 394.1 L816.8 344.6"/><path d="M880.4 371.8 L838.4 327"/><path d="M757.5 320.8 L779 308 L782.7 307.8 L785.8 309.4 L788.6 312.6 L816.8 344.6"/><path d="M489.7 -6.7 L480.6 -2 L476.7 2.2 L476.1 6.6 L476.7 15 L503.4 74.6 L538.1 136.7 L542.9 145.6 L546.3 155.8 L555.2 203.5"/><path d="M991.7 10.8 L1004.3 136 L1010.2 164 L1014.9 187.3 L1023.5 255.3 L1025.5 259.8 L1029.3 263.2 L1040.7 266"/><path d="M1060.1 269.5 L1080 272.8 L1092 272.1 L1151 254.3 L1173.6 249.8 L1196.5 248.8 L1222.3 250.9 L1258.2 255.3 L1276.4 256 L1300.1 254.6 L1319.6 251.9 L1323 251.9 L1327 253 L1356.4 265.7 L1363 267 L1371.4 267.5 L1415.9 263.9 L1431.5 262.3 L1436.5 260.9 L1441 258.7 L1464.3 238.5 L1472.4 233.8 L1503 219.8 L1510.4 217.5 L1514.7 216.8 L1545.9 221.8 L1549.5 222.2 L1552.9 220.7 L1573.1 181"/><path d="M1040.7 266 L1055.2 268.6"/><path d="M1142.2 674.4 L1095.5 570 L1076.5 525 L1069.4 506.1 L1065.9 494.2 L1059.1 441.4 L1049.8 375.4 L1046.6 351.9 L1045.3 336.4 L1046.6 325.1 L1060.1 269.5"/><path d="M1060.1 269.5 L1075.8 209.2 L1087.4 165.7 L1094.3 140.2 L1101.5 110.8 L1113.8 60.3 L1123.4 20 L1126.1 6.7 L1127.2 1.5 L1133.8 -37.4 L1140.9 -105.7 L1147.3 -189.2 L1153.2 -258.7 L1153.2 -273 L1152.1 -312.2 L1151.8 -386"/><path d="M937.5 431.3 L992.9 386"/><path d="M900.2 425.2 L933.8 395.9 L1013.7 326"/><path d="M909.5 462.4 L931.6 444.7 L935.4 439.1 L937.5 431.3 L937.1 423.2 L933.8 395.9"/><path d="M833.9 411.3 L854.3 394.1 L880.4 371.8"/><path d="M1055.2 268.6 L1060.1 269.5"/><path d="M1204.6 637.5 L1197.3 614.3 L1186.6 555.3"/><path d="M909.5 812.6 L898.3 794.3 L829.6 679.7 L820.7 664.8 L806 660.5 L788.6 655.3 L781.5 643.3 L763.2 612.3 L752.7 594.5 L754.1 578.3 L749.9 570.4 L733.1 538.8 L727.5 528.2 L723.1 520 L716 506.7"/><path d="M553.7 795.1 L553.2 785.8 L551.6 762.6 L551.1 741.4 L549.8 727.9 L552.3 716.2 L588.6 712.2"/><path d="M532.4 888.1 L538.6 924.5"/><path d="M607.7 761.3 L607.2 771.7 L604.6 781.1 L601.5 786.3 L589.5 793.8"/><path d="M598.4 861.1 L592.1 805 L589.5 793.8"/><path d="M532.4 888.1 L513.7 815.9 L524.1 806 L553.7 795.1"/><path d="M532.4 888.1 L538.6 883.9 L543.8 876.7 L556.3 867.8 L553.7 815.9 L553.5 806.9 L553.7 795.1"/><path d="M553.7 795.1 L560.4 794.1 L589.5 793.8"/><path d="M1095 851.3 L1069.2 717.9"/><path d="M969.3 879.8 L931.5 799.5"/><path d="M980.2 945.2 L981.2 916.7 L969.3 879.8"/><path d="M1009.3 957.7 L1102.8 892.3"/><path d="M813.4 921.3 L843.6 920.3 L880.4 914.1 L916.8 917.2 L931.3 921.9 L980.2 945.2 L1009.3 957.7 L1024.9 969.7 L1028 974.3 L1031.6 988.4"/><path d="M813.4 921.3 L823.8 957.7 L825.9 995.6 L825.9 1039.3 L823.8 1055.4"/><path d="M813.4 921.3 L797 877.1"/><path d="M813.4 921.3 L782.3 922.4 L751.1 923.4"/><path d="M728.8 915.6 L734.5 921 L751.1 923.4"/><path d="M1102.8 892.3 L1095 851.3"/><path d="M672.7 245.7 L645.6 217.7"/><path d="M788.6 312.6 L780.2 302.7 L796.5 289.5 L813.8 274 L783.8 238.3"/><path d="M783.8 238.3 L763 213.6"/><path d="M813.8 274 L851.6 239.8 L802 182.7"/><path d="M851.6 239.8 L904.4 197.2"/>
+          </g>
+
+          <!-- Real Footpaths & Walkways -->
+          <g fill="none" stroke="#f4f4f5" stroke-opacity="0.05" stroke-width="1" stroke-dasharray="3 3.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M645.6 217.7 L621.9 216.9"/><path d="M756.5 520.2 L733.1 538.8"/><path d="M720.6 561 L732.3 572.6 L749.9 570.4"/><path d="M745.6 502.9 L758.6 505.2 L776.3 514.4 L782.9 524.2"/><path d="M782.9 524.2 L779.1 537.6 L774.8 548.9"/><path d="M723.1 520 L709.3 533 L709.6 544.8 L720.6 561"/><path d="M754.1 578.3 L771.6 582.5 L778.5 578.1 L780.2 571.9 L779.9 564.1"/><path d="M671.6 408.8 L684.6 404.9 L701.3 407.5 L711.8 424.8 L708.9 443.5 L698.6 453.5"/><path d="M810.1 586.5 L820.9 584.2 L834.8 588.6 L843.8 603 L840.2 614.4 L831.7 626"/><path d="M806 660.5 L807.1 647.5 L815.4 642.3 L830.5 647.6"/><path d="M781.5 643.3 L770.9 645.5 L758.3 642 L752.8 631.9 L753 622.2 L756.8 617.2 L763.2 612.3"/><path d="M829.6 679.7 L799.3 695.8"/><path d="M788.6 655.3 L784.9 671.7 L793.3 687.4"/>
+          </g>
+
+          <!-- Sports Ground & Lake outlines -->
+          <g stroke="#f4f4f5" stroke-opacity="0.08" stroke-width="1">
+            <ellipse cx="764.7" cy="750" rx="42" ry="26" fill="none" stroke-dasharray="4 4"/>
+            <rect x="893.4" y="649.9" width="84" height="60" rx="6" fill="none" stroke-dasharray="5 5"/>
+          </g>
+
+          <!-- Real Building Footprints (CMPICA, PDPIAS, DEPSTAR, IIIM, RPCP, CSPIT, ARIP, NURSING, ADMIN, WORKSHOP, GIRLS HOSTEL) -->
+          <g fill="#f4f4f5" fill-opacity="0.025" stroke="#f4f4f5" stroke-opacity="0.105" stroke-width="1.1" stroke-linejoin="round">
+            <path d="M547.6 220.7 L602.3 288.2 L652.6 251.8 L621.9 216.9 L590.5 181.1 L547.6 220.7 Z"/><path d="M678.5 375.2 L711.7 427.2 L734.2 462.4 L782.5 433 L725.3 344.2 L678.5 375.2 Z"/><path d="M754.3 482.1 L772.4 508.7 L773.9 510.9 L776.3 514.4 L778.4 517.5 L782.9 524.2 L801.2 551.1 L854.4 512.7 L804.9 448.4 L754.3 482.1 Z"/><path d="M813.2 553.9 L852.6 524 L901.7 600.9 L859.5 628.3 L843.8 603 L834.8 588.6 L813.2 553.9 Z"/><path d="M658.3 633.4 L707.1 718.2 L780.7 683 L758.3 642 L752.8 631.9 L733.9 597.4 L658.3 633.4 Z"/><path d="M696.3 525.3 L704.4 537.3 L709.6 544.8 L720.6 561 L734.6 581.5 L651 630.3 L648.2 625.4 L618.8 574.9 L696.3 525.3 Z"/><path d="M557.6 588.5 L611.9 680.3 L542.9 714.3 L504.6 653.1 L523.6 611.3 L557.6 588.5 Z"/><path d="M575.4 357.6 L640.4 343.8 L661.1 370.5 L660.6 419.3 L697.1 465.6 L674 492.7 L604.9 542.5 L569.9 482.4 L574.4 447.9 L573.9 432.6 L557.1 410.9 L553.2 380.8 L575.4 357.6 Z"/><path d="M725.5 213.4 L746.2 197.6 L807.6 273.1 L790.6 287.5 L725.5 213.4 Z"/><path d="M789.7 165.8 L809.1 150 L868.5 222.2 L850.6 237.3 L789.7 165.8 Z"/><path d="M757.5 591.4 L766.2 585.9 L771.6 582.5 L778.5 578.1 L792.6 569.2 L828.7 634.2 L815.4 642.3 L807.1 647.5 L797.8 653.2 L757.5 591.4 Z"/><path d="M614.8 579.1 L594.7 592.8 L624.1 640 L648.2 625.4 L614.8 579.1 Z"/><path d="M976.5 888.9 L995.1 942.3 L1017.5 934.5 L998.9 881.1 L976.5 888.9 Z"/><path d="M431.2 416.6 L430.6 438 L452.6 438.7 L453.2 417.5 L447.3 417.3 L447.2 419.3 L444.5 419.2 L444.4 424.5 L440.1 424.4 L440.2 418.5 L437.4 418.4 L437.5 416.7 L431.2 416.6 Z"/>
+          </g>
+
+          <!-- Scroll-Animated Red Treasure Hunt Path across Real Buildings -->
+          <!-- Very faint guide track (ahead of scroll) -->
+          <path d="M603 231.7 L767.5 242.9 L726.4 408.4 L788.7 507.8 L850.9 583.1 L731.9 651 L685.4 572.6"
+                fill="none" stroke="#f4f4f5" stroke-opacity="0.06" stroke-width="1.2" stroke-dasharray="5 7" stroke-linecap="round" stroke-linejoin="round"/>
+          <!-- Active crimson dashed path revealed smoothly by mask as you scroll down -->
+          <path d="M603 231.7 L767.5 242.9 L726.4 408.4 L788.7 507.8 L850.9 583.1 L731.9 651 L685.4 572.6"
+                fill="none" stroke="#EE0000" stroke-opacity="0.34" stroke-width="2" stroke-dasharray="5 7" stroke-linecap="round" stroke-linejoin="round"
+                mask="url(#charusatPathMask)"/>
+          <!-- Building Checkpoint Dots (light up as red path reaches each building) -->
+          <g id="bgRouteStops">
+            <circle class="bg-route-stop" data-at="0.00" cx="603" cy="231.7" r="4.5" fill="#EE0000" fill-opacity="0.52" style="transition:fill-opacity 280ms ease"/>
+            <circle class="bg-route-stop" data-at="0.21" cx="767.5" cy="242.9" r="3.2" fill="#EE0000" fill-opacity="0.12" style="transition:fill-opacity 280ms ease"/>
+            <circle class="bg-route-stop" data-at="0.43" cx="726.4" cy="408.4" r="3.2" fill="#EE0000" fill-opacity="0.12" style="transition:fill-opacity 280ms ease"/>
+            <circle class="bg-route-stop" data-at="0.58" cx="788.7" cy="507.8" r="3.2" fill="#EE0000" fill-opacity="0.12" style="transition:fill-opacity 280ms ease"/>
+            <circle class="bg-route-stop" data-at="0.71" cx="850.9" cy="583.1" r="3.2" fill="#EE0000" fill-opacity="0.12" style="transition:fill-opacity 280ms ease"/>
+            <circle class="bg-route-stop" data-at="0.88" cx="731.9" cy="651" r="3.2" fill="#EE0000" fill-opacity="0.12" style="transition:fill-opacity 280ms ease"/>
+            <circle class="bg-route-stop" data-at="0.98" cx="685.4" cy="572.6" r="4.5" fill="#EE0000" fill-opacity="0.12" style="transition:fill-opacity 280ms ease"/>
+          </g>
+          <!-- Moving Lead Beacon riding the tip of the red path -->
+          <g id="bgRouteBeacon" transform="translate(603, 231.7)" style="pointer-events:none">
+            <circle r="11" fill="#EE0000" fill-opacity="0.14"/>
+            <circle r="4" fill="#EE0000" fill-opacity="0.68"/>
+          </g>
+
+          <!-- Real Building Names Only (Clean Monospace Blueprint Labels) -->
+          <g class="map-labels" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" letter-spacing="0.08em" text-anchor="middle" fill="#f4f4f5" fill-opacity="0.15">
+            <text x="603" y="236">CMPICA</text><text x="726" y="412">PDPIAS</text><text x="797" y="510">DEPSTAR</text><text x="875" y="577">IIIM</text><text x="726" y="675">RPCP</text><text x="685" y="573">CSPIT</text><text x="548" y="654">CSPIT</text><text x="612" y="433">GIRLS HOSTEL</text><text x="748" y="247">ARIP</text><text x="848" y="186">NURSING</text><text x="797" y="631">ADMIN</text><text x="617" y="629">WORKSHOP</text><text x="909" y="295">HOSPITAL</text><text x="951" y="684">GROUND</text><text x="765" y="754">LAKE</text>
+          </g>
+
+          <!-- Single GPU-composited entrance ripple radiating once from central roundabout -->
+          <circle class="map-ripple" cx="721" cy="488" r="240" fill="none" stroke="#EE0000" stroke-width="1.6" opacity="0" style="pointer-events:none"/>
+        </svg>
+      `;
+      target.innerHTML = charusatSvg;
+      initBgRouteScroll();
+    }
+
+    // Pure GPU entrance animation for background map (zero per-frame SVG mask rasterization!)
+    function playBgEntrance() {
+      const target = document.getElementById('ambientInner');
+      if (!target) return;
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const svg = target.querySelector('svg');
+      target.classList.add('is-visible');
+      if (!svg || reduced) return;
+
+      svg.classList.remove('map-entering');
+      void svg.clientWidth;
+      svg.classList.add('map-entering');
+    }
+
+    // Scroll-driven red path drawing on the real CHARUSAT background map
+    let bgRouteLen = 0;
+    let cachedMaxScroll = 1;
+    let cachedSectionTops = [];
+    let routeStopEls = [];
+
+    function refreshLayoutMetrics() {
+      cachedMaxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      cachedSectionTops = ['#steps', '#route', '#platform'].map(sel => {
+        const el = document.querySelector(sel);
+        return { sel, top: el ? el.offsetTop : Infinity };
+      });
+    }
+    window.addEventListener('resize', refreshLayoutMetrics, { passive: true });
+
+    function initBgRouteScroll() {
+      const maskPath = document.getElementById('bgRouteMaskPath');
+      if (!maskPath) { bgRouteLen = 0; return; }
+      bgRouteLen = maskPath.getTotalLength();
+      maskPath.style.strokeDasharray = `${bgRouteLen}`;
+      routeStopEls = Array.from(document.querySelectorAll('.bg-route-stop')).map((el, idx, arr) => ({
+        el,
+        at: Number(el.dataset.at || 0),
+        isEnd: idx === 0 || idx === arr.length - 1,
+        lit: false
+      }));
+      refreshLayoutMetrics();
+      const frac = Math.min(1, Math.max(0, window.scrollY / cachedMaxScroll));
+      updateBgRouteProgress(frac);
+    }
+
+    function updateBgRouteProgress(frac) {
+      const maskPath = document.getElementById('bgRouteMaskPath');
+      if (!maskPath || !bgRouteLen) return;
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const p = reduced ? 1 : Math.min(1, 0.04 + frac * 0.96);
+      maskPath.style.strokeDashoffset = `${(bgRouteLen * (1 - p)).toFixed(1)}`;
+
+      const beacon = document.getElementById('bgRouteBeacon');
+      if (beacon) {
+        const pt = maskPath.getPointAtLength(bgRouteLen * p);
+        beacon.setAttribute('transform', `translate(${pt.x.toFixed(1)}, ${pt.y.toFixed(1)})`);
+      }
+
+      for (let i = 0; i < routeStopEls.length; i++) {
+        const s = routeStopEls[i];
+        const reached = p >= s.at - 0.005;
+        if (reached !== s.lit) {
+          s.lit = reached;
+          s.el.setAttribute('fill-opacity', reached ? (s.isEnd ? '0.58' : '0.45') : '0.12');
+          s.el.setAttribute('r', reached ? (s.isEnd ? '5.2' : '3.8') : (s.isEnd ? '4.2' : '2.8'));
+        }
+      }
+    }
+
+    function openToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0');
+      el.classList.add('opacity-100');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.remove('opacity-100');
+        el.classList.add('opacity-0');
+      }, 2200);
+    }
+
+    function openModal() { document.getElementById('loginModal').classList.remove('hidden'); }
+    function closeModal() { document.getElementById('loginModal').classList.add('hidden'); }
+
+    // Admin Dropdown in Landing Header
+    (function setupLandingAdminMenu() {
+      const menuWrap = document.getElementById('adminMenuWrap');
+      const menuBtn = document.getElementById('adminMenuBtn');
+      if (!menuWrap || !menuBtn) return;
+      const items = Array.from(menuWrap.querySelectorAll('.lh-dropdown-item'));
+
+      function closeMenu() {
+        menuWrap.classList.remove('is-open');
+        menuBtn.setAttribute('aria-expanded', 'false');
+      }
+
+      menuBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const open = menuWrap.classList.toggle('is-open');
+        menuBtn.setAttribute('aria-expanded', String(open));
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!menuWrap.contains(e.target)) closeMenu();
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeMenu();
+      });
+
+      items.forEach((item) => {
+        item.addEventListener('click', () => {
+          items.forEach((i) => i.classList.remove('is-selected'));
+          item.classList.add('is-selected');
+          openToast('Opens Admin \u00B7 ' + item.dataset.adminView);
+          closeMenu();
+        });
+      });
+    })();
+
+    // Silky Custom Eased Smooth Scroll (for Steps, Route, Platform, Logo, How it works)
+    function smoothScrollTo(targetSelector) {
+      const target = document.querySelector(targetSelector);
+      if (!target) return;
+      const header = document.getElementById('siteHeader');
+      const isSticky = header && getComputedStyle(header).position === 'sticky';
+      const offset = isSticky ? header.offsetHeight : 0;
+      const startY = window.scrollY;
+      const targetY = targetSelector === '#top'
+        ? 0
+        : Math.max(0, target.getBoundingClientRect().top + window.scrollY - offset);
+      const distance = targetY - startY;
+
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || Math.abs(distance) < 4) {
+        window.scrollTo(0, targetY);
+        return;
+      }
+
+      if (scrollRaf) cancelAnimationFrame(scrollRaf);
+      const duration = Math.min(920, Math.max(460, Math.abs(distance) * 0.55));
+      const startTime = performance.now();
+
+      function easeInOutCubic(t) {
+        return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      }
+
+      function step(now) {
+        const elapsed = now - startTime;
+        const progress = Math.min(1, elapsed / duration);
+        window.scrollTo(0, startY + distance * easeInOutCubic(progress));
+        if (progress < 1) {
+          scrollRaf = requestAnimationFrame(step);
+        } else {
+          scrollRaf = null;
+        }
+      }
+
+      scrollRaf = requestAnimationFrame(step);
+    }
+
+    // Bind smooth scroll to all [data-scroll-to] links
+    document.querySelectorAll('[data-scroll-to]').forEach(el => {
+      el.addEventListener('click', (e) => {
+        e.preventDefault();
+        smoothScrollTo(el.getAttribute('data-scroll-to'));
+      });
+    });
+
+    // Top scroll progress bar + active nav underline spy (batched 1x per rAF, zero layout reads!)
+    let scrollTicking = false;
+    let lastActiveNav = '';
+    const scrollProgEl = document.getElementById('scrollProgress');
+    const ambEl = document.getElementById('ambientInner');
+    const navLinks = Array.from(document.querySelectorAll('.nav-link'));
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    function updateScrollChrome() {
+      scrollTicking = false;
+      const y = window.scrollY;
+      const frac = Math.min(1, Math.max(0, y / cachedMaxScroll));
+      scrollProgEl.style.transform = `scaleX(${frac.toFixed(4)})`;
+
+      const probeY = y + (window.innerHeight * 0.35);
+      let activeId = '';
+      for (let i = 0; i < cachedSectionTops.length; i++) {
+        if (cachedSectionTops[i].top <= probeY) activeId = cachedSectionTops[i].sel;
+      }
+      if (activeId !== lastActiveNav) {
+        lastActiveNav = activeId;
+        navLinks.forEach(link => {
+          link.classList.toggle('is-active', link.getAttribute('data-scroll-to') === activeId);
+        });
+      }
+
+      updateBgRouteProgress(frac);
+      if (ambEl && !prefersReducedMotion) {
+        const shift = Math.min(180, y * 0.08);
+        ambEl.style.transform = `translate3d(0, -${shift.toFixed(1)}px, 0)`;
+      }
+    }
+
+    window.addEventListener('scroll', () => {
+      if (!scrollTicking) {
+        scrollTicking = true;
+        requestAnimationFrame(updateScrollChrome);
+      }
+    }, { passive: true });
+
+    // Full-Hat Exact Path Sketch Replay
+    function replayHat(withBg = true) {
+      const stage = document.getElementById('hatStage');
+      const floatEl = document.getElementById('hatFloat');
+      const lines = stage.querySelectorAll('.sketch-line');
+
+      clearTimeout(floatTimer);
+      floatEl.classList.remove('hat-float-idle');
+      stage.classList.remove('is-playing');
+
+      lines.forEach(path => {
+        const len = Math.ceil(path.getTotalLength());
+        path.style.animation = 'none';
+        path.style.strokeDasharray = `${len}`;
+        path.style.strokeDashoffset = `${len}`;
+      });
+
+      void stage.clientWidth;
+
+      stage.classList.add('is-playing');
+      lines.forEach(path => {
+        const delay = Number(path.dataset.delay || 0);
+        const dur = Number(path.dataset.dur || 600);
+        path.style.animation = `drawStroke ${dur}ms cubic-bezier(0.37, 0, 0.63, 1) ${delay}ms forwards`;
+      });
+
+      floatTimer = setTimeout(() => {
+        floatEl.classList.add('hat-float-idle');
+      }, 1980);
+
+      if (withBg) playBgEntrance();
+    }
+
+    // Trigger SVG Route lines to draw themselves + stations to pop in
+    function animateRouteBuild() {
+      routeBuilt = true;
+      const wrap = document.getElementById('routeMapWrap');
+      const lines = wrap.querySelectorAll('.route-line');
+      lines.forEach((line, idx) => {
+        if (line.dataset.dashed === 'true') {
+          line.style.transition = `opacity 700ms ease ${420 + idx * 140}ms`;
+          line.style.opacity = '1';
+        } else {
+          const len = Math.ceil(line.getTotalLength());
+          line.style.transition = 'none';
+          line.style.strokeDasharray = `${len}`;
+          line.style.strokeDashoffset = `${len}`;
+          line.getBoundingClientRect();
+          line.style.transition = `stroke-dashoffset 1000ms cubic-bezier(0.22, 1, 0.36, 1) ${120 + idx * 190}ms`;
+          line.style.strokeDashoffset = '0';
+        }
+      });
+
+      wrap.querySelectorAll('.route-station').forEach((node, idx) => {
+        setTimeout(() => node.classList.add('is-built'), 240 + idx * 110);
+      });
+      wrap.querySelectorAll('.route-legend').forEach(el => el.classList.add('is-built'));
+    }
+
+    function renderRoute(alreadyBuilt = false) {
+      const ink = '#f4f4f5';
+      const nodeFill = '#08080a';
+      const builtCls = alreadyBuilt ? 'is-built' : '';
+
+      document.getElementById('routeMapWrap').innerHTML = `
+        <svg viewBox="0 0 960 290" class="w-full h-auto block" role="img" aria-label="Campus checkpoint network map">
+          <!-- Subtle topographic contours -->
+          <g fill="none" stroke="${ink}" stroke-opacity="0.06" stroke-width="1.3">
+            <path d="M-20 175 C130 100, 260 190, 440 120 S730 40, 980 112"/>
+            <path d="M-20 132 C165 65, 290 148, 475 82 S760 12, 980 78"/>
+            <path d="M-20 218 C145 152, 275 236, 480 172 S765 102, 980 158"/>
+          </g>
+
+          <!-- Level 1 (Red Line) -->
+          <path class="route-line" d="M110 120 L540 120 Q595 120 622 158 L660 208"
+                fill="none" stroke="#D62828" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <!-- Level 2 (Ochre Line) -->
+          <path class="route-line" d="M200 222 L430 222 L660 208 Q725 204 778 162 L845 120"
+                fill="none" stroke="#B45309" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <!-- Level 3 Express Line (Teal Dashed) -->
+          <path class="route-line" data-dashed="true" d="M540 120 L845 120"
+                fill="none" stroke="#1D4E5F" stroke-width="5.5" stroke-dasharray="11 8" stroke-linecap="round"
+                style="opacity:${alreadyBuilt ? '1' : '0'}"/>
+
+          <!-- Line Legend -->
+          <g class="route-legend ${builtCls}">
+            <text x="36" y="40" fill="#D62828" font-size="12" font-family="monospace" font-weight="700">L1</text>
+            <text x="74" y="40" fill="#B45309" font-size="12" font-family="monospace" font-weight="700">L2</text>
+            <text x="112" y="40" fill="#1D4E5F" font-size="12" font-family="monospace" font-weight="700">L3 FINALE</text>
+          </g>
+
+          <!-- Interactive Stations -->
+          ${STATIONS.map(st => {
+            const sel = activeStation === st.id;
+            const labelY = st.y < 160 ? st.y - 26 : st.y + 34;
+            return `
+              <g class="station-node route-station ${builtCls}" onclick="activeStation='${st.id}'; renderRoute(true);">
+                <circle class="station-halo" cx="${st.x}" cy="${st.y}" r="20" fill="${st.color}" opacity="${sel ? '0.24' : '0'}"/>
+                <circle class="station-ring" cx="${st.x}" cy="${st.y}" r="${sel ? 11.5 : 9}" fill="${nodeFill}" stroke="${st.color}" stroke-width="${sel ? 4.5 : 3.5}"/>
+                <text x="${st.x}" y="${labelY}" text-anchor="middle" fill="${sel ? st.color : ink}" font-size="13" font-weight="${sel ? '800' : '600'}">${st.short}</text>
+              </g>
+            `;
+          }).join('')}
+        </svg>
+      `;
+
+      // Hide solid route lines until scrolled into view
+      if (!alreadyBuilt) {
+        document.querySelectorAll('#routeMapWrap .route-line').forEach(line => {
+          if (line.dataset.dashed !== 'true') {
+            const len = Math.ceil(line.getTotalLength());
+            line.style.strokeDasharray = `${len}`;
+            line.style.strokeDashoffset = `${len}`;
+          }
+        });
+      }
+    }
+
+    // IntersectionObserver — Content starts vanished and builds smoothly as user scrolls down
+    function setupScrollReveals() {
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const targets = document.querySelectorAll('.reveal, .reveal-left, .reveal-scale, .reveal-row, .reveal-right-hat');
+
+      if (reduced || !('IntersectionObserver' in window)) {
+        targets.forEach(el => el.classList.add('in-view'));
+        renderRoute(true);
+        return;
+      }
+
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (!entry.isIntersecting) return;
+          entry.target.classList.add('in-view');
+          if (entry.target.id === 'routeMapWrap' && !routeBuilt) {
+            animateRouteBuild();
+          }
+          io.unobserve(entry.target);
+        });
+      }, {
+        threshold: 0.16,
+        rootMargin: '0px 0px -48px 0px'
+      });
+
+      targets.forEach(el => io.observe(el));
+    }
+
+    // Damped mouse parallax on the hero fedora (rAF throttled, zero per-event style thrash)
+    const topSection = document.getElementById('top');
+    const hatParallax = document.getElementById('hatParallax');
+    let pRaf = null;
+    let pTargetX = 0, pTargetY = 0;
+    let topRect = null;
+    hatParallax.style.transition = 'transform 240ms cubic-bezier(0.22, 1, 0.36, 1)';
+
+    topSection.addEventListener('pointerenter', () => { topRect = topSection.getBoundingClientRect(); });
+    topSection.addEventListener('pointermove', (e) => {
+      if (prefersReducedMotion) return;
+      if (!topRect) topRect = topSection.getBoundingClientRect();
+      pTargetX = (e.clientX - topRect.left) / topRect.width - 0.5;
+      pTargetY = (e.clientY - topRect.top) / topRect.height - 0.5;
+      if (!pRaf) {
+        pRaf = requestAnimationFrame(() => {
+          pRaf = null;
+          hatParallax.style.transform = `translate3d(${(pTargetX * 14).toFixed(1)}px, ${(pTargetY * 10).toFixed(1)}px, 0) rotate(${(pTargetX * 4.5).toFixed(2)}deg)`;
+        });
+      }
+    }, { passive: true });
+    topSection.addEventListener('pointerleave', () => {
+      topRect = null;
+      hatParallax.style.transform = 'translate3d(0,0,0) rotate(0deg)';
+    });
+
+    // Interactive Wall-Mounted Mashal Stand → Tilted Free Hold → Magnetic Re-Dock
+    (function setupMashalInteraction() {
+      const stand = document.getElementById('standAnchor');
+      const wallGlow = document.getElementById('wallSconceGlow');
+      const mashal = document.getElementById('mashalEl');
+      const zone = document.getElementById('whiteSpaceZone');
+      const reveal = document.getElementById('treasureReveal');
+      const glow = document.getElementById('torchGlow');
+      if (!stand || !mashal || !zone || !reveal || !glow) return;
+
+      const DOCK_ANGLE = 26;   // Resting tilted in wall stand
+      const HOLD_ANGLE = 46;   // Stays tilted/angled when pulled out into the dark
+      const DOCK_RADIUS = 88;  // Distance back toward stand that snaps it home
+
+      let docked = true;
+      let dragging = false;
+      let curX = 0, curY = 0;
+      let grabStartX = 0, grabStartY = 0;
+      let baseX = 0, baseY = 0;
+      let homeCenter = null, zoneRect = null, revealRect = null;
+      let dragRaf = null;
+
+      function measureRects() {
+        const sRect = stand.getBoundingClientRect();
+        homeCenter = {
+          x: sRect.left + sRect.width / 2,
+          y: sRect.top + sRect.height / 2
+        };
+        zoneRect = zone.getBoundingClientRect();
+        revealRect = reveal.getBoundingClientRect();
+      }
+
+      function applyPose(x, y, angleDeg, scale) {
+        mashal.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) rotate(${angleDeg.toFixed(1)}deg) scale(${scale})`;
+        mashal.style.setProperty('--flame-counter', `${(-angleDeg * 0.72).toFixed(1)}deg`);
+      }
+
+      function updateSpotlight(x, y, angleDeg, scale) {
+        if (!homeCenter || !zoneRect || !revealRect) return;
+        const rad = (angleDeg * Math.PI) / 180;
+        const rDist = 38 * scale;
+        const flameX = homeCenter.x + x + rDist * Math.sin(rad);
+        const flameY = homeCenter.y + y - rDist * Math.cos(rad);
+
+        const inside =
+          !docked &&
+          flameX >= zoneRect.left - 40 &&
+          flameX <= zoneRect.right + 40 &&
+          flameY >= zoneRect.top - 40 &&
+          flameY <= zoneRect.bottom + 40;
+
+        zone.classList.toggle('is-lit', inside);
+        if (inside) {
+          reveal.style.setProperty('--fx', `${(flameX - revealRect.left).toFixed(1)}px`);
+          reveal.style.setProperty('--fy', `${(flameY - revealRect.top).toFixed(1)}px`);
+          glow.style.opacity = '1';
+          glow.style.transform = `translate3d(${(flameX - zoneRect.left - 112).toFixed(1)}px, ${(flameY - zoneRect.top - 112).toFixed(1)}px, 0)`;
+        } else {
+          glow.style.opacity = '0';
+        }
+      }
+
+      function dockInStand() {
+        docked = true;
+        curX = 0;
+        curY = 0;
+        mashal.classList.add('is-smooth');
+        applyPose(0, 0, DOCK_ANGLE, 1);
+        if (wallGlow) wallGlow.style.opacity = '1';
+        stand.classList.remove('stand-ready');
+        zone.classList.remove('is-lit');
+        glow.style.opacity = '0';
+        reveal.style.setProperty('--fx', '-999px');
+        reveal.style.setProperty('--fy', '-999px');
+      }
+
+      function updateDragFrame() {
+        dragRaf = null;
+        const dist = Math.hypot(curX, curY);
+        if (dist > 28 && docked) {
+          docked = false;
+          if (wallGlow) wallGlow.style.opacity = '0.25';
+        }
+
+        const t = Math.min(1, dist / 60);
+        const angle = DOCK_ANGLE + (HOLD_ANGLE - DOCK_ANGLE) * t;
+        const scale = docked ? 1 : 1.07;
+
+        applyPose(curX, curY, angle, scale);
+        stand.classList.toggle('stand-ready', !docked && dist < DOCK_RADIUS);
+        updateSpotlight(curX, curY, angle, scale);
+      }
+
+      function onStart(e) {
+        if (e.button !== undefined && e.button !== 0) return;
+        e.preventDefault();
+        dragging = true;
+        mashal.classList.remove('is-smooth');
+        mashal.classList.add('is-dragging');
+        measureRects();
+        grabStartX = e.clientX;
+        grabStartY = e.clientY;
+        baseX = curX;
+        baseY = curY;
+        if (mashal.setPointerCapture && e.pointerId !== undefined) {
+          try { mashal.setPointerCapture(e.pointerId); } catch (_) {}
+        }
+      }
+
+      function onMove(e) {
+        if (!dragging) return;
+        curX = baseX + (e.clientX - grabStartX);
+        curY = baseY + (e.clientY - grabStartY);
+        if (!dragRaf) dragRaf = requestAnimationFrame(updateDragFrame);
+      }
+
+      function onEnd() {
+        if (!dragging) return;
+        dragging = false;
+        if (dragRaf) { cancelAnimationFrame(dragRaf); dragRaf = null; }
+        mashal.classList.remove('is-dragging');
+
+        const dist = Math.hypot(curX, curY);
+        if (dist < DOCK_RADIUS) {
+          dockInStand();
+        } else {
+          mashal.classList.add('is-smooth');
+          applyPose(curX, curY, HOLD_ANGLE, 1.05);
+          updateSpotlight(curX, curY, HOLD_ANGLE, 1.05);
+          stand.classList.remove('stand-ready');
+        }
+      }
+
+      mashal.addEventListener('pointerdown', onStart);
+      window.addEventListener('pointermove', onMove, { passive: true });
+      window.addEventListener('pointerup', onEnd);
+      window.addEventListener('pointercancel', onEnd);
+      window.addEventListener('resize', () => {
+        if (!docked) {
+          measureRects();
+          updateSpotlight(curX, curY, HOLD_ANGLE, 1.05);
+        }
+      }, { passive: true });
+
+      // Keyboard accessibility: hold Space/Enter to preview full message
+      mashal.addEventListener('keydown', (e) => {
+        if (e.key === ' ' || e.key === 'Enter') {
+          e.preventDefault();
+          zone.classList.add('is-kbd');
+        }
+      });
+      mashal.addEventListener('keyup', (e) => {
+        if (e.key === ' ' || e.key === 'Enter') {
+          zone.classList.remove('is-kbd');
+        }
+      });
+
+      // Initialize resting inside the tilted wall stand
+      dockInStand();
+    })();
+
+    // Steps Section: Deal 3 Tilted Cards From Center Deck, Then Vanish Deck
+    (function initStepsCardDeck() {
+      const section = document.getElementById('steps');
+      const deck = document.getElementById('deckAnchor');
+      const cards = Array.from(document.querySelectorAll('#cardsGrid .deal-card'));
+      if (!section || !deck || !cards.length) return;
+
+      let activeAnims = [];
+      let timers = [];
+      let hasPlayed = false;
+
+      function readFinalVars(card) {
+        const cs = getComputedStyle(card);
+        return {
+          y: parseFloat(cs.getPropertyValue('--final-y')) || 0,
+          rot: parseFloat(cs.getPropertyValue('--final-rot')) || 0
+        };
+      }
+
+      function runDealSequence() {
+        if (prefersReducedMotion) {
+          deck.classList.add('is-hidden');
+          cards.forEach(c => c.classList.add('is-dealt'));
+          return;
+        }
+
+        deck.classList.remove('is-idle');
+        deck.classList.add('is-dealing');
+
+        const deckRect = deck.getBoundingClientRect();
+        const deckCx = deckRect.left + deckRect.width / 2;
+        const deckCy = deckRect.top + deckRect.height / 2;
+
+        const specs = cards.map((card, idx) => {
+          const r = card.getBoundingClientRect();
+          const cx = r.left + r.width / 2;
+          const cy = r.top + r.height / 2;
+          const { y: finalY, rot: finalRot } = readFinalVars(card);
+          const scaleX = deckRect.width / Math.max(1, r.width);
+          const scaleY = deckRect.height / Math.max(1, r.height);
+          const deckScale = Math.min(1, Math.max(0.68, (scaleX + scaleY) / 2));
+          return {
+            card,
+            dx: deckCx - cx,
+            dy: deckCy - cy - idx * 3,
+            finalY,
+            finalRot,
+            deckScale,
+            deckTilt: idx === 0 ? -1.4 : idx === 1 ? 1.2 : -0.8
+          };
+        });
+
+        specs.forEach((s, idx) => {
+          const delay = 220 + idx * 280;
+          s.card.style.zIndex = String(40 + idx);
+
+          const startId = setTimeout(() => {
+            s.card.style.opacity = '1';
+            const anim = s.card.animate(
+              [
+                {
+                  transform: `translate3d(${s.dx.toFixed(1)}px, ${s.dy.toFixed(1)}px, 0px) rotate(${s.deckTilt}deg) rotateY(180deg) scale(${s.deckScale.toFixed(3)})`,
+                  offset: 0
+                },
+                {
+                  transform: `translate3d(${(s.dx * 0.72).toFixed(1)}px, ${(s.dy - 76).toFixed(1)}px, 80px) rotate(${(s.deckTilt * 0.4).toFixed(2)}deg) rotateY(130deg) scale(1.03)`,
+                  offset: 0.28
+                },
+                {
+                  transform: `translate3d(${(s.dx * 0.14).toFixed(1)}px, ${(s.finalY - 22).toFixed(1)}px, 60px) rotate(${(s.finalRot * 0.65).toFixed(2)}deg) rotateY(18deg) scale(1.045)`,
+                  offset: 0.64
+                },
+                {
+                  transform: `translate3d(0px, ${(s.finalY + 5).toFixed(1)}px, 8px) rotate(${(s.finalRot * 1.12).toFixed(2)}deg) rotateY(0deg) scale(1.005)`,
+                  offset: 0.85
+                },
+                {
+                  transform: `translate3d(0px, ${s.finalY.toFixed(1)}px, 0px) rotate(${s.finalRot.toFixed(2)}deg) rotateY(0deg) scale(1)`,
+                  offset: 1
+                }
+              ],
+              {
+                duration: 840,
+                easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+                fill: 'forwards'
+              }
+            );
+            activeAnims.push(anim);
+
+            anim.onfinish = () => {
+              s.card.classList.add('is-dealt');
+              s.card.style.zIndex = '';
+              s.card.style.opacity = '';
+              s.card.style.transform = '';
+              anim.cancel();
+            };
+          }, delay);
+          timers.push(startId);
+        });
+
+        const vanishTimer = setTimeout(() => {
+          deck.classList.remove('is-dealing');
+          deck.classList.add('is-vanishing');
+          timers.push(setTimeout(() => deck.classList.add('is-hidden'), 880));
+        }, 1160);
+        timers.push(vanishTimer);
+      }
+
+      if (prefersReducedMotion || !('IntersectionObserver' in window)) {
+        runDealSequence();
+      } else {
+        const io = new IntersectionObserver(
+          (entries) => {
+            entries.forEach((entry) => {
+              if (!entry.isIntersecting || hasPlayed) return;
+              hasPlayed = true;
+              runDealSequence();
+              io.disconnect();
+            });
+          },
+          { threshold: 0.32 }
+        );
+        io.observe(section);
+      }
+    })();
+
+    // Boot cleanly AFTER Tailwind & initial paint finish so frame 0 starts butter-smooth!
+    renderAmbientBg();
+    renderRoute(false);
+    setupScrollReveals();
+    updateScrollChrome();
+
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        document.body.classList.add('is-ready');
+        replayHat(true);
+      });
+    });
+  </script>
+</body>
+</html>

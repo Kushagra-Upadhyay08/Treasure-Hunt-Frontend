@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Live Ops Grid — Red Hat Treasure Hunt</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html { scrollbar-gutter: stable; }
+
+    :root {
+      --font-ui: 'Inter', system-ui, -apple-system, sans-serif;
+      --font-alt: 'DM Sans', system-ui, -apple-system, sans-serif;
+      --red: #ee0000;
+      --canvas: #f5f5f7;
+      --surface: #ffffff;
+      --surface-subtle: #fafafa;
+      --ink: #111111;
+      --ink-secondary: #52525b;
+      --muted: #71717a;
+      --border: #e4e4e7;
+      --border-strong: #d4d4d8;
+      --divider: #f0f0f2;
+      --ok-bg: #f0fdf4;
+      --ok-border: #86efac;
+      --ok-ink: #15803d;
+      --err-bg: #fef2f2;
+      --err-border: #fecaca;
+      --err-ink: #dc2626;
+      --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.04);
+    }
+
+    .shell[data-theme="dark"] {
+      --canvas: #09090b;
+      --surface: #111115;
+      --surface-subtle: #17171d;
+      --ink: #f4f4f5;
+      --ink-secondary: #c4c4cc;
+      --muted: #8b8b96;
+      --border: #26262e;
+      --border-strong: #34343f;
+      --divider: #1f1f26;
+      --ok-bg: rgba(22, 163, 74, 0.15);
+      --ok-border: rgba(74, 222, 128, 0.42);
+      --ok-ink: #86efac;
+      --err-bg: rgba(238, 0, 0, 0.15);
+      --err-border: rgba(248, 113, 113, 0.42);
+      --err-ink: #fca5a5;
+      --shadow-card: 0 10px 30px -16px rgba(0, 0, 0, 0.7);
+    }
+
+    html, body {
+      margin: 0; padding: 0; min-height: 100%;
+      background: var(--canvas); color: var(--ink);
+      font-family: var(--font-ui); -webkit-font-smoothing: antialiased;
+    }
+
+    .shell { min-height: 100vh; background: var(--canvas); padding: 2rem 1.5rem 3.5rem; transition: background 180ms ease; }
+    .wrap { max-width: 1360px; margin: 0 auto; }
+    .main-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow-card); overflow: visible; }
+
+    /* ---------- Hero Band ---------- */
+    .hero-band {
+      position: relative; overflow: hidden; border-radius: 13px 13px 0 0; border-bottom: 1px solid var(--border);
+      background: linear-gradient(115deg, rgba(238, 0, 0, 0.03) 0%, transparent 42%), var(--surface);
+    }
+    .shell[data-theme="dark"] .hero-band {
+      background: linear-gradient(115deg, rgba(238, 0, 0, 0.09) 0%, transparent 44%), var(--surface);
+    }
+    .accent-rule { height: 3px; background: linear-gradient(90deg, #ee0000 0%, #ee0000 22%, #18181b 22%, #18181b 100%); }
+    .shell[data-theme="dark"] .accent-rule { background: linear-gradient(90deg, #ee0000 0%, #ee0000 22%, #2c2c35 22%, #2c2c35 100%); }
+    .hero-art { position: absolute; inset: 3px 0 0; width: 100%; height: calc(100% - 3px); pointer-events: none; }
+
+    .top-utility { position: relative; z-index: 2; display: flex; justify-content: flex-end; padding: 0.82rem 1.6rem 0; }
+    .theme-seg {
+      position: relative; appearance: none; border: 1.5px solid #a1a1aa; background: #e4e4e7;
+      border-radius: 999px; padding: 0; display: inline-grid; grid-template-columns: 1fr 1fr;
+      align-items: center; cursor: pointer; width: 62px; height: 30px;
+    }
+    .shell[data-theme="dark"] .theme-seg { background: #272730; border-color: #71717a; }
+    .theme-seg-thumb {
+      position: absolute; top: 2px; left: 3px; width: 23px; height: 23px; border-radius: 999px;
+      background: #fff; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.22);
+      transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .shell[data-theme="dark"] .theme-seg-thumb { transform: translateX(30px); background: #f4f4f5; }
+    .theme-seg-icon { position: relative; z-index: 1; width: 13px; height: 13px; justify-self: center; color: var(--red); transition: opacity 160ms ease; }
+    .shell[data-theme="light"] .icon-sun, .shell[data-theme="dark"] .icon-moon { opacity: 1; }
+    .shell[data-theme="light"] .icon-moon, .shell[data-theme="dark"] .icon-sun { opacity: 0; }
+
+    .header-row {
+      position: relative; z-index: 2; padding: 0.35rem 1.6rem 1.3rem;
+      display: flex; align-items: center; justify-content: space-between; gap: 1.25rem; flex-wrap: wrap;
+    }
+    .title-lockup { padding-left: 0.95rem; border-left: 3.5px solid var(--red); }
+    .page-title { margin: 0; font-size: clamp(1.65rem, 2.5vw, 2.15rem); font-weight: 800; letter-spacing: -0.04em; line-height: 1.05; }
+    .page-title .dot { color: var(--red); }
+
+    .btn {
+      appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: 0.38rem;
+      font-family: var(--font-ui); font-size: 0.78rem; font-weight: 700; line-height: 1;
+      padding: 0.62rem 0.95rem; border-radius: 9px; cursor: pointer; white-space: nowrap;
+      border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink);
+      transition: transform 130ms ease, background 140ms ease, border-color 140ms ease;
+    }
+    .btn:hover { border-color: var(--ink); background: var(--surface-subtle); }
+    .btn.red {
+      border-color: #c40000; background: linear-gradient(180deg, #f31414 0%, #dc0000 100%); color: #fff;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 4px 12px -4px rgba(238, 0, 0, 0.42);
+    }
+    .btn.red:hover { transform: translateY(-1px); filter: brightness(1.04); }
+
+    .pane { padding: 1.35rem 1.5rem 1.85rem; display: flex; flex-direction: column; gap: 1.25rem; }
+
+    /* ---------- Broadcast Announcement Bar ---------- */
+    .broadcast-box {
+      background: var(--surface-subtle); border: 1px solid var(--border); border-radius: 12px;
+      padding: 0.85rem 1rem; display: flex; flex-direction: column; gap: 0.55rem;
+    }
+    .broadcast-row { display: flex; align-items: center; gap: 0.55rem; flex-wrap: wrap; }
+    .broadcast-label { font-family: var(--font-ui); font-size: 0.78rem; font-weight: 800; color: var(--ink); display: inline-flex; align-items: center; gap: 0.45rem; white-space: nowrap; }
+    .live-dot { width: 8px; height: 8px; border-radius: 999px; background: var(--red); animation: liveBlink 1.7s ease-in-out infinite; }
+    @keyframes liveBlink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+    .text-input {
+      flex: 1 1 280px; height: 38px; padding: 0 0.8rem; border: 1px solid var(--border-strong);
+      border-radius: 8px; background: var(--surface); color: var(--ink);
+      font-family: var(--font-alt); font-size: 0.83rem; font-weight: 500; outline: none;
+    }
+    .text-input:focus { border-color: var(--ink); }
+    .broadcast-log { font-family: var(--font-alt); font-size: 0.74rem; color: var(--muted); display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+    .broadcast-pill { background: var(--ok-bg); border: 1px solid var(--ok-border); color: var(--ok-ink); border-radius: 999px; padding: 0.14rem 0.5rem; font-weight: 700; }
+
+    /* ---------- SVG Campus Heatmap + Sidebar ---------- */
+    .ops-layout { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(290px, 360px); gap: 1rem; align-items: stretch; }
+
+    .svg-map-shell {
+      position: relative; border-radius: 13px; overflow: hidden;
+      background: #0c0c10; border: 1px solid #262630;
+      display: flex; flex-direction: column;
+    }
+    .svg-map-head {
+      padding: 0.7rem 1rem; border-bottom: 1px solid #1e1e26; background: #121217;
+      display: flex; align-items: center; justify-content: space-between; gap: 0.65rem; flex-wrap: wrap;
+    }
+    .map-title { font-family: var(--font-ui); font-size: 0.82rem; font-weight: 800; color: #f4f4f5; letter-spacing: -0.01em; }
+    .map-title span { color: var(--red); }
+    .glow-legend {
+      display: inline-flex; align-items: center; gap: 0.5rem;
+      font-family: var(--font-alt); font-size: 0.71rem; font-weight: 600; color: #a1a1aa;
+    }
+    .glow-bar {
+      width: 96px; height: 8px; border-radius: 999px; border: 1px solid #2c2c38;
+      background: linear-gradient(90deg, #111117 0%, rgba(238, 0, 0, 0.25) 28%, rgba(238, 0, 0, 0.6) 62%, #ee0000 100%);
+    }
+
+    .campus-svg-wrap { position: relative; flex: 1; min-height: 540px; display: flex; align-items: center; justify-content: center; padding: 0.4rem; }
+    #campusSvg { width: 100%; height: 100%; display: block; max-height: 590px; }
+
+    .cp-node { cursor: pointer; outline: none; }
+    .cp-node:hover .bldg-roof { filter: brightness(1.18); }
+    .bldg-poly { transition: fill-opacity 220ms ease, stroke-opacity 220ms ease; }
+    .bldg-label { font-family: var(--font-ui); font-size: 9.5px; font-weight: 700; fill: #e4e4e7; paint-order: stroke; stroke: #0c0c10; stroke-width: 3.5px; stroke-linejoin: round; pointer-events: none; text-anchor: middle; letter-spacing: 0.03em; }
+    .road-label { font-family: var(--font-alt); font-size: 9px; font-weight: 600; fill: #484852; pointer-events: none; letter-spacing: 0.06em; text-transform: uppercase; }
+
+    .svg-map-foot {
+      padding: 0.5rem 1rem; border-top: 1px solid #1e1e26; background: #101015;
+      font-family: var(--font-alt); font-size: 0.7rem; color: #7e7e8a;
+      display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap;
+    }
+
+    /* ---------- Right Sidebar ---------- */
+    .side-panel { display: flex; flex-direction: column; gap: 0.85rem; min-height: 0; }
+    .panel-card {
+      background: var(--surface-subtle); border: 1px solid var(--border); border-radius: 12px;
+      display: flex; flex-direction: column; overflow: hidden; min-height: 0;
+    }
+    .panel-head {
+      padding: 0.72rem 0.9rem; border-bottom: 1px solid var(--divider); background: var(--surface);
+      display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+    }
+    .panel-card.is-stuck { flex: 1; border-top: 3px solid var(--red); overflow: visible; }
+    .panel-head h2 { margin: 0; font-size: 0.84rem; font-weight: 800; letter-spacing: -0.01em; }
+
+    /* Custom Dropdown Button in Stuck Alerts header */
+    .dd { position: relative; font-family: var(--font-alt); flex-shrink: 0; }
+    .dd-trigger {
+      appearance: none; display: inline-flex; align-items: center; gap: 0.36rem;
+      padding: 0.28rem 0.6rem; border-radius: 8px; cursor: pointer; white-space: nowrap;
+      border: 1px solid var(--err-border); background: var(--err-bg); color: var(--err-ink);
+      font-family: var(--font-ui); font-size: 0.7rem; font-weight: 800;
+    }
+    .dd-trigger.is-clear { border-color: var(--ok-border); background: var(--ok-bg); color: var(--ok-ink); }
+    .dd-trigger:hover { filter: brightness(0.96); }
+    .dd-caret { width: 12px; height: 12px; transition: transform 180ms ease; flex-shrink: 0; }
+    .dd.is-open .dd-caret { transform: rotate(180deg); }
+    .dd-menu {
+      position: absolute; right: 0; top: calc(100% + 6px); min-width: 215px; max-height: 260px; overflow-y: auto;
+      padding: 0.34rem; border: 1px solid var(--border); border-radius: 10px;
+      background: var(--surface); box-shadow: 0 14px 36px -12px rgba(0, 0, 0, 0.22);
+      opacity: 0; transform: translateY(-4px) scale(0.98); pointer-events: none;
+      transition: opacity 140ms ease, transform 150ms ease; z-index: 80;
+    }
+    .dd.is-open .dd-menu { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
+    .dd-opt {
+      width: 100%; appearance: none; border: 0; background: transparent; border-radius: 7px;
+      padding: 0.45rem 0.65rem; display: flex; align-items: center; justify-content: space-between; gap: 0.6rem;
+      cursor: pointer; font-family: var(--font-alt); font-size: 0.75rem; font-weight: 600;
+      color: var(--ink-secondary); text-align: left;
+    }
+    .dd-opt:hover { background: var(--surface-subtle); color: var(--ink); }
+    .dd-opt.is-selected { background: var(--err-bg); color: var(--red); font-weight: 700; }
+    .dd-opt-cnt { font-family: var(--font-ui); font-size: 0.68rem; font-weight: 800; color: var(--muted); }
+    .dd-opt.is-selected .dd-opt-cnt { color: var(--red); }
+
+    .stuck-list { list-style: none; padding: 0.65rem; margin: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 0.5rem; flex: 1; }
+    .stuck-item {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 9px;
+      padding: 0.62rem 0.72rem; display: flex; align-items: center; justify-content: space-between; gap: 0.6rem;
+      cursor: pointer; transition: border-color 140ms ease;
+    }
+    .stuck-item:hover { border-color: var(--red); }
+    .stuck-name { font-family: var(--font-ui); font-size: 0.81rem; font-weight: 700; color: var(--ink); }
+    .stuck-meta { font-family: var(--font-alt); font-size: 0.71rem; color: var(--muted); margin-top: 0.14rem; }
+    .stuck-btn {
+      appearance: none; border: 1px solid #c40000; background: var(--red); color: #fff;
+      border-radius: 7px; padding: 0.34rem 0.58rem; font-family: var(--font-ui); font-size: 0.69rem; font-weight: 700;
+      cursor: pointer; white-space: nowrap; flex-shrink: 0;
+    }
+    .stuck-btn:hover { filter: brightness(1.08); }
+
+    /* ---------- Checkpoint Occupancy Grid ---------- */
+    .sec-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
+    .sec-title { margin: 0; font-size: 1rem; font-weight: 800; letter-spacing: -0.02em; padding-left: 0.68rem; border-left: 3.5px solid var(--red); }
+    .sec-note { font-family: var(--font-alt); font-size: 0.76rem; color: var(--muted); }
+
+    .occ-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.7rem; }
+    .occ-card {
+      appearance: none; text-align: left; width: 100%;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 11px;
+      padding: 0.72rem 0.82rem; cursor: pointer; display: flex; flex-direction: column; gap: 0.34rem;
+      transition: border-color 140ms ease, transform 140ms ease, box-shadow 180ms ease;
+    }
+    .occ-card:hover { border-color: var(--red); transform: translateY(-2px); }
+    .occ-card.is-selected { border-color: var(--red); box-shadow: 0 0 0 2px rgba(238, 0, 0, 0.22); }
+    .occ-card.is-hot {
+      border-color: rgba(238, 0, 0, 0.72);
+    }
+    .occ-top { display: flex; align-items: center; justify-content: space-between; gap: 0.4rem; }
+    .occ-code { font-family: var(--font-ui); font-size: 0.78rem; font-weight: 800; color: var(--red); }
+    .occ-pill {
+      font-family: var(--font-ui); font-size: 0.66rem; font-weight: 800;
+      padding: 0.14rem 0.44rem; border-radius: 6px;
+      background: var(--surface-subtle); border: 1px solid var(--border); color: var(--muted);
+    }
+    .occ-card.is-warn .occ-pill { background: rgba(238, 0, 0, 0.08); border-color: rgba(238, 0, 0, 0.28); color: var(--red); }
+    .occ-card.is-hot .occ-pill { background: var(--red); border-color: var(--red); color: #fff; }
+    .occ-name { font-family: var(--font-ui); font-size: 0.79rem; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .toast {
+      position: fixed; right: 1.25rem; bottom: 1.25rem; background: #111115; color: #fff;
+      font-family: var(--font-alt); font-size: 0.8rem; font-weight: 600;
+      padding: 0.65rem 1rem; border-radius: 8px; border-left: 3px solid var(--red);
+      opacity: 0; transform: translateY(8px); pointer-events: none;
+      transition: opacity 160ms ease, transform 180ms ease; z-index: 120;
+    }
+    .toast.is-show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 1120px) {
+      .ops-layout { grid-template-columns: 1fr; }
+      .occ-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 680px) {
+      .shell { padding: 1rem 0.75rem 2.5rem; }
+      .top-utility, .header-row, .pane { padding-left: 1rem; padding-right: 1rem; }
+      .campus-svg-wrap { min-height: 320px; }
+      .occ-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell" id="shell" data-theme="light">
+    <div class="wrap">
+      <section class="main-card" aria-label="Live Ops Grid">
+
+        <!-- Hero Band -->
+        <div class="hero-band">
+          <div class="accent-rule"></div>
+          <svg class="hero-art" viewBox="0 0 1200 112" preserveAspectRatio="xMidYMid slice" fill="none" aria-hidden="true">
+            <!-- Heatmap Pulse & Live Ops Contour SVG (safe center zone) -->
+            <g stroke="#ee0000" fill="none" opacity="0.28">
+              <circle cx="516" cy="56" r="10" fill="#ee0000" fill-opacity="0.35" stroke="none" />
+              <circle cx="516" cy="56" r="22" stroke-width="1.6" />
+              <circle cx="516" cy="56" r="36" stroke-width="1.3" stroke-dasharray="4 5" stroke-opacity="0.65" />
+              <circle cx="516" cy="56" r="50" stroke-width="1.1" stroke-dasharray="2 7" stroke-opacity="0.45" />
+              <path d="M412 70 H456 L470 46 L486 78 L500 56" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M532 56 H564 L578 36 L592 72 L606 56 H648" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.65" />
+            </g>
+          </svg>
+          <div class="top-utility">
+            <button type="button" class="theme-seg" id="themeBtn" aria-pressed="false" aria-label="Toggle theme">
+              <span class="theme-seg-thumb"></span>
+              <svg class="theme-seg-icon icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41-1.41"/></svg>
+              <svg class="theme-seg-icon icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            </button>
+          </div>
+          <div class="header-row">
+            <div class="title-lockup">
+              <h1 class="page-title">Live Ops Grid<span class="dot">.</span></h1>
+            </div>
+            <button type="button" class="btn" id="clearSelBtn" hidden>Show Full Campus</button>
+          </div>
+        </div>
+
+        <div class="pane">
+
+          <!-- Broadcast Announcement Bar -->
+          <form class="broadcast-box" id="broadcastForm">
+            <div class="broadcast-row">
+              <span class="broadcast-label"><span class="live-dot"></span>Broadcast to Students</span>
+              <input type="text" id="broadcastInput" class="text-input" placeholder="e.g. Hint for CP-03 unlocked! Gather at OAT in 30 minutes..." />
+              <button type="submit" class="btn red">SEND LIVE</button>
+            </div>
+            <div class="broadcast-log" id="broadcastLog">
+              <span>Live pushes appear here (connect to <code>/api/admin/broadcast</code> in production).</span>
+            </div>
+          </form>
+
+          <!-- Single-Color Crimson Glowing SVG Campus Map + Stuck Teams Sidebar -->
+          <div class="ops-layout">
+            <div class="svg-map-shell">
+              <div class="svg-map-head">
+                <span class="map-title">Real CHARUSAT Stuck Map <span>&bull;</span></span>
+                <div class="glow-legend">
+                  <span>0% (0 stuck)</span>
+                  <span class="glow-bar" aria-hidden="true"></span>
+                  <span>+10% / stuck</span>
+                </div>
+              </div>
+              <div class="campus-svg-wrap">
+                <svg id="campusSvg" viewBox="0 0 760 640" role="img" aria-label="Real OpenStreetMap vector map of CHARUSAT University Changa with buildings painted +10% red per stuck team"></svg>
+              </div>
+              <div class="svg-map-foot">
+                <span>Real campus map &copy; OpenStreetMap contributors &middot; 0 stuck = black &middot; +10% 3D red intensity per stuck team (&gt;15 min) &middot; Click any building for details</span>
+                <span id="peakNote"></span>
+              </div>
+            </div>
+
+            <aside class="side-panel">
+              <div class="panel-card is-stuck">
+                <div class="panel-head">
+                  <h2>Stuck Team Alerts (&gt;15 min)</h2>
+                  <div class="dd" id="stuckFilterDd">
+                    <button type="button" class="dd-trigger" id="stuckFilterBtn" aria-haspopup="listbox" aria-expanded="false">
+                      <span id="stuckFilterLabel">All Stuck (7)</span>
+                      <svg class="dd-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="6 9 12 15 18 9"/></svg>
+                    </button>
+                    <div class="dd-menu" id="stuckFilterMenu" role="listbox" aria-label="Filter stuck teams by checkpoint"></div>
+                  </div>
+                </div>
+                <ul class="stuck-list" id="stuckList"></ul>
+              </div>
+            </aside>
+          </div>
+
+          <!-- Stuck Teams by Checkpoint Grid -->
+          <div>
+            <div class="sec-head" style="margin-bottom:0.75rem;">
+              <h2 class="sec-title">Stuck Teams by Checkpoint</h2>
+              <span class="sec-note">Same 7 sample stuck teams (&gt;15 min) grouped per checkpoint &middot; Click any card to highlight its building.</span>
+            </div>
+            <div class="occ-grid" id="occGrid"></div>
+          </div>
+
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function initLiveOpsSvg() {
+      const $ = (id) => document.getElementById(id);
+      const esc = (s) => String(s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
+
+      /* REAL OpenStreetMap CHARUSAT University Changa geometry (projected North-up into 760x640, 100% offline) */
+      const OSM_MAP = {"viewBox":"0 0 760 640","univPath":"M177.5,-46.5L253.7,396L184.4,457.6L239.9,553.4L307.2,517.8L381.7,684.4L668.3,537.7L669,96.4L177.5,-46.5Z","parkingPaths":["M376.6,198.9L369.2,208.8L434.6,287.6L447.1,277.7L376.6,198.9Z","M471.4,313.1L462.6,321.7L521.8,395.8L531.5,385.9L471.4,313.1Z"],"roadPaths":[{"hw":"service","d":"M394.8,353.4L400.1,361.6L402,364.6L404.8,369.1L408.7,375.2L416.2,387L423.1,397.8L429.7,408.3L441.8,411.6L450.9,427.4L467.9,458.4L466.9,475.4L465.2,485.3L525.9,587.5L535,601.6"},{"hw":"service","d":"M429.7,408.3L427.1,409.7L424.1,411.3L410.2,419L406.8,420.9"},{"hw":"service","d":"M392.5,341.6L450.2,302.7L459.9,296.1L469.6,289.6"},{"hw":"service","d":"M372.2,337.7L363.2,322.8L363.2,322.7L342,287.6L338.3,281.5L337.9,260.3L332.3,245.4L306,213.8L303.1,206.6L304.4,197.3L309.5,190.1L342.8,159.3"},{"hw":"service","d":"M342.8,159.3L349.5,168.6L375.7,212.2L450.2,302.7L522.5,392.4"},{"hw":"service","d":"M366.1,354.3L288.8,403.3L273.7,412.8L271.2,416.4L271,420.4L273,425.6L275.5,429.9L299.7,470.5L305,477.7L308.1,481.9L320,501.5"},{"hw":"service","d":"M275.5,429.9L270,454.3L280.6,471.7L305,477.7"},{"hw":"service","d":"M393.1,357.7L390.1,361.3L386.1,363.8L381.5,364.9L376.9,364.6L372.1,362.5L368.4,359L366.1,354.3L365.5,349.7L366.4,345L368.7,340.9L372.2,337.7L376.3,335.8L380.9,335.3L385.3,336.1L389.3,338.3L392.5,341.6L394.4,345.2L395.2,349.3L394.8,353.4L393.1,357.7"},{"hw":"service","d":"M303.1,206.6L279.6,238L278.1,239.1L276.5,239.6L265.5,241.7L264.3,242.3L263.1,243.4L247.4,259.8L246,261.8L245.3,263.6L246.1,293.1L246.8,318L247.8,324L249.4,330.3L288.8,403.3"},{"hw":"service","d":"M246.1,293.1L259.8,305.8L262.2,309L263.5,311.7L263.6,313.3L263.2,314.9L249.4,330.3"},{"hw":"service","d":"M437.2,252.4L456.1,237.1L473.1,223.3L552.4,159.1L612,113.4"},{"hw":"service","d":"M571.5,382.2L529.1,329.7L485.6,276L456.1,237.1"},{"hw":"service","d":"M506.2,258.5L473.1,223.3"},{"hw":"service","d":"M409.5,218.4L426.4,208.3L429.3,208.2L431.8,209.4L434,211.9L456.1,237.1"},{"hw":"residential","d":"M198.9,-39.1L191.7,-35.5L188.7,-32.2L188.2,-28.7L188.7,-22.1L209.7,24.8L236.9,73.6L240.7,80.6L243.4,88.7L250.4,126.1"},{"hw":"service","d":"M593.6,-25.4L603.6,73L608.2,95L612,113.4L618.7,166.9L620.3,170.4L623.3,173.1L632.2,175.3"},{"hw":"residential","d":"M647.5,178.1L663.1,180.6L672.6,180.1L718.9,166.1L736.7,162.6L754.8,161.8L775,163.4L803.3,166.9L817.6,167.4L836.2,166.3L851.5,164.2L854.2,164.2L857.4,165.1L880.5,175L885.7,176.1L892.3,176.5L927.3,173.6L939.6,172.4L943.5,171.3L947,169.5L965.4,153.7L971.7,150L995.8,138.9L1001.6,137.2L1005,136.6L1029.5,140.5L1032.4,140.9L1035.1,139.6L1051,108.4"},{"hw":"service","d":"M632.2,175.3L643.6,177.3"},{"hw":"residential","d":"M712,496.5L675.3,414.4L660.4,379L654.8,364.1L652,354.7L646.7,313.2L639.4,261.3L636.8,242.8L635.8,230.7L636.8,221.7L647.5,178.1"},{"hw":"residential","d":"M647.5,178.1L659.8,130.6L669,96.4L674.4,76.3L680,53.3L689.7,13.5L697.2,-18.2L699.4,-28.6L700.2,-32.7L705.4,-63.3L711,-117.1L716.1,-182.7L720.7,-237.4L720.7,-248.6L719.8,-279.5L719.6,-337.4"},{"hw":"service","d":"M551,305.3L594.6,269.7"},{"hw":"service","d":"M521.7,300.5L548.1,277.4L611,222.5"},{"hw":"service","d":"M529.1,329.7L546.4,315.8L549.4,311.5L551,305.3L550.7,298.9L548.1,277.4"},{"hw":"service","d":"M469.6,289.6L485.6,276L506.2,258.5"},{"hw":"service","d":"M643.6,177.3L647.5,178.1"},{"hw":"primary","d":"M1547.5,374.1L1538.2,366.2L1517.4,350.6L1490,332L1477.7,324.9L1474,322.8L1457.7,313.6L1442.1,308.7L1432.9,305.9L1401.2,296L1391.9,293.1L1377.7,290.8L1362.1,288.2L1347.8,285.8L1322,285.4L1308.8,285.1L1293.4,284.8L1281.2,284.6L1263.9,284.8L1247.7,285L1228.4,280.1L1221.2,277.9L1199.1,271.1L1194.9,269.8L1183.1,268.2L1163.9,267.8L1119.3,271.9L1110.3,273.7L1085.1,278.9L1065.4,282.9L1034.7,300.9L946,357.3L820.9,432.1L761.1,467.5L712,496.5L711.7,496.7"},{"hw":"residential","d":"M761.1,467.5L755.4,449.2L747,402.8"},{"hw":"primary","d":"M654.6,530.7L648.4,521L601.4,448.1L552.8,385.1L469.6,289.6L439.2,254.7L437.2,252.4L409.5,218.4L276.5,55.7L209.2,-26.6L198.9,-39.1L159.9,-86.8L136.4,-123.8L135.7,-124.9L134,-127.8"},{"hw":"primary","d":"M711.7,496.7L697.2,505.2"},{"hw":"service","d":"M529,605.1L520.2,590.8L466.2,500.6L459.2,489L447.6,485.5L433.9,481.5L428.4,472.1L413.9,447.7L405.7,433.7L406.8,420.9L403.5,414.7L390.3,389.8L385.9,381.5L382.5,375.1L376.9,364.6"},{"hw":"residential","d":"M249.2,591.4L248.8,584.1L247.6,565.9L247.2,549.2L246.1,538.6L248.1,529.3L276.6,526.2"},{"hw":"residential","d":"M232.5,664.5L237.4,693.2"},{"hw":"residential","d":"M291.7,564.9L291.3,573L289.2,580.4L286.8,584.5L277.4,590.4"},{"hw":"residential","d":"M284.3,643.3L279.4,599.2L277.4,590.4"},{"hw":"residential","d":"M232.5,664.5L217.8,607.8L225.9,600L249.2,591.4"},{"hw":"residential","d":"M232.5,664.5L237.4,661.3L241.5,655.6L251.3,648.6L249.2,607.8L249,600.7L249.2,591.4"},{"hw":"residential","d":"M249.2,591.4L254.5,590.6L277.4,590.4"},{"hw":"tertiary","d":"M654.6,530.7L546.3,594.9"},{"hw":"residential","d":"M674.9,635.6L654.6,530.7"},{"hw":"service","d":"M576,658L546.3,594.9"},{"hw":"service","d":"M584.6,709.5L585.4,687L576,658"},{"hw":"track","d":"M607.5,719.3L681,667.8"},{"hw":"residential","d":"M453.5,690.7L440.5,655.9"},{"hw":"primary","d":"M697.2,505.2L692.4,508.1L654.6,530.7"},{"hw":"track","d":"M681,667.8L674.9,635.6"},{"hw":"tertiary","d":"M440.5,655.9L365.2,682.1L237.4,693.2"},{"hw":"tertiary","d":"M546.3,594.9L535,601.6L529,605.1L454.9,649.1L440.5,655.9"},{"hw":"service","d":"M342.8,159.3L321.5,137.3"},{"hw":"path","d":"M321.5,137.3L302.9,136.7"},{"hw":"footway","d":"M408.7,375.2L390.3,389.8"},{"hw":"footway","d":"M380.5,407.3L389.7,416.4L403.5,414.7"},{"hw":"path","d":"M400.1,361.6L410.4,363.4L424.3,370.6L429.5,378.4"},{"hw":"path","d":"M429.5,378.4L426.4,388.9L423.1,397.8"},{"hw":"footway","d":"M382.5,375.1L371.6,385.3L371.8,394.6L380.5,407.3"},{"hw":"footway","d":"M406.8,420.9L420.6,424.2L426,420.8L427.4,415.9L427.1,409.7"},{"hw":"footway","d":"M342,287.6L352.1,284.6L365.3,286.6L373.6,300.2L371.2,314.9L363.2,322.7"},{"hw":"footway","d":"M450.9,427.4L459.3,425.5L470.3,429L477.3,440.4L474.5,449.3L467.9,458.4"},{"hw":"footway","d":"M447.6,485.5L448.5,475.3L455.1,471.3L466.9,475.4"},{"hw":"footway","d":"M428.4,472.1L420.1,473.7L410.1,471L405.8,463.1L405.9,455.4L408.9,451.5L413.9,447.7"},{"hw":"footway","d":"M466.2,500.6L442.4,513.3"},{"hw":"footway","d":"M433.9,481.5L431.1,494.3L437.6,506.7"},{"hw":"service","d":"M434,211.9L427.3,204.1L440.1,193.8L453.8,181.6L430.2,153.5"},{"hw":"service","d":"M430.2,153.5L413.8,134.1"},{"hw":"service","d":"M453.8,181.6L483.5,154.7L444.5,109.8"},{"hw":"service","d":"M483.5,154.7L525,121.2"}],"buildingPaths":[{"id":1340574598,"name":"CMPICA","cx":280.7,"cy":146.9,"d":"M244.4,139.7L287.4,192.8L327,164.1L302.9,136.7L278.1,108.5L244.4,139.7Z"},{"id":1340574599,"name":"PDPIAS","cx":378.8,"cy":283,"d":"M347.4,261.2L373.5,302.1L391.2,329.8L429.2,306.6L384.1,236.8L347.4,261.2Z"},{"id":1340574600,"name":"DEPSTAR","cx":431.4,"cy":363.4,"d":"M407,345.3L421.2,366.1L422.4,367.9L424.3,370.6L425.9,373.1L429.5,378.4L443.9,399.5L485.7,369.3L446.8,318.7L407,345.3Z"},{"id":1340574601,"name":"IIIM","cx":478.7,"cy":421.4,"d":"M453.3,401.7L484.3,378.2L522.9,438.6L489.7,460.2L477.3,440.4L470.3,429L453.3,401.7Z"},{"id":1340574602,"name":"RPCP","cx":381.1,"cy":476.1,"d":"M331.5,464.2L369.9,530.9L427.7,503.2L410.1,471L405.8,463.1L390.9,435.9L331.5,464.2Z"},{"id":1340574603,"name":"CSPIT","cx":353.8,"cy":412.3,"d":"M361.4,379.2L367.8,388.6L371.8,394.6L380.5,407.3L391.5,423.4L325.7,461.8L323.5,458L300.4,418.2L361.4,379.2Z"},{"id":1340574604,"name":"CSPIT","cx":246.1,"cy":468.9,"d":"M252.3,428.9L295,501.1L240.7,527.9L210.6,479.8L225.5,446.9L252.3,428.9Z"},{"id":1340574605,"name":"GIRLS HOSTEL","cx":292.7,"cy":299.1,"d":"M266.2,247.4L317.4,236.5L333.7,257.4L333.3,295.8L362,332.3L343.8,353.6L289.5,392.8L262,345.5L265.5,318.3L265.1,306.3L251.9,289.2L248.8,265.6L266.2,247.4Z"},{"id":1340574606,"name":"ARIP","cx":410.7,"cy":152.5,"d":"M384.3,133.9L400.6,121.5L448.9,180.9L435.5,192.2L384.3,133.9Z"},{"id":1340574607,"name":"NURSING","cx":459.8,"cy":114.1,"d":"M434.8,96.5L450.1,84.1L496.8,140.8L482.7,152.7L434.8,96.5Z"},{"id":1340574608,"name":"ADMINISTRATIVE BUILDING","cx":432.9,"cy":443.9,"d":"M409.5,431.2L416.3,426.9L420.6,424.2L426,420.8L437.1,413.8L465.5,464.8L455.1,471.3L448.5,475.3L441.2,479.8L409.5,431.2Z"},{"id":1340574611,"name":"WORKSHOP","cx":300.8,"cy":440.6,"d":"M297.3,421.5L281.4,432.3L304.6,469.4L323.5,458L297.3,421.5Z"},{"id":1534840621,"name":"","cx":594.6,"cy":679.5,"d":"M581.8,665.2L596.4,707.2L614,701L599.3,659L581.8,665.2Z"},{"id":1534840622,"name":"","cx":160.9,"cy":298,"d":"M152.9,293.7L152.4,310.6L169.7,311.1L170.2,294.4L165.5,294.3L165.5,295.8L163.3,295.8L163.2,299.9L159.8,299.8L160,295.2L157.8,295.1L157.8,293.8L152.9,293.7Z"}],"pois":[{"name":"Charusat Hospital","x":509.4,"y":194.6},{"name":"Ground","x":549.4,"y":500.8},{"name":"lake","x":415.2,"y":555.9}]};
+
+      /* All 15 Checkpoints anchored directly to REAL CHARUSAT building / POI centroids */
+      let checkpoints = [
+        {
+                "code": "CP-01",
+                "name": "CSPIT Main",
+                "x": 353.8,
+                "y": 412.3,
+                "px": 353.8,
+                "py": 382,
+                "lx": 353.8,
+                "ly": 429,
+                "count": 34
+        },
+        {
+                "code": "CP-02",
+                "name": "DEPSTAR",
+                "x": 431.4,
+                "y": 363.4,
+                "px": 431.4,
+                "py": 336,
+                "lx": 431.4,
+                "ly": 381,
+                "count": 29
+        },
+        {
+                "code": "CP-03",
+                "name": "PDPIAS",
+                "x": 378.8,
+                "y": 283,
+                "px": 378.8,
+                "py": 256,
+                "lx": 378.8,
+                "ly": 300,
+                "count": 14
+        },
+        {
+                "code": "CP-04",
+                "name": "ADMIN BLDG",
+                "x": 432.9,
+                "y": 443.9,
+                "px": 452,
+                "py": 443.9,
+                "lx": 432.9,
+                "ly": 461,
+                "count": 6
+        },
+        {
+                "code": "CP-05",
+                "name": "IIIM",
+                "x": 478.7,
+                "y": 421.4,
+                "px": 526,
+                "py": 408,
+                "lx": 526,
+                "ly": 426,
+                "count": 18
+        },
+        {
+                "code": "CP-06",
+                "name": "RPCP",
+                "x": 381.1,
+                "y": 476.1,
+                "px": 381.1,
+                "py": 500,
+                "lx": 381.1,
+                "ly": 517,
+                "count": 9
+        },
+        {
+                "code": "CP-07",
+                "name": "WORKSHOP",
+                "x": 300.8,
+                "y": 440.6,
+                "px": 274,
+                "py": 414,
+                "lx": 296,
+                "ly": 458,
+                "count": 31
+        },
+        {
+                "code": "CP-08",
+                "name": "CMPICA",
+                "x": 280.7,
+                "y": 146.9,
+                "px": 280.7,
+                "py": 120,
+                "lx": 280.7,
+                "ly": 165,
+                "count": 12
+        },
+        {
+                "code": "CP-09",
+                "name": "ARIP",
+                "x": 410.7,
+                "y": 152.5,
+                "px": 404,
+                "py": 125,
+                "lx": 410.7,
+                "ly": 170,
+                "count": 5
+        },
+        {
+                "code": "CP-10",
+                "name": "NURSING",
+                "x": 459.8,
+                "y": 114.1,
+                "px": 468,
+                "py": 88,
+                "lx": 484,
+                "ly": 128,
+                "count": 3
+        },
+        {
+                "code": "CP-11",
+                "name": "GIRLS HOSTEL",
+                "x": 292.7,
+                "y": 299.1,
+                "px": 256,
+                "py": 274,
+                "lx": 268,
+                "ly": 318,
+                "count": 4
+        },
+        {
+                "code": "CP-12",
+                "name": "CSPIT WEST",
+                "x": 246.1,
+                "y": 468.9,
+                "px": 212,
+                "py": 468.9,
+                "lx": 240,
+                "ly": 488,
+                "count": 16
+        },
+        {
+                "code": "CP-13",
+                "name": "HOSPITAL",
+                "x": 509.4,
+                "y": 194.6,
+                "px": 544,
+                "py": 172,
+                "lx": 526,
+                "ly": 214,
+                "count": 2
+        },
+        {
+                "code": "CP-14",
+                "name": "GROUND",
+                "x": 549.4,
+                "y": 500.8,
+                "px": 582,
+                "py": 482,
+                "lx": 556,
+                "ly": 520,
+                "count": 11
+        },
+        {
+                "code": "CP-15",
+                "name": "LAKE",
+                "x": 415.2,
+                "y": 555.9,
+                "px": 415.2,
+                "py": 582,
+                "lx": 415.2,
+                "ly": 599,
+                "count": 8
+        }
+];
+
+      const STUCK_THRESHOLD_MIN = 15;
+      let stuckTeams = [
+        { id: 'RH-2026-0008', name: 'Degree Detectives', cp: 'CP-01', idle: 34 },
+        { id: 'RH-2026-0014', name: 'Secret Seekers', cp: 'CP-01', idle: 27 },
+        { id: 'RH-2026-0022', name: 'Puzzle Pirates', cp: 'CP-01', idle: 19 },
+        { id: 'RH-2026-0031', name: 'ScanVerse', cp: 'CP-02', idle: 22 },
+        { id: 'RH-2026-0037', name: 'Team Paradox', cp: 'CP-02', idle: 17 },
+        { id: 'RH-2026-0015', name: 'INCOGNITO AGENTS', cp: 'CP-07', idle: 24 },
+        { id: 'RH-2026-0042', name: 'Cipher decrypters', cp: 'CP-05', idle: 16 }
+      ];
+
+      let selectedCp = null;
+      let toastTimer = 0;
+      const shell = $('shell');
+      const showToast = (msg) => {
+        const el = $('toast'); el.textContent = msg; el.classList.add('is-show');
+        clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('is-show'), 2400);
+      };
+
+      const stuckAt = (code) => stuckTeams.filter((t) => t.cp === code && t.idle >= STUCK_THRESHOLD_MIN);
+      const stuckCount = (code) => stuckAt(code).length;
+      const maxStuck = () => Math.max(1, ...checkpoints.map((c) => stuckCount(c.code)));
+
+      function roadStyle(hw) {
+        if (/primary|trunk|secondary/.test(hw)) return { w: 7, c: '#262632', dash: '' };
+        if (/tertiary|unclassified|residential/.test(hw)) return { w: 4.5, c: '#1f1f2a', dash: '' };
+        if (/service/.test(hw)) return { w: 2.8, c: '#1c1c25', dash: '' };
+        if (/footway|path|pedestrian/.test(hw)) return { w: 1.5, c: '#282834', dash: '3 4' };
+        return { w: 2.2, c: '#1d1d27', dash: '' };
+      }
+
+      const BLDG_TO_CP = {
+        1340574603: 'CP-01', // CSPIT Main
+        1340574600: 'CP-02', // DEPSTAR
+        1340574599: 'CP-03', // PDPIAS
+        1340574608: 'CP-04', // ADMIN BLDG
+        1340574601: 'CP-05', // IIIM
+        1340574602: 'CP-06', // RPCP
+        1340574611: 'CP-07', // WORKSHOP
+        1340574598: 'CP-08', // CMPICA
+        1340574606: 'CP-09', // ARIP
+        1340574607: 'CP-10', // NURSING
+        1340574605: 'CP-11', // GIRLS HOSTEL
+        1340574604: 'CP-12'  // CSPIT West
+      };
+
+      const stuckIntensity = (cnt) => cnt > 0 ? Math.min(1, +(cnt * 0.10).toFixed(2)) : 0;
+
+      /* Parse M x,y L x,y Z path into vertex array for 3D extrusion */
+      function parsePoly(d) {
+        return d.replace(/^M|Z$/g, '').split('L').map((pt) => pt.split(',').map(Number));
+      }
+
+      /* Extrude any real OSM building polygon into a crisp 3D isometric block (matching inner & border intensity!) */
+      function build3DPolySvg(d, cpCode, cnt, isSel) {
+        const pts = parsePoly(d);
+        const dx = 4, dy = 11; // crisp 3D elevation vector (up-left)
+        const roofPts = pts.map(([x, y]) => [+(x - dx).toFixed(1), +(y - dy).toFixed(1)]);
+        const roofD = 'M' + roofPts.map((p) => p.join(',')).join('L') + 'Z';
+        const alpha = stuckIntensity(cnt);
+
+        // Sort/draw all side wall quads connecting base edge -> roof edge
+        let wallsBase = '';
+        let wallsPaint = '';
+        for (let i = 0; i < pts.length - 1; i++) {
+          const [x1, y1] = pts[i], [x2, y2] = pts[i + 1];
+          const [rx1, ry1] = roofPts[i], [rx2, ry2] = roofPts[i + 1];
+          // Simple directional lighting: south/east facing edges slightly lighter than north/west
+          const isFrontFace = (x2 - x1) >= 0;
+          const baseWallHex = isFrontFace ? '#101018' : '#0b0b11';
+          const redWallHex = isFrontFace ? '#b80000' : '#850000';
+          const quad = 'M' + x1 + ',' + y1 + 'L' + x2 + ',' + y2 + 'L' + rx2 + ',' + ry2 + 'L' + rx1 + ',' + ry1 + 'Z';
+          wallsBase += '<path d="' + quad + '" fill="' + baseWallHex + '" stroke="' + baseWallHex + '" stroke-width="0.6" stroke-linejoin="round"/>';
+          if (cnt > 0) {
+            wallsPaint += '<path class="bldg-poly" d="' + quad + '" fill="' + redWallHex + '" fill-opacity="' + alpha.toFixed(2) + '" stroke="' + redWallHex + '" stroke-opacity="' + alpha.toFixed(2) + '" stroke-width="0.6" stroke-linejoin="round"/>';
+          }
+        }
+
+        // Roof border matches inner fill intensity EXACTLY (zero neon border!)
+        const roofStroke = isSel ? '#ffffff' : (cnt > 0 ? '#ee0000' : '#2a2a36');
+        const roofStrokeOp = isSel ? '0.9' : (cnt > 0 ? alpha.toFixed(2) : '0.85');
+        const roofBase = '<path class="bldg-roof" d="' + roofD + '" fill="#15151f" stroke="#262633" stroke-width="0.8" stroke-linejoin="round"/>';
+        const roofPaint = cnt > 0
+          ? '<path class="bldg-poly bldg-roof" d="' + roofD + '" fill="#ee0000" fill-opacity="' + alpha.toFixed(2) + '" stroke="' + roofStroke + '" stroke-opacity="' + roofStrokeOp + '" stroke-width="' + (isSel ? '1.6' : '0.9') + '" stroke-linejoin="round"/>'
+          : (isSel ? '<path d="' + roofD + '" fill="none" stroke="#ffffff" stroke-opacity="0.9" stroke-width="1.6" stroke-linejoin="round"/>' : '');
+
+        // Subtle roof top bevel shine for crisp 3D read
+        const bevel = '<path d="' + roofD + '" fill="url(#roofShade)" pointer-events="none"/>';
+
+        return (
+          '<g class="' + (cpCode ? 'cp-node' : '') + '"' + (cpCode ? ' data-cp="' + cpCode + '" tabindex="0" role="button"' : '') + '>' +
+            wallsBase + wallsPaint + roofBase + roofPaint + bevel +
+          '</g>'
+        );
+      }
+
+      /* Extrude circular POI markers (Hospital, Ground, Lake) into 3D pucks matching inner & border intensity */
+      function build3DPuckSvg(c, cnt, isSel) {
+        const alpha = stuckIntensity(cnt);
+        const rx = 18, ry = 12, h = 9;
+        const sideD = 'M' + (c.x - rx) + ',' + c.y + 'A' + rx + ',' + ry + ' 0 0 0 ' + (c.x + rx) + ',' + c.y +
+                      'L' + (c.x + rx) + ',' + (c.y - h) + 'A' + rx + ',' + ry + ' 0 0 1 ' + (c.x - rx) + ',' + (c.y - h) + 'Z';
+        const stroke = isSel ? '#ffffff' : (cnt > 0 ? '#ee0000' : '#262633');
+        const strokeOp = isSel ? '0.9' : (cnt > 0 ? alpha.toFixed(2) : '0.85');
+        return (
+          '<g class="cp-node" data-cp="' + c.code + '" tabindex="0" role="button">' +
+            '<path d="' + sideD + '" fill="#0e0e14" stroke="#0e0e14" stroke-width="0.6"/>' +
+            (cnt > 0 ? '<path class="bldg-poly" d="' + sideD + '" fill="#9e0000" fill-opacity="' + alpha.toFixed(2) + '" stroke="#9e0000" stroke-opacity="' + alpha.toFixed(2) + '" stroke-width="0.6"/>' : '') +
+            '<ellipse class="bldg-roof" cx="' + c.x + '" cy="' + (c.y - h) + '" rx="' + rx + '" ry="' + ry + '" fill="#15151f" stroke="#262633" stroke-width="0.8"/>' +
+            (cnt > 0 ? '<ellipse class="bldg-poly bldg-roof" cx="' + c.x + '" cy="' + (c.y - h) + '" rx="' + rx + '" ry="' + ry + '" fill="#ee0000" fill-opacity="' + alpha.toFixed(2) + '" stroke="' + stroke + '" stroke-opacity="' + strokeOp + '" stroke-width="' + (isSel ? '1.6' : '0.9') + '"/>'
+              : (isSel ? '<ellipse cx="' + c.x + '" cy="' + (c.y - h) + '" rx="' + rx + '" ry="' + ry + '" fill="none" stroke="#ffffff" stroke-opacity="0.9" stroke-width="1.6"/>' : '')) +
+            '<ellipse cx="' + c.x + '" cy="' + (c.y - h) + '" rx="' + rx + '" ry="' + ry + '" fill="url(#roofShade)" pointer-events="none"/>' +
+          '</g>'
+        );
+      }
+
+      function renderCampusSvg() {
+        const totalStuck = checkpoints.reduce((s, c) => s + stuckCount(c.code), 0);
+        const peakCp = checkpoints.reduce((best, c) => stuckCount(c.code) > stuckCount(best.code) ? c : best, checkpoints[0]);
+        $('peakNote').textContent = totalStuck
+          ? ('Most stuck: ' + peakCp.code + ' · ' + peakCp.name + ' (' + stuckCount(peakCp.code) + ' stuck = ' + Math.round(stuckIntensity(stuckCount(peakCp.code)) * 100) + '%)')
+          : 'All buildings 0 stuck (black)';
+
+        /* Subtle blueprint grid */
+        const gridLines = [];
+        for (let x = 40; x < 760; x += 40) gridLines.push('<line x1="' + x + '" y1="0" x2="' + x + '" y2="640"/>');
+        for (let y = 40; y < 640; y += 40) gridLines.push('<line x1="0" y1="' + y + '" x2="760" y2="' + y + '"/>');
+
+        /* Real OSM roads */
+        const roadsSvg = OSM_MAP.roadPaths.map((r) => {
+          const st = roadStyle(r.hw);
+          return '<path d="' + r.d + '" stroke="' + st.c + '" stroke-width="' + st.w + '"' + (st.dash ? ' stroke-dasharray="' + st.dash + '"' : '') + ' stroke-linecap="round" stroke-linejoin="round" fill="none"/>';
+        }).join('');
+
+        /* Real OSM parking lots */
+        const parkSvg = OSM_MAP.parkingPaths.map((d) =>
+          '<path d="' + d + '" fill="#111117" stroke="#262632" stroke-width="1" stroke-dasharray="3 3"/>'
+        ).join('');
+
+        /* Sort buildings back-to-front by Y centroid so 3D overlaps look physically accurate! */
+        const sortedBldgs = [...OSM_MAP.buildingPaths].sort((a, b) => a.cy - b.cy);
+        const bldgsSvg = sortedBldgs.map((b) => {
+          const cpCode = BLDG_TO_CP[b.id];
+          const cnt = cpCode ? stuckCount(cpCode) : 0;
+          const isSel = cpCode && selectedCp === cpCode;
+          return build3DPolySvg(b.d, cpCode, cnt, isSel);
+        }).join('');
+
+        /* Non-polygon POI footprints (Hospital, Ground, Lake) rendered as 3D discs */
+        const poiZones = checkpoints.filter((c) => ['CP-13', 'CP-14', 'CP-15'].includes(c.code)).map((c) =>
+          build3DPuckSvg(c, stuckCount(c.code), selectedCp === c.code)
+        ).join('');
+
+        /* Soft North-up compass indicator */
+        const compass =
+          '<g transform="translate(36,40)" opacity="0.72" pointer-events="none">' +
+            '<circle r="17" fill="#121218" stroke="#2b2b36" stroke-width="1.2"/>' +
+            '<path d="M0 -11 L4 3 L0 0 L-4 3 Z" fill="#ee0000"/>' +
+            '<text x="0" y="13" text-anchor="middle" fill="#a1a1aa" font-family="Inter,sans-serif" font-size="7.5" font-weight="800">N</text>' +
+          '</g>';
+
+        const baseMap =
+          '<defs>' +
+            '<linearGradient id="roofShade" x1="0" y1="0" x2="1" y2="1">' +
+              '<stop offset="0%" stop-color="#ffffff" stop-opacity="0.14"/>' +
+              '<stop offset="55%" stop-color="#ffffff" stop-opacity="0.02"/>' +
+              '<stop offset="100%" stop-color="#000000" stop-opacity="0.18"/>' +
+            '</linearGradient>' +
+          '</defs>' +
+          '<rect width="760" height="640" fill="#0c0c10"/>' +
+          '<g stroke="#15151d" stroke-width="1">' + gridLines.join('') + '</g>' +
+          /* Real CHARUSAT University Campus Outer Boundary */
+          '<path d="' + OSM_MAP.univPath + '" fill="#0e0e13" stroke="#2a2a36" stroke-width="1.5" stroke-dasharray="6 5"/>' +
+          roadsSvg +
+          parkSvg +
+          bldgsSvg +
+          poiZones +
+          compass;
+
+        /* Layer 2: Clean building names ONLY (always visible, zero pill clutter!) */
+        const labels = '<g pointer-events="none">' + checkpoints.map((c) => {
+          const dim = selectedCp && selectedCp !== c.code ? '0.42' : '1';
+          return '<text x="' + c.lx + '" y="' + c.ly + '" class="bldg-label" opacity="' + dim + '">' + esc(c.name) + '</text>';
+        }).join('') + '</g>';
+
+        /* Layer 3: Show floating data callout ONLY when a building is clicked! */
+        let clickCallout = '';
+        if (selectedCp) {
+          const c = checkpoints.find((x) => x.code === selectedCp);
+          if (c) {
+            const cnt = stuckCount(c.code);
+            const alpha = stuckIntensity(cnt);
+            const labelTxt = c.code.slice(3) + ' · ' + cnt + ' stuck';
+            const pillW = 72;
+            const callX = c.x - 4;
+            const callY = c.y - 34;
+            clickCallout =
+              '<g pointer-events="none">' +
+                '<line x1="' + (c.x - 4) + '" y1="' + (c.y - 12) + '" x2="' + callX + '" y2="' + (callY + 10) + '" stroke="#ffffff" stroke-opacity="0.65" stroke-width="1"/>' +
+                '<circle cx="' + (c.x - 4) + '" cy="' + (c.y - 12) + '" r="3.2" fill="#ffffff"/>' +
+                '<rect x="' + (callX - pillW / 2) + '" y="' + (callY - 10) + '" width="' + pillW + '" height="20" rx="10" fill="#111117"/>' +
+                '<rect x="' + (callX - pillW / 2) + '" y="' + (callY - 10) + '" width="' + pillW + '" height="20" rx="10" fill="' + (cnt ? 'rgba(238,0,0,' + Math.max(0.28, alpha).toFixed(2) + ')' : '#181822') + '" stroke="' + (cnt ? 'rgba(238,0,0,' + Math.max(0.35, alpha).toFixed(2) + ')' : '#3f3f4a') + '" stroke-width="1.2"/>' +
+                '<text x="' + callX + '" y="' + (callY + 3.5) + '" text-anchor="middle" fill="#ffffff" font-family="Inter, sans-serif" font-size="9.2" font-weight="800">' + labelTxt + '</text>' +
+              '</g>';
+          }
+        }
+
+        $('campusSvg').innerHTML = baseMap + labels + clickCallout;
+      }
+
+      function renderOccupancyGrid() {
+        $('clearSelBtn').hidden = !selectedCp;
+        $('occGrid').innerHTML = checkpoints.map((c) => {
+          const cnt = stuckCount(c.code);
+          const hot = cnt >= 2;
+          const warn = cnt === 1;
+          const cls = 'occ-card' + (hot ? ' is-hot' : warn ? ' is-warn' : '') + (selectedCp === c.code ? ' is-selected' : '');
+          return (
+            '<button type="button" class="' + cls + '" data-cp="' + c.code + '">' +
+              '<div class="occ-top"><span class="occ-code">' + c.code + '</span><span class="occ-pill">' + cnt + ' stuck</span></div>' +
+              '<span class="occ-name" title="' + esc(c.name) + '">' + esc(c.name) + '</span>' +
+            '</button>'
+          );
+        }).join('');
+      }
+
+      function renderStuckList() {
+        const ddBtn = $('stuckFilterBtn');
+        const ddLabel = $('stuckFilterLabel');
+        const ddMenu = $('stuckFilterMenu');
+        const ul = $('stuckList');
+
+        const totalAll = stuckTeams.length;
+        const visibleTeams = selectedCp ? stuckAt(selectedCp) : stuckTeams;
+
+        /* Update dropdown button showing total or selected checkpoint stuck count */
+        if (selectedCp) {
+          ddLabel.textContent = selectedCp + ' (' + visibleTeams.length + ' / ' + totalAll + ')';
+        } else {
+          ddLabel.textContent = 'All Stuck (' + totalAll + ')';
+        }
+        ddBtn.classList.toggle('is-clear', visibleTeams.length === 0);
+
+        /* Rebuild dropdown options cleanly */
+        let menuHtml =
+          '<button type="button" class="dd-opt' + (!selectedCp ? ' is-selected' : '') + '" data-cp="" role="option">' +
+            '<span>All Checkpoints</span><span class="dd-opt-cnt">' + totalAll + '</span>' +
+          '</button>';
+        checkpoints.forEach((c) => {
+          const cnt = stuckCount(c.code);
+          if (cnt === 0 && selectedCp !== c.code) return;
+          menuHtml +=
+            '<button type="button" class="dd-opt' + (selectedCp === c.code ? ' is-selected' : '') + '" data-cp="' + c.code + '" role="option">' +
+              '<span>' + c.code + ' &middot; ' + esc(c.name) + '</span><span class="dd-opt-cnt">' + cnt + '</span>' +
+            '</button>';
+        });
+        ddMenu.innerHTML = menuHtml;
+
+        if (!visibleTeams.length) {
+          const msg = selectedCp
+            ? ('No stuck teams at ' + selectedCp + '.')
+            : 'No stuck teams right now.';
+          ul.innerHTML = '<li style="padding:1.25rem;text-align:center;font-family:var(--font-alt);font-size:0.8rem;color:var(--muted);">' + esc(msg) + '</li>';
+          return;
+        }
+        ul.innerHTML = visibleTeams.map((t) => (
+          '<li class="stuck-item" data-cp="' + t.cp + '">' +
+            '<div>' +
+              '<div class="stuck-name">' + esc(t.name) + '</div>' +
+              '<div class="stuck-meta">Idle ' + t.idle + ' min &middot; ' + t.cp + '</div>' +
+            '</div>' +
+            '<button type="button" class="stuck-btn js-advance" data-tid="' + esc(t.id) + '">Advance &rarr;</button>' +
+          '</li>'
+        )).join('');
+      }
+
+      function selectCp(code) {
+        selectedCp = selectedCp === code ? null : code;
+        renderAll();
+      }
+      function renderAll() {
+        renderCampusSvg();
+        renderOccupancyGrid();
+        renderStuckList();
+      }
+
+      /* Events */
+      $('campusSvg').addEventListener('click', (e) => {
+        const node = e.target.closest('[data-cp]');
+        if (node) selectCp(node.dataset.cp);
+      });
+      $('campusSvg').addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        const node = e.target.closest('[data-cp]');
+        if (node) { e.preventDefault(); selectCp(node.dataset.cp); }
+      });
+      $('occGrid').addEventListener('click', (e) => {
+        const card = e.target.closest('[data-cp]');
+        if (card) selectCp(card.dataset.cp);
+      });
+      /* Custom Stuck Filter Dropdown wiring */
+      $('stuckFilterBtn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        const open = $('stuckFilterDd').classList.toggle('is-open');
+        $('stuckFilterBtn').setAttribute('aria-expanded', String(open));
+      });
+      $('stuckFilterMenu').addEventListener('click', (e) => {
+        const opt = e.target.closest('.dd-opt');
+        if (!opt) return;
+        selectedCp = opt.dataset.cp || null;
+        $('stuckFilterDd').classList.remove('is-open');
+        $('stuckFilterBtn').setAttribute('aria-expanded', 'false');
+        renderAll();
+      });
+      document.addEventListener('click', () => {
+        $('stuckFilterDd').classList.remove('is-open');
+        $('stuckFilterBtn').setAttribute('aria-expanded', 'false');
+      });
+
+      $('clearSelBtn').addEventListener('click', () => { selectedCp = null; renderAll(); });
+
+      $('stuckList').addEventListener('click', (e) => {
+        const adv = e.target.closest('.js-advance');
+        if (adv) {
+          e.stopPropagation();
+          const idx = stuckTeams.findIndex((t) => t.id === adv.dataset.tid);
+          if (idx >= 0) {
+            const [team] = stuckTeams.splice(idx, 1);
+            renderAll();
+            showToast(team.name + ' advanced out of ' + team.cp);
+          }
+          return;
+        }
+        const item = e.target.closest('[data-cp]');
+        if (item) { selectedCp = item.dataset.cp; renderAll(); }
+      });
+
+      $('broadcastForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const msg = $('broadcastInput').value.trim();
+        if (!msg) return;
+        const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        $('broadcastLog').innerHTML = '<span class="broadcast-pill">Sent ' + time + '</span><span>' + esc(msg) + '</span>';
+        $('broadcastInput').value = '';
+        showToast('Live announcement pushed to all teams');
+      });
+
+      $('themeBtn').addEventListener('click', (e) => {
+        const dark = shell.getAttribute('data-theme') === 'dark';
+        shell.setAttribute('data-theme', dark ? 'light' : 'dark');
+        e.currentTarget.setAttribute('aria-pressed', String(!dark));
+      });
+
+      renderAll();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Traps — QR &amp; Meme Manager Preview</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    :root {
+      --font-ui: 'Inter', system-ui, -apple-system, sans-serif;
+      --font-alt: 'DM Sans', system-ui, -apple-system, sans-serif;
+      --red: #ee0000;
+      --canvas: #f5f5f7;
+      --surface: #ffffff;
+      --surface-subtle: #fafafa;
+      --ink: #111111;
+      --ink-secondary: #52525b;
+      --muted: #71717a;
+      --border: #e4e4e7;
+      --border-strong: #d4d4d8;
+      --divider: #f0f0f2;
+      --ok-bg: #f0fdf4;
+      --ok-border: #86efac;
+      --ok-ink: #15803d;
+      --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.04);
+      --shadow-menu: 0 14px 36px -12px rgba(0, 0, 0, 0.14), 0 2px 6px rgba(0, 0, 0, 0.05);
+    }
+
+    .shell[data-theme="dark"] {
+      --canvas: #09090b;
+      --surface: #111115;
+      --surface-subtle: #17171d;
+      --ink: #f4f4f5;
+      --ink-secondary: #c4c4cc;
+      --muted: #8b8b96;
+      --border: #26262e;
+      --border-strong: #34343f;
+      --divider: #1f1f26;
+      --ok-bg: rgba(22, 163, 74, 0.14);
+      --ok-border: rgba(34, 197, 94, 0.45);
+      --ok-ink: #86efac;
+      --shadow-card: 0 10px 30px -16px rgba(0, 0, 0, 0.7);
+      --shadow-menu: 0 18px 40px -12px rgba(0, 0, 0, 0.65);
+    }
+
+    html { scrollbar-gutter: stable; }
+    html, body { margin: 0; padding: 0; min-height: 100%; background: var(--canvas); color: var(--ink); font-family: var(--font-ui); -webkit-font-smoothing: antialiased; }
+    .shell { min-height: 100vh; background: var(--canvas); padding: 2rem 1.5rem 3.5rem; transition: background 180ms ease; }
+    .wrap { max-width: 1360px; margin: 0 auto; }
+    .main-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow-card); overflow: visible; }
+
+    /* ---------- Hero Band ---------- */
+    .hero-band { position: relative; overflow: hidden; border-radius: 13px 13px 0 0; background: linear-gradient(115deg, rgba(238, 0, 0, 0.03) 0%, transparent 42%), var(--surface); }
+    .shell[data-theme="dark"] .hero-band { background: linear-gradient(115deg, rgba(238, 0, 0, 0.09) 0%, transparent 44%), var(--surface); }
+    .accent-rule { height: 3px; background: linear-gradient(90deg, #ee0000 0%, #ee0000 22%, #18181b 22%, #18181b 100%); }
+    .shell[data-theme="dark"] .accent-rule { background: linear-gradient(90deg, #ee0000 0%, #ee0000 22%, #2c2c35 22%, #2c2c35 100%); }
+    .hero-art { position: absolute; inset: 3px 0 0; width: 100%; height: calc(100% - 3px); pointer-events: none; }
+
+    .top-utility { position: relative; z-index: 2; display: flex; justify-content: flex-end; padding: 0.82rem 1.6rem 0; }
+    .theme-seg { position: relative; appearance: none; border: 1.5px solid #a1a1aa; background: #e4e4e7; border-radius: 999px; padding: 0; display: inline-grid; grid-template-columns: 1fr 1fr; align-items: center; cursor: pointer; width: 62px; height: 30px; }
+    .shell[data-theme="dark"] .theme-seg { background: #272730; border-color: #71717a; }
+    .theme-seg-thumb { position: absolute; top: 2px; left: 3px; width: 23px; height: 23px; border-radius: 999px; background: #fff; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.22); transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1); }
+    .shell[data-theme="dark"] .theme-seg-thumb { transform: translateX(30px); background: #f4f4f5; }
+    .theme-seg-icon { position: relative; z-index: 1; width: 13px; height: 13px; justify-self: center; color: var(--red); transition: opacity 160ms ease; }
+    .shell[data-theme="light"] .icon-sun, .shell[data-theme="dark"] .icon-moon { opacity: 1; }
+    .shell[data-theme="light"] .icon-moon, .shell[data-theme="dark"] .icon-sun { opacity: 0; }
+
+    .header-row { position: relative; z-index: 2; padding: 0.35rem 1.6rem 1.35rem; display: flex; align-items: center; justify-content: space-between; gap: 1.25rem; flex-wrap: wrap; }
+    .title-lockup { padding-left: 0.95rem; border-left: 3.5px solid var(--red); }
+    .page-title { margin: 0; font-size: clamp(1.7rem, 2.6vw, 2.18rem); font-weight: 800; letter-spacing: -0.04em; line-height: 1.05; }
+    .page-title .dot { color: var(--red); }
+
+    .header-actions { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+    .btn {
+      appearance: none; display: inline-flex; align-items: center; gap: 0.38rem;
+      font-family: var(--font-ui); font-size: 0.8rem; font-weight: 700; line-height: 1;
+      padding: 0.68rem 0.98rem; border-radius: 9px; cursor: pointer; white-space: nowrap;
+      border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink);
+      transition: transform 130ms ease, background 140ms ease, border-color 140ms ease;
+    }
+    .btn:hover { border-color: var(--ink); background: var(--surface-subtle); }
+    .btn.violet { border-color: #c4b5fd; background: #f5f3ff; color: #6d28d9; }
+    .btn.violet:hover { background: #ede9fe; }
+    .btn.blue { border-color: #bfdbfe; background: #eff6ff; color: #1d4ed8; }
+    .btn.blue:hover { background: #dbeafe; }
+    .btn.red { border-color: #c40000; background: linear-gradient(180deg, #f31414 0%, #dc0000 100%); color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 4px 12px -4px rgba(238,0,0,0.42); }
+    .btn.red:hover { transform: translateY(-1px); filter: brightness(1.04); }
+    .shell[data-theme="dark"] .btn.violet { background: rgba(124, 58, 237, 0.18); border-color: rgba(167, 139, 250, 0.5); color: #c4b5fd; }
+    .shell[data-theme="dark"] .btn.blue { background: rgba(37, 99, 235, 0.18); border-color: rgba(96, 165, 250, 0.45); color: #93c5fd; }
+
+    /* ---------- 2 Clean Sub-Tabs (Traps | Stats) ---------- */
+    .tab-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+      padding: 0 1.5rem; border-top: 1px solid var(--divider); border-bottom: 1px solid var(--border);
+      background: var(--surface-subtle); flex-wrap: wrap;
+    }
+    .main-tabs { display: flex; align-items: center; gap: 0.3rem; }
+    .main-tab {
+      position: relative; appearance: none; border: 0; background: transparent;
+      padding: 0.9rem 1.05rem; font-family: var(--font-alt); font-size: 0.88rem;
+      font-weight: 700; color: var(--muted); cursor: pointer; display: inline-flex; align-items: center; gap: 0.45rem;
+    }
+    .main-tab:hover, .main-tab.is-active { color: var(--ink); }
+    .main-tab::after { content: ''; position: absolute; left: 1.05rem; right: 1.05rem; bottom: 0; height: 2.5px; background: var(--red); transform: scaleX(0); transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1); }
+    .main-tab.is-active::after { transform: scaleX(1); }
+    .tab-badge { font-family: var(--font-ui); font-size: 0.7rem; font-weight: 700; color: var(--muted); background: var(--border); padding: 0.12rem 0.45rem; border-radius: 999px; }
+    .main-tab.is-active .tab-badge { background: rgba(238, 0, 0, 0.12); color: var(--red); }
+
+    .top-summary { font-family: var(--font-alt); font-size: 0.8rem; color: var(--muted); padding: 0.5rem 0; display: flex; align-items: center; gap: 0.8rem; }
+    .top-summary strong { font-family: var(--font-ui); color: var(--ink); }
+
+    .pane { padding: 1.35rem 1.5rem 1.65rem; }
+
+    /* ---------- Toolbar + Custom Dropdown ---------- */
+    .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 0.65rem; flex-wrap: wrap; margin-bottom: 1.15rem; }
+    .filters { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; flex: 1 1 auto; }
+    .text-input {
+      width: 100%; height: 38px; padding: 0 0.78rem; border: 1px solid var(--border-strong);
+      border-radius: 8px; background: var(--surface); color: var(--ink);
+      font-family: var(--font-alt); font-size: 0.83rem; font-weight: 500; outline: none;
+    }
+    .text-input:focus { border-color: var(--ink); }
+    .search-box { max-width: 260px; }
+
+    .dd { position: relative; font-family: var(--font-alt); }
+    .dd-trigger {
+      height: 38px; min-width: 138px; width: 100%; appearance: none; display: inline-flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+      padding: 0 0.78rem; border: 1px solid var(--border-strong); border-radius: 8px;
+      background: var(--surface); color: var(--ink); font-family: var(--font-alt); font-size: 0.81rem; font-weight: 600; cursor: pointer; white-space: nowrap;
+    }
+    .dd-trigger:hover { border-color: var(--ink); }
+    .dd.is-open .dd-trigger { border-color: var(--red); box-shadow: 0 0 0 3px rgba(238, 0, 0, 0.08); }
+    .dd-caret { width: 13px; height: 13px; color: var(--muted); transition: transform 180ms ease; flex-shrink: 0; }
+    .dd.is-open .dd-caret { transform: rotate(180deg); color: var(--red); }
+    .dd-menu {
+      position: absolute; left: 0; top: calc(100% + 6px); min-width: 100%; width: max-content; max-height: 240px; overflow-y: auto;
+      padding: 0.35rem; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); box-shadow: var(--shadow-menu);
+      opacity: 0; transform: translateY(-5px) scale(0.98); pointer-events: none; transition: opacity 140ms ease, transform 160ms ease; z-index: 70;
+    }
+    .dd.is-open .dd-menu { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
+    .dd-opt { width: 100%; appearance: none; border: 0; background: transparent; border-radius: 7px; padding: 0.5rem 0.72rem; display: flex; align-items: center; justify-content: space-between; gap: 0.7rem; cursor: pointer; font-family: var(--font-alt); font-size: 0.8rem; font-weight: 600; color: var(--ink-secondary); text-align: left; }
+    .dd-opt:hover { background: var(--surface-subtle); color: var(--ink); }
+    .dd-opt.is-selected { background: rgba(238, 0, 0, 0.08); color: var(--red); font-weight: 700; }
+
+    /* Shared Icon Actions */
+    .ico-actions { display: inline-flex; align-items: center; gap: 0.24rem; flex-shrink: 0; }
+    .ico-btn { appearance: none; width: 28px; height: 28px; border-radius: 7px; border: 1px solid transparent; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+    .ico-btn svg { width: 13px; height: 13px; }
+    .ico-btn.edit { color: #1d4ed8; background: #eff6ff; border-color: #bfdbfe; }
+    .ico-btn.edit:hover { background: #dbeafe; }
+    .ico-btn.print { color: #0f766e; background: #f0fdfa; border-color: #99f6e4; }
+    .ico-btn.print:hover { background: #ccfbf1; }
+    .ico-btn.del { color: #dc2626; background: #fef2f2; border-color: #fecaca; }
+    .ico-btn.del:hover { background: #fee2e2; }
+    .shell[data-theme="dark"] .ico-btn.edit { background: rgba(37, 99, 235, 0.18); border-color: rgba(96, 165, 250, 0.4); color: #93c5fd; }
+    .shell[data-theme="dark"] .ico-btn.print { background: rgba(13, 148, 136, 0.2); border-color: rgba(45, 212, 191, 0.4); color: #5eead4; }
+    .shell[data-theme="dark"] .ico-btn.del { background: rgba(238, 0, 0, 0.16); border-color: rgba(248, 113, 113, 0.4); color: #fca5a5; }
+
+    /* ---------- TAB 1: TRAPS GRID ---------- */
+    .trap-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.9rem; }
+    .trap-card {
+      border: 1px solid var(--border); border-radius: 12px; background: var(--surface);
+      padding: 0.95rem; display: flex; flex-direction: column; gap: 0.72rem;
+      transition: transform 140ms ease, box-shadow 160ms ease, border-color 140ms ease;
+    }
+    .trap-card:hover { transform: translateY(-2px); box-shadow: 0 12px 26px -14px rgba(0, 0, 0, 0.16); border-color: var(--border-strong); }
+
+    .tc-top { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+    .tc-id { font-size: 0.86rem; font-weight: 800; letter-spacing: -0.02em; color: var(--ink); }
+    .tc-scans { font-family: var(--font-alt); font-size: 0.7rem; font-weight: 700; color: var(--muted); border: 1px solid var(--border); background: var(--surface-subtle); padding: 0.14rem 0.45rem; border-radius: 5px; }
+
+    .tc-mid { display: flex; gap: 0.82rem; align-items: center; }
+    .qr-thumb-box {
+      position: relative; width: 78px; height: 78px; flex-shrink: 0; padding: 5px;
+      background: #fff; border: 2px solid #ee0000; border-radius: 10px; display: flex; align-items: center; justify-content: center;
+    }
+    .qr-thumb-box svg.qr-svg, .qr-thumb-box img.qr-img { width: 100%; height: 100%; display: block; object-fit: contain; }
+    .qr-badge-mini {
+      position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; transform: translate(-50%, -50%);
+      border-radius: 999px; background: #fff; border: 1.5px solid #e4e4e7;
+      display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+    }
+    .qr-badge-mini svg { width: 14px; height: 14px; }
+
+    .tc-info { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 0.34rem; }
+    .tc-name { margin: 0; font-size: 0.94rem; font-weight: 800; letter-spacing: -0.02em; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tc-note { margin: 0; font-family: var(--font-alt); font-size: 0.74rem; line-height: 1.38; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .note-tag { font-size: 0.61rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #b45309; background: #fffbeb; border: 1px solid #fde68a; padding: 0.06rem 0.32rem; border-radius: 4px; margin-right: 0.28rem; }
+    .shell[data-theme="dark"] .note-tag { background: rgba(245, 158, 11, 0.16); border-color: rgba(245, 158, 11, 0.4); color: #fcd34d; }
+
+    .tc-foot { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding-top: 0.62rem; border-top: 1px solid var(--divider); }
+    .status-toggle {
+      appearance: none; border: 1.5px solid var(--ok-border); background: var(--ok-bg); color: var(--ok-ink);
+      border-radius: 999px; padding: 0.26rem 0.68rem; font-family: var(--font-alt); font-size: 0.72rem; font-weight: 700;
+      display: inline-flex; align-items: center; gap: 0.34rem; cursor: pointer;
+    }
+    .status-toggle::before { content: ''; width: 6px; height: 6px; border-radius: 999px; background: currentColor; }
+    .status-toggle.is-off { border-color: var(--border-strong); background: var(--surface-subtle); color: var(--muted); }
+    .meme-chip { display: inline-flex; align-items: center; gap: 0.42rem; font-family: var(--font-alt); font-size: 0.72rem; font-weight: 600; color: var(--ink-secondary); min-width: 0; cursor: pointer; border: 0; background: transparent; padding: 0; }
+    .meme-chip img { width: 26px; height: 26px; border-radius: 6px; object-fit: cover; border: 1px solid var(--border); flex-shrink: 0; }
+    .meme-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 145px; }
+
+    /* ---------- TAB 2: STATS (Vertical KPIs + Recent Scans Logs) ---------- */
+    .stats-left { display: flex; flex-direction: column; gap: 1.45rem; min-width: 0; }
+
+    .kpi-stack { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.85rem; }
+    .kpi-row {
+      border: 1px solid var(--border); border-left: 4px solid var(--red); border-radius: 11px;
+      padding: 1.05rem 1.15rem; background: var(--surface);
+      display: flex; flex-direction: column; align-items: flex-start; gap: 0.3rem;
+      transition: transform 140ms ease, border-color 140ms ease;
+    }
+    .kpi-row:hover { transform: translateY(-2px); border-color: var(--border-strong); }
+    .kpi-row.green { border-left-color: #16a34a; }
+    .kpi-row.amber { border-left-color: #d97706; }
+    .kpi-row.blue  { border-left-color: #2563eb; }
+    .kpi-label { font-family: var(--font-alt); font-size: 0.78rem; font-weight: 600; color: var(--muted); }
+    .kpi-val { font-size: 2rem; font-weight: 800; letter-spacing: -0.04em; line-height: 1.05; color: var(--ink); }
+    .kpi-row.green .kpi-val { color: #15803d; }
+    .kpi-row.amber .kpi-val { color: #b45309; }
+    .kpi-row.blue  .kpi-val { color: #1d4ed8; }
+    .shell[data-theme="dark"] .kpi-row.green .kpi-val { color: #4ade80; }
+    .shell[data-theme="dark"] .kpi-row.amber .kpi-val { color: #fbbf24; }
+    .shell[data-theme="dark"] .kpi-row.blue  .kpi-val { color: #60a5fa; }
+
+    .logs-head { display: flex; align-items: center; justify-content: flex-start; margin-bottom: 0.68rem; }
+    .table-wrap { border: 1px solid var(--border); border-radius: 11px; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-family: var(--font-alt); font-size: 0.82rem; }
+    th { text-align: left; font-family: var(--font-ui); font-size: 0.72rem; font-weight: 700; color: var(--muted); padding: 0.7rem 0.95rem; background: var(--surface-subtle); border-bottom: 1px solid var(--border); }
+    td { padding: 0.72rem 0.95rem; border-bottom: 1px solid var(--divider); color: var(--ink-secondary); }
+    tr:last-child td { border-bottom: 0; }
+    td strong { color: var(--ink); font-family: var(--font-ui); }
+
+    /* ---------- Modals ---------- */
+    .modal-backdrop { position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; padding: 1.25rem 1rem; background: rgba(8, 8, 10, 0.64); opacity: 0; pointer-events: none; transition: opacity 180ms ease; }
+    .modal-backdrop.is-open { opacity: 1; pointer-events: auto; }
+    .modal-card { width: 100%; max-width: 610px; max-height: 92vh; overflow-y: auto; background: var(--surface); color: var(--ink); border: 1px solid var(--border); border-radius: 14px; padding: 1.3rem 1.35rem; box-shadow: 0 24px 56px -20px rgba(0, 0, 0, 0.6); display: flex; flex-direction: column; gap: 0.9rem; }
+    .m-head { display: flex; align-items: center; justify-content: space-between; padding-bottom: 0.7rem; border-bottom: 1px solid var(--divider); }
+    .m-head h3 { margin: 0; font-size: 1.04rem; font-weight: 800; }
+    .m-x { appearance: none; border: 0; background: transparent; color: var(--muted); width: 30px; height: 30px; border-radius: 7px; font-size: 1.3rem; cursor: pointer; }
+    .field-group { display: flex; flex-direction: column; gap: 0.4rem; }
+    .field-label { font-family: var(--font-ui); font-size: 0.74rem; font-weight: 700; color: var(--ink); }
+    .two-col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.85rem; }
+
+    /* QR Mini Preview + Paintbrush + Badges */
+    .poster-mini { display: flex; align-items: center; gap: 1rem; padding: 0.88rem; background: #fff; border: 4px solid #ee0000; border-radius: 14px; color: #111; }
+    .poster-mini-qr { position: relative; width: 104px; height: 104px; border: 2px solid #18181b; border-radius: 10px; padding: 5px; background: #fff; flex-shrink: 0; }
+    .poster-mini-qr svg, .poster-mini-qr img { width: 100%; height: 100%; display: block; object-fit: contain; }
+    .poster-mini-badge { position: absolute; left: 50%; top: 50%; width: 28px; height: 28px; transform: translate(-50%, -50%); border-radius: 999px; background: #fff; border: 1.5px solid #e4e4e7; display: flex; align-items: center; justify-content: center; }
+    .poster-mini-badge svg { width: 18px; height: 18px; }
+
+    .brush-row { display: flex; gap: 0.36rem; flex-wrap: wrap; }
+    .brush-btn { position: relative; overflow: hidden; appearance: none; border: 1.5px solid var(--border); background: var(--surface); color: var(--ink-secondary); border-radius: 8px; padding: 0.4rem 0.62rem; display: inline-flex; align-items: center; gap: 0.32rem; cursor: pointer; font-family: var(--font-alt); font-size: 0.72rem; font-weight: 600; }
+    .brush-btn.is-active { border-color: var(--brush-c, var(--ink)); color: var(--ink); font-weight: 700; background: var(--surface-subtle); }
+    .brush-btn svg { width: 15px; height: 15px; }
+    .brush-btn input[type="color"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+    .badge-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.42rem; }
+    .badge-tile { appearance: none; border: 1.5px solid var(--border); background: var(--surface); color: var(--ink-secondary); border-radius: 9px; padding: 0.5rem 0.3rem; display: flex; flex-direction: column; align-items: center; gap: 0.28rem; cursor: pointer; font-family: var(--font-alt); font-size: 0.68rem; font-weight: 600; }
+    .badge-tile.is-active { border-color: var(--red); background: #fff1f2; color: #b91c1c; font-weight: 700; }
+    .shell[data-theme="dark"] .badge-tile.is-active { background: rgba(238, 0, 0, 0.16); color: #fca5a5; }
+    .badge-well { width: 34px; height: 34px; border-radius: 999px; background: #fff; border: 1px solid #e4e4e7; display: flex; align-items: center; justify-content: center; }
+    .badge-well svg { width: 22px; height: 22px; }
+
+    /* Meme Selector inside Trap Modal */
+    .meme-head-row { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; }
+    .meme-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; max-height: 220px; overflow-y: auto; padding: 2px; }
+    .meme-card {
+      appearance: none; text-align: left; padding: 0; border: 2px solid var(--border); border-radius: 10px;
+      background: var(--surface); color: var(--ink); overflow: hidden; cursor: pointer; display: flex; flex-direction: column;
+    }
+    .meme-card img { width: 100%; height: 68px; object-fit: cover; display: block; background: #e4e4e7; }
+    .meme-card span { padding: 0.34rem 0.42rem; font-family: var(--font-alt); font-size: 0.68rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .meme-card.is-selected { border-color: var(--red); box-shadow: 0 0 0 2px rgba(238, 0, 0, 0.14); }
+
+    /* Meme Library Manager Grid */
+    .meme-add-bar { border: 1px solid var(--border); border-radius: 11px; padding: 0.85rem; background: var(--surface-subtle); display: flex; flex-direction: column; gap: 0.7rem; }
+    .drop-box {
+      position: relative; border: 1.5px dashed var(--border-strong); border-radius: 10px;
+      background: var(--surface); padding: 1.05rem 1rem; text-align: center; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.3rem;
+      transition: border-color 150ms ease, background 150ms ease, transform 130ms ease;
+    }
+    .drop-box:hover, .drop-box.is-dragover { border-color: var(--red); background: rgba(238, 0, 0, 0.04); }
+    .drop-box.is-dragover { transform: scale(1.01); }
+    .drop-box:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+    .drop-box-ico { width: 22px; height: 22px; color: var(--red); }
+    .drop-box-title { font-family: var(--font-ui); font-size: 0.82rem; font-weight: 700; color: var(--ink); }
+    .drop-box-sub { font-family: var(--font-alt); font-size: 0.72rem; color: var(--muted); }
+    .shell[data-theme="dark"] .drop-box:hover, .shell[data-theme="dark"] .drop-box.is-dragover { background: rgba(238, 0, 0, 0.1); }
+    .meme-url-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.45rem; }
+    .meme-mgr-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.65rem; max-height: 360px; overflow-y: auto; }
+    .mm-card { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--surface); display: flex; flex-direction: column; }
+    .mm-card img { width: 100%; height: 96px; object-fit: cover; background: #e4e4e7; display: block; }
+    .mm-body { padding: 0.5rem; display: flex; flex-direction: column; gap: 0.42rem; }
+    .mm-name-input { height: 30px; padding: 0 0.5rem; font-size: 0.74rem; font-weight: 600; border-radius: 6px; border: 1px solid var(--border); background: var(--surface-subtle); color: var(--ink); font-family: var(--font-alt); outline: none; }
+    .mm-name-input:focus { border-color: var(--ink); background: var(--surface); }
+    .mm-actions { display: flex; align-items: center; justify-content: space-between; gap: 0.3rem; }
+    .img-pick-btn { position: relative; overflow: hidden; height: 28px; padding: 0 0.55rem; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--surface-subtle); color: var(--ink-secondary); font-family: var(--font-alt); font-size: 0.7rem; font-weight: 600; display: inline-flex; align-items: center; cursor: pointer; white-space: nowrap; }
+    .img-pick-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+    .save-btn { width: 100%; appearance: none; border: 1px solid #c40000; border-radius: 9px; padding: 0.78rem 1.15rem; font-family: var(--font-ui); font-size: 0.84rem; font-weight: 700; color: #fff; background: linear-gradient(180deg, #f31414 0%, #dc0000 100%); cursor: pointer; }
+
+    .toast { position: fixed; right: 1.25rem; bottom: 1.25rem; background: #111111; color: #fff; font-family: var(--font-alt); font-size: 0.8rem; font-weight: 600; padding: 0.65rem 1rem; border-radius: 8px; border-left: 3px solid var(--red); opacity: 0; transform: translateY(8px); pointer-events: none; transition: opacity 160ms ease, transform 180ms ease; z-index: 99; }
+    .toast.is-show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 1080px) { .trap-grid, .kpi-stack { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 720px) {
+      .shell { padding: 1rem 0.75rem 2.5rem; }
+      .top-utility, .header-row, .tab-bar, .pane { padding-left: 1rem; padding-right: 1rem; }
+      .trap-grid, .kpi-stack, .two-col, .meme-mgr-grid { grid-template-columns: 1fr; }
+      .meme-grid, .badge-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell" id="shell" data-theme="light">
+    <div class="wrap">
+      <section class="main-card" aria-label="Traps">
+
+        <!-- Hero Band -->
+        <div class="hero-band">
+          <div class="accent-rule"></div>
+          <svg class="hero-art" viewBox="0 0 1200 120" preserveAspectRatio="xMidYMid slice" fill="none" aria-hidden="true">
+            <!-- Glitch / Signal Waves -->
+            <path d="M476 62 H534 L548 38 L564 82 L578 50 L592 62 H634" stroke="#ee0000" stroke-opacity="0.2" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M812 62 H856 L868 44 L882 78 L896 52 L908 62 H968" stroke="#ee0000" stroke-opacity="0.16" stroke-width="1.5" stroke-dasharray="4 5" stroke-linecap="round" stroke-linejoin="round" />
+            <!-- Decoy Warning Triangle -->
+            <g stroke="#ee0000" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" opacity="0.3">
+              <path d="M676 19 L714 86 H638 Z" fill="#ee0000" fill-opacity="0.04" />
+              <line x1="676" y1="42" x2="676" y2="62" />
+              <circle cx="676" cy="73" r="2" fill="#ee0000" stroke="none" />
+            </g>
+            <!-- Crossed Decoy Reticle -->
+            <g stroke="#ee0000" stroke-width="1.7" stroke-linecap="round" opacity="0.26">
+              <circle cx="766" cy="56" r="28" stroke-dasharray="6 5" />
+              <circle cx="766" cy="56" r="14" stroke-opacity="0.2" />
+              <path d="M754 44 L778 68 M778 44 L754 68" stroke-width="2" />
+            </g>
+          </svg>
+          <div class="top-utility">
+            <button type="button" class="theme-seg" id="themeBtn" aria-pressed="false" aria-label="Toggle theme">
+              <span class="theme-seg-thumb"></span>
+              <svg class="theme-seg-icon icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+              <svg class="theme-seg-icon icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            </button>
+          </div>
+          <div class="header-row">
+            <div class="title-lockup"><h1 class="page-title">Traps<span class="dot">.</span></h1></div>
+            <div class="header-actions">
+              <button type="button" class="btn violet" id="openMemeMgrTopBtn">Memes (<span id="topMemeCount">8</span>)</button>
+              <button type="button" class="btn red" id="createTrapBtn">+ Create QR</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2 Clean Sub-Tabs: Traps | Stats -->
+        <div class="tab-bar">
+          <div class="main-tabs" role="tablist">
+            <button type="button" class="main-tab is-active" data-tab="traps" role="tab" aria-selected="true">
+              <span>Traps</span><span class="tab-badge" id="trapsTabCount">4</span>
+            </button>
+            <button type="button" class="main-tab" data-tab="stats" role="tab" aria-selected="false">
+              <span>Stats</span>
+            </button>
+          </div>
+          <div class="top-summary">
+            <span>Total QR codes: <strong id="totalQrNum">4</strong></span>
+          </div>
+        </div>
+
+        <!-- SUB-TAB 1: TRAPS -->
+        <div class="pane" id="paneTraps">
+          <div class="toolbar">
+            <div class="filters">
+              <input type="search" id="trapSearch" class="text-input search-box" placeholder="Search name or note..." />
+              <div class="dd" id="statusFilterDd">
+                <button type="button" class="dd-trigger"><span>All</span><svg class="dd-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg></button>
+                <div class="dd-menu">
+                  <button type="button" class="dd-opt is-selected" data-val="all">All</button>
+                  <button type="button" class="dd-opt" data-val="active">Active</button>
+                  <button type="button" class="dd-opt" data-val="inactive">Inactive</button>
+                </div>
+              </div>
+            </div>
+            <span class="top-summary" style="padding:0;" id="trapShown"></span>
+          </div>
+          <div class="trap-grid" id="trapGrid"></div>
+        </div>
+
+        <!-- SUB-TAB 2: STATS (Horizontal KPI Cards + Logs Dropdown) -->
+        <div class="pane" id="paneStats" hidden>
+          <div class="stats-left">
+            <div class="kpi-stack">
+              <div class="kpi-row"><span class="kpi-label">Total Traps</span><strong class="kpi-val" id="kpiTotal">4</strong></div>
+              <div class="kpi-row green"><span class="kpi-label">Active</span><strong class="kpi-val" id="kpiActive">3</strong></div>
+              <div class="kpi-row amber"><span class="kpi-label">Total Scans</span><strong class="kpi-val" id="kpiScans">4</strong></div>
+              <div class="kpi-row blue"><span class="kpi-label">Teams Caught</span><strong class="kpi-val" id="kpiTeams">1</strong></div>
+            </div>
+
+            <div>
+              <div class="logs-head">
+                <div class="dd" id="scanLimitDd">
+                  <button type="button" class="dd-trigger"><span>Recent Logs</span><svg class="dd-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg></button>
+                  <div class="dd-menu">
+                    <button type="button" class="dd-opt is-selected" data-val="10">Recent Logs</button>
+                    <button type="button" class="dd-opt" data-val="all">All Logs</button>
+                  </div>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>Team</th><th>Trap</th><th>Time</th><th>Status</th></tr></thead>
+                  <tbody id="scanTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </section>
+    </div>
+
+    <!-- Modal: Create / Edit Trap QR (simple Name box + QR Paintbrush/Badges + Memes picker) -->
+    <div class="modal-backdrop" id="trapModal" aria-hidden="true">
+      <div class="modal-card">
+        <div class="m-head"><h3 id="tmTitle">Create QR</h3><button type="button" class="m-x" data-close="trapModal">&times;</button></div>
+
+        <div class="poster-mini" id="tmPosterMini">
+          <div class="poster-mini-qr">
+            <svg id="tmQrSvg" viewBox="0 0 25 25" shape-rendering="crispEdges"></svg>
+            <span class="poster-mini-badge" id="tmBadgePrev"></span>
+          </div>
+          <div style="text-align:left;min-width:0;">
+            <div id="tmBannerPrev" style="font-size:0.65rem;font-weight:800;letter-spacing:0.12em;text-transform:uppercase;color:#ee0000;">CHARUSAT RED HAT DAY 2026</div>
+            <div id="tmNamePrev" style="font-size:1.15rem;font-weight:800;margin-top:3px;">New Trap</div>
+            <div style="font-size:0.68rem;color:#71717a;margin-top:4px;">Note &amp; ID stay hidden on print.</div>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="field-group"><label for="tmName" class="field-label">Name</label><input type="text" id="tmName" class="text-input" placeholder="e.g. Library Staircase" /></div>
+          <div class="field-group">
+            <span class="field-label">Status</span>
+            <div class="dd" id="tmStatusDd">
+              <button type="button" class="dd-trigger"><span id="tmStatusLabel">Active</span><svg class="dd-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg></button>
+              <div class="dd-menu">
+                <button type="button" class="dd-opt is-selected" data-val="active">Active</button>
+                <button type="button" class="dd-opt" data-val="inactive">Inactive</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="field-group"><label for="tmBanner" class="field-label">Banner Text</label><input type="text" id="tmBanner" class="text-input" value="CHARUSAT RED HAT DAY 2026" /></div>
+          <div class="field-group"><label for="tmNote" class="field-label">Placement Note <span style="font-weight:500;color:var(--muted);">(website only)</span></label><input type="text" id="tmNote" class="text-input" placeholder="e.g. Beside elevator door" /></div>
+        </div>
+
+        <div class="field-group"><span class="field-label">QR Brush Color</span><div class="brush-row" id="tmBrushRow"></div></div>
+        <div class="field-group"><span class="field-label">Center Badge</span><div class="badge-grid" id="tmBadgeGrid"></div></div>
+
+        <div class="field-group">
+          <div class="meme-head-row">
+            <span class="field-label">Memes (<span id="tmMemeCount">8</span>)</span>
+            <button type="button" class="btn violet" id="openMemeMgrFromTrapBtn" style="padding:0.4rem 0.72rem;font-size:0.72rem;">+ Add / Manage Memes</button>
+          </div>
+          <div class="meme-grid" id="tmMemeGrid"></div>
+        </div>
+
+        <button type="button" class="save-btn" id="tmSaveBtn">Save QR</button>
+      </div>
+    </div>
+
+    <!-- Modal: Meme Library Manager (URL/GDrive, Upload Single/Multiple/Folder, Rename, Replace, Delete) -->
+    <div class="modal-backdrop" id="memeMgrModal" aria-hidden="true">
+      <div class="modal-card" style="max-width:680px;">
+        <div class="m-head"><h3>Memes Library (<span id="mmCount">8</span>)</h3><button type="button" class="m-x" data-close="memeMgrModal">&times;</button></div>
+
+        <div class="meme-add-bar">
+          <div class="drop-box" id="mmDropZone" role="button" tabindex="0" aria-label="Drop images, folders, or links here, or click to browse files">
+            <svg class="drop-box-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <span class="drop-box-title">Drop an image, multiple images, a folder, or a link here</span>
+            <span class="drop-box-sub">or click to browse image files</span>
+            <input type="file" id="mmUploadInput" accept="image/*" multiple hidden />
+          </div>
+
+          <div class="field-group">
+            <label for="mmUrlInput" class="field-label">Image URL / Google Drive Link</label>
+            <div class="meme-url-row">
+              <input type="url" id="mmUrlInput" class="text-input" placeholder="Paste URL or Drive link..." />
+              <button type="button" class="btn red" id="mmAddUrlBtn" style="padding:0 0.85rem;">Add</button>
+            </div>
+          </div>
+          <span style="font-family:var(--font-alt);font-size:0.72rem;color:var(--muted);">Google Drive file share links convert automatically. For Drive folders, download or sync the folder locally and drag it into the drop box above.</span>
+        </div>
+
+        <div class="meme-mgr-grid" id="memeMgrGrid"></div>
+      </div>
+    </div>
+
+    <!-- Modal: Meme Preview -->
+    <div class="modal-backdrop" id="memeViewModal" aria-hidden="true">
+      <div class="modal-card" style="max-width:460px;text-align:center;">
+        <div class="m-head"><h3 id="mvTitle">Meme Preview</h3><button type="button" class="m-x" data-close="memeViewModal">&times;</button></div>
+        <img id="mvImg" alt="Meme preview" style="width:100%;max-height:360px;object-fit:contain;border-radius:10px;background:#08080a;" />
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function initTrapsPage() {
+      const EDIT_ICO  = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+      const PRINT_ICO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>';
+      const DEL_ICO   = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>';
+
+      const BRUSHES = [
+        { label: 'Crimson', color: '#ee0000' },
+        { label: 'Cobalt', color: '#2563eb' },
+        { label: 'Emerald', color: '#16a34a' },
+        { label: 'Amber', color: '#d97706' },
+        { label: 'Violet', color: '#7c3aed' }
+      ];
+
+      /* Exact same 4 fixed-color badges as QR & Questions final page */
+      const BADGES = {
+        fedora:   { label: 'Red Hat',     svg: '<svg viewBox="0 0 320 220"><path d="M87 79 C56 80, 30 88, 26 102 C20 136, 82 174, 174 180 C248 185, 298 160, 294 130 C290 108, 260 100, 240 98 L87 79 Z" fill="#EE0000"/><path d="M80 100 L99 46 C104 32, 118 26, 134 31 C144 34, 150 40, 158 35 C168 28, 180 26, 198 32 C216 38, 228 47, 232 62 L244 118 C166 142, 100 128, 80 100 Z" fill="#EE0000"/><path d="M87 80 C106 106, 168 122, 240 99 L244 118 C166 142, 100 128, 80 100 Z" fill="#111111"/></svg>' },
+        terminal: { label: 'Linux Shell', svg: '<svg viewBox="0 0 36 32"><rect x="1.5" y="2" width="33" height="28" rx="5" fill="#0f172a" stroke="#475569" stroke-width="1.5"/><rect x="1.5" y="2" width="33" height="7" rx="3" fill="#1e293b"/><circle cx="6.5" cy="5.5" r="1.4" fill="#ef4444"/><circle cx="11" cy="5.5" r="1.4" fill="#f59e0b"/><circle cx="15.5" cy="5.5" r="1.4" fill="#22c55e"/><text x="6" y="21" fill="#22c55e" font-family="monospace" font-size="11" font-weight="800">$</text><polyline points="14 14 19 18 14 22" fill="none" stroke="#4ade80" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="22" y="20" width="7" height="2.6" rx="1" fill="#4ade80"/></svg>' },
+        penguin:  { label: 'Tux Penguin', svg: '<svg viewBox="0 0 64 64"><ellipse cx="20" cy="55" rx="10" ry="5" transform="rotate(-8 20 55)" fill="#f59e0b" stroke="#b45309" stroke-width="1.2"/><ellipse cx="44" cy="55" rx="10" ry="5" transform="rotate(8 44 55)" fill="#f59e0b" stroke="#b45309" stroke-width="1.2"/><path d="M16 33 C11 40 9 47 13 49 C16 50 20 44 21 38 Z" fill="#111111"/><path d="M48 33 C53 40 55 47 51 49 C48 50 44 44 43 38 Z" fill="#111111"/><ellipse cx="32" cy="39" rx="17" ry="18.5" fill="#111111"/><ellipse cx="32" cy="41" rx="11.5" ry="14" fill="#ffffff"/><circle cx="32" cy="18" r="12.5" fill="#111111"/><ellipse cx="27.2" cy="16.2" rx="4.2" ry="5.1" fill="#ffffff"/><ellipse cx="36.8" cy="16.2" rx="4.2" ry="5.1" fill="#ffffff"/><circle cx="28.3" cy="16.8" r="2.1" fill="#111111"/><circle cx="35.7" cy="16.8" r="2.1" fill="#111111"/><path d="M23.5 21.8 Q32 18.2 40.5 21.8 Q39.2 26.8 32 28.4 Q24.8 26.8 23.5 21.8 Z" fill="#f59e0b" stroke="#b45309" stroke-width="1"/></svg>' },
+        crown:    { label: 'Crown',       svg: '<svg viewBox="0 0 40 34"><path d="M4 25 L2 9 L12 16 L20 4 L28 16 L38 9 L36 25 Z" fill="#fbbf24" stroke="#b45309" stroke-width="1.6" stroke-linejoin="round"/><rect x="4" y="25" width="32" height="5.5" rx="2" fill="#d97706" stroke="#92400e" stroke-width="1.2"/><circle cx="20" cy="4.5" r="2.4" fill="#ef4444"/><circle cx="3" cy="9" r="2" fill="#ef4444"/><circle cx="37" cy="9" r="2" fill="#ef4444"/><circle cx="20" cy="21" r="2.5" fill="#dc2626"/><circle cx="11.5" cy="21.5" r="1.8" fill="#2563eb"/><circle cx="28.5" cy="21.5" r="1.8" fill="#16a34a"/></svg>' }
+      };
+
+      const brushSvg = (c) => '<svg viewBox="0 0 24 24" fill="none"><path d="M18.37 2.63a2.12 2.12 0 0 1 3 3L14 13l-4 1 1-4 7.37-7.37Z" fill="' + c + '" stroke="' + c + '" stroke-width="1.4" stroke-linejoin="round"/><path d="M9 14c-2.5 0-4.5 1.8-4.5 4.2 0 1.3-.9 2.3-2 2.8 2.4.5 5.4.4 7.2-.9 1.6-1.1 2-3.4-.7-6.1Z" fill="' + c + '"/></svg>';
+
+      const FALLBACK_IMG = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200"><rect width="320" height="200" fill="#18181b"/><text x="50%" y="52%" text-anchor="middle" fill="#ee0000" font-family="Inter,sans-serif" font-weight="800" font-size="22">TRAP MEME</text></svg>');
+
+      let memes = [
+        { id: 'm1', name: "It's a Trap!", url: 'https://images.unsplash.com/photo-1579546929518-9e396f3cc809?auto=format&fit=crop&w=800&q=80' },
+        { id: 'm2', name: 'Hackerman', url: 'https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?auto=format&fit=crop&w=800&q=80' },
+        { id: 'm3', name: 'Sudo Coffee', url: 'https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=800&q=80' },
+        { id: 'm4', name: 'Quantum Chip', url: 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=800&q=80' },
+        { id: 'm5', name: 'Git Push Force', url: 'https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=800&q=80' },
+        { id: 'm6', name: 'This is Fine', url: 'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?auto=format&fit=crop&w=800&q=80' },
+        { id: 'm7', name: 'Kernel Panic', url: 'https://images.unsplash.com/photo-1618401471353-b98afee0b2eb?auto=format&fit=crop&w=800&q=80' },
+        { id: 'm8', name: 'Shadowman', url: 'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=800&q=80' }
+      ];
+
+      let traps = [
+        { id: 'TRAP-01', name: 'Quantum Unit', status: 'inactive', scans: 4, note: 'Test spot near main hall', color: '#16a34a', badge: 'fedora', banner: 'CHARUSAT RED HAT DAY 2026', memeId: 'm4' },
+        { id: 'TRAP-02', name: 'Coffee Machine', status: 'active', scans: 0, note: 'Near Student Activity Food Court', color: '#ee0000', badge: 'penguin', banner: 'CHARUSAT RED HAT DAY 2026', memeId: 'm3' },
+        { id: 'TRAP-03', name: 'Library Terminal', status: 'active', scans: 0, note: 'Central Library staircase', color: '#2563eb', badge: 'terminal', banner: 'CHARUSAT RED HAT DAY 2026', memeId: 'm2' },
+        { id: 'TRAP-04', name: 'Main Gate', status: 'active', scans: 0, note: '', color: '#d97706', badge: 'crown', banner: 'CHARUSAT RED HAT DAY 2026', memeId: 'm1' }
+      ];
+
+      const scanLogs = [
+        { team: '404 founder', trap: 'Quantum Unit', time: 'Today · 10:15', status: 'Caught' },
+        { team: '404 founder', trap: 'Quantum Unit', time: 'Today · 10:14', status: 'Caught' },
+        { team: '404 founder', trap: 'Quantum Unit', time: 'Today · 10:13', status: 'Caught' },
+        { team: '404 founder', trap: 'Quantum Unit', time: 'Today · 10:11', status: 'Caught' }
+      ];
+
+      let statusFilter = 'all';
+      let scanLimit = '10';
+      let editingTrapId = null;
+      let tmDraftColor = '#ee0000';
+      let tmDraftBadge = 'fedora';
+      let tmDraftStatus = 'active';
+      let tmDraftMemeId = 'm1';
+      let nextTrapNum = traps.length + 1;
+      let toastTimer = null;
+
+      const shell = document.getElementById('shell');
+      const esc = (s) => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+      const showToast = (msg) => { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('is-show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('is-show'), 2300); };
+      const memeById = (id) => memes.find((m) => m.id === id);
+
+      function normalizeUrl(raw) {
+        const u = (raw || '').trim();
+        if (!u) return '';
+        if (/\/drive\/folders\//i.test(u)) return '__GDRIVE_FOLDER__';
+        const m1 = u.match(/\/file\/d\/([a-zA-Z0-9_-]+)/); if (m1) return 'https://lh3.googleusercontent.com/d/' + m1[1];
+        const m2 = u.match(/[?&]id=([a-zA-Z0-9_-]+)/i); if (m2) return 'https://lh3.googleusercontent.com/d/' + m2[1];
+        const m3 = u.match(/\/d\/([a-zA-Z0-9_-]+)/); if (m3) return 'https://lh3.googleusercontent.com/d/' + m3[1];
+        return u;
+      }
+
+      function buildQrSvg(seedText, color) {
+        let seed = 0; for (let i = 0; i < seedText.length; i++) seed = (seed * 31 + seedText.charCodeAt(i)) >>> 0;
+        const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+        let out = '<rect width="25" height="25" fill="#fff"/>';
+        const f = (x, y) => { out += '<rect x="'+x+'" y="'+y+'" width="7" height="7" fill="'+color+'"/><rect x="'+(x+1)+'" y="'+(y+1)+'" width="5" height="5" fill="#fff"/><rect x="'+(x+2)+'" y="'+(y+2)+'" width="3" height="3" fill="'+color+'"/>'; };
+        f(0,0); f(18,0); f(0,18);
+        for (let y = 0; y < 25; y++) for (let x = 0; x < 25; x++) {
+          if ((x < 8 && y < 8) || (x > 16 && y < 8) || (x < 8 && y > 16) || (x >= 9 && x <= 15 && y >= 9 && y <= 15)) continue;
+          if (rand() > 0.45) out += '<rect x="'+x+'" y="'+y+'" width="1" height="1" fill="'+color+'"/>';
+        }
+        return out;
+      }
+
+      function wireDd(id, cb) {
+        const dd = document.getElementById(id);
+        const btn = dd.querySelector('.dd-trigger');
+        const lbl = btn.querySelector('span');
+        const opts = Array.from(dd.querySelectorAll('.dd-opt'));
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          document.querySelectorAll('.dd.is-open').forEach((d) => { if (d !== dd) d.classList.remove('is-open'); });
+          dd.classList.toggle('is-open');
+        });
+        opts.forEach((o) => o.addEventListener('click', () => {
+          opts.forEach((x) => x.classList.remove('is-selected'));
+          o.classList.add('is-selected'); lbl.textContent = o.textContent.trim(); dd.classList.remove('is-open'); cb(o.dataset.val);
+        }));
+      }
+      document.addEventListener('click', () => document.querySelectorAll('.dd.is-open').forEach((d) => d.classList.remove('is-open')));
+      document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => closeModal(b.dataset.close)));
+      document.querySelectorAll('.modal-backdrop').forEach((m) => m.addEventListener('click', (e) => { if (e.target === m) closeModal(m.id); }));
+      const openModal = (id) => { const m = document.getElementById(id); m.classList.add('is-open'); m.setAttribute('aria-hidden', 'false'); };
+      const closeModal = (id) => { const m = document.getElementById(id); m.classList.remove('is-open'); m.setAttribute('aria-hidden', 'true'); };
+
+      function updateCounts() {
+        const active = traps.filter((t) => t.status === 'active').length;
+        const scans = traps.reduce((sum, t) => sum + t.scans, 0);
+        const teams = new Set(scanLogs.map((l) => l.team)).size;
+        document.getElementById('trapsTabCount').textContent = String(traps.length);
+        document.getElementById('totalQrNum').textContent = String(traps.length);
+        document.getElementById('kpiTotal').textContent = String(traps.length);
+        document.getElementById('kpiActive').textContent = String(active);
+        document.getElementById('kpiScans').textContent = String(scans);
+        document.getElementById('kpiTeams').textContent = String(teams);
+        document.getElementById('topMemeCount').textContent = String(memes.length);
+        document.getElementById('tmMemeCount').textContent = String(memes.length);
+        document.getElementById('mmCount').textContent = String(memes.length);
+      }
+
+      function renderTraps() {
+        updateCounts();
+        const term = document.getElementById('trapSearch').value.trim().toLowerCase();
+        const list = traps.filter((t) => {
+          if (statusFilter !== 'all' && t.status !== statusFilter) return false;
+          if (term && !(t.name + ' ' + t.note + ' ' + t.id).toLowerCase().includes(term)) return false;
+          return true;
+        });
+        document.getElementById('trapShown').textContent = list.length + ' shown';
+        const grid = document.getElementById('trapGrid'); grid.innerHTML = '';
+        if (!list.length) { grid.innerHTML = '<div style="grid-column:1/-1;padding:2rem;text-align:center;color:var(--muted);font-family:var(--font-alt);">No traps found.</div>'; return; }
+
+        list.forEach((t) => {
+          const meme = memeById(t.memeId);
+          const card = document.createElement('article');
+          card.className = 'trap-card';
+          card.innerHTML =
+            '<div class="tc-top">' +
+              '<div style="display:flex;align-items:center;gap:0.42rem;"><span class="tc-id">' + t.id + '</span><span class="tc-scans">' + t.scans + ' scans</span></div>' +
+              '<div class="ico-actions">' +
+                '<button type="button" class="ico-btn edit js-edit" title="Edit QR">' + EDIT_ICO + '</button>' +
+                '<button type="button" class="ico-btn print js-print" title="Print Clean A4 Sign">' + PRINT_ICO + '</button>' +
+                '<button type="button" class="ico-btn del js-del" title="Delete Trap">' + DEL_ICO + '</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="tc-mid">' +
+              '<div class="qr-thumb-box" style="border-color:' + t.color + ';"><svg class="qr-svg" viewBox="0 0 25 25" shape-rendering="crispEdges">' + buildQrSvg(t.id, t.color) + '</svg><span class="qr-badge-mini">' + (BADGES[t.badge] || BADGES.fedora).svg + '</span></div>' +
+              '<div class="tc-info"><h3 class="tc-name">' + esc(t.name) + '</h3><p class="tc-note"><span class="note-tag">Note</span>' + esc(t.note || 'No note added') + '</p></div>' +
+            '</div>' +
+            '<div class="tc-foot">' +
+              '<button type="button" class="status-toggle' + (t.status === 'active' ? '' : ' is-off') + ' js-toggle">' + (t.status === 'active' ? 'Active' : 'Inactive') + '</button>' +
+              (meme ? '<button type="button" class="meme-chip js-view"><img src="' + esc(meme.url) + '" onerror="this.onerror=null;this.src=\'' + FALLBACK_IMG + '\'" alt="" /><span>' + esc(meme.name) + '</span></button>' : '<span style="font-size:0.72rem;color:var(--muted);">No meme</span>') +
+            '</div>';
+          card.querySelector('.js-toggle').addEventListener('click', () => { t.status = t.status === 'active' ? 'inactive' : 'active'; renderTraps(); showToast(t.name + ' is now ' + t.status); });
+          card.querySelectorAll('.js-view').forEach((b) => b.addEventListener('click', () => {
+            if (!meme) { showToast('No meme attached'); return; }
+            document.getElementById('mvTitle').textContent = meme.name;
+            const img = document.getElementById('mvImg'); img.src = meme.url; img.onerror = () => { img.src = FALLBACK_IMG; };
+            openModal('memeViewModal');
+          }));
+          card.querySelector('.js-edit').addEventListener('click', () => openTrapModal(t));
+          card.querySelector('.js-print').addEventListener('click', () => printCleanTrap(t));
+          card.querySelector('.js-del').addEventListener('click', () => { traps = traps.filter((x) => x.id !== t.id); renderTraps(); showToast('Deleted ' + t.name); });
+          grid.appendChild(card);
+        });
+      }
+
+      function renderScans() {
+        const list = scanLimit === '10' ? scanLogs.slice(0, 10) : scanLogs;
+        document.getElementById('scanTableBody').innerHTML = list.map((l) =>
+          '<tr><td><strong>' + esc(l.team) + '</strong></td><td>' + esc(l.trap) + '</td><td>' + esc(l.time) + '</td><td><span class="status-toggle" style="cursor:default;">' + esc(l.status) + '</span></td></tr>'
+        ).join('');
+      }
+
+      function printCleanTrap(t) {
+        const win = window.open('', '_blank'); if (!win) { showToast('Allow pop-ups to print'); return; }
+        win.document.write(
+          '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>' + esc(t.name) + ' Poster</title>' +
+          '<style>@page{size:A4 portrait;margin:14mm;}body{font-family:Inter,system-ui,sans-serif;margin:0;padding:18px;color:#111;background:#fff;}' +
+          '.poster{max-width:640px;margin:0 auto;border:8px solid ' + t.color + ';border-radius:26px;padding:42px 30px;text-align:center;}' +
+          '.kicker{font-size:12px;font-weight:800;letter-spacing:0.16em;text-transform:uppercase;color:' + t.color + ';margin-bottom:12px;}' +
+          '.title{font-size:40px;font-weight:800;letter-spacing:-0.03em;margin:0 0 26px;}' +
+          '.qr-wrap{position:relative;display:inline-flex;margin:12px auto 34px;padding:14px;border:3px solid #18181b;border-radius:18px;background:#fff;}' +
+          '.badge{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:76px;height:76px;border-radius:999px;background:#fff;border:2.5px solid #e4e4e7;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,0.2);}' +
+          '.badge svg{width:48px;height:48px;}' +
+          '.foot{border-top:2px dashed #d4d4d8;padding-top:16px;font-size:14px;font-weight:700;color:#52525b;}</style></head><body>' +
+          '<div class="poster"><div class="kicker">' + esc(t.banner || 'CHARUSAT RED HAT DAY 2026') + '</div>' +
+          '<h1 class="title">' + esc(t.name) + '</h1>' +
+          '<div class="qr-wrap"><svg width="310" height="310" viewBox="0 0 25 25" shape-rendering="crispEdges">' + buildQrSvg(t.id, t.color) + '</svg>' +
+          '<div class="badge">' + (BADGES[t.badge] || BADGES.fedora).svg + '</div></div>' +
+          '<div class="foot">Scan to reveal your challenge</div></div>' +
+          '<' + 'script>window.onload=function(){window.print();}<' + '/script></body></html>'
+        );
+        win.document.close();
+      }
+
+      /* Trap Create / Edit Modal */
+      function renderTmPreview() {
+        document.getElementById('tmPosterMini').style.borderColor = tmDraftColor;
+        document.getElementById('tmBannerPrev').style.color = tmDraftColor;
+        document.getElementById('tmBannerPrev').textContent = document.getElementById('tmBanner').value.trim() || 'CHARUSAT RED HAT DAY 2026';
+        document.getElementById('tmNamePrev').textContent = document.getElementById('tmName').value.trim() || 'New Trap';
+        document.getElementById('tmQrSvg').innerHTML = buildQrSvg(editingTrapId || 'NEW', tmDraftColor);
+        document.getElementById('tmBadgePrev').innerHTML = (BADGES[tmDraftBadge] || BADGES.fedora).svg;
+      }
+      function renderTmBrushes() {
+        const row = document.getElementById('tmBrushRow'); row.innerHTML = '';
+        BRUSHES.forEach((b) => {
+          const btn = document.createElement('button'); btn.type = 'button';
+          btn.className = 'brush-btn' + (tmDraftColor.toLowerCase() === b.color ? ' is-active' : '');
+          btn.style.setProperty('--brush-c', b.color); btn.innerHTML = brushSvg(b.color) + '<span>' + b.label + '</span>';
+          btn.addEventListener('click', () => { tmDraftColor = b.color; renderTmBrushes(); renderTmPreview(); });
+          row.appendChild(btn);
+        });
+        const isP = BRUSHES.some((b) => b.color === tmDraftColor.toLowerCase());
+        const lbl = document.createElement('label'); lbl.className = 'brush-btn' + (!isP ? ' is-active' : '');
+        lbl.style.setProperty('--brush-c', tmDraftColor);
+        lbl.innerHTML = brushSvg(isP ? '#52525b' : tmDraftColor) + '<span>Custom</span><input type="color" value="' + tmDraftColor + '" />';
+        lbl.querySelector('input').addEventListener('input', (e) => { tmDraftColor = e.target.value; renderTmPreview(); });
+        lbl.querySelector('input').addEventListener('change', renderTmBrushes);
+        row.appendChild(lbl);
+      }
+      function renderTmBadges() {
+        const g = document.getElementById('tmBadgeGrid'); g.innerHTML = '';
+        Object.keys(BADGES).forEach((k) => {
+          const b = document.createElement('button'); b.type = 'button';
+          b.className = 'badge-tile' + (tmDraftBadge === k ? ' is-active' : '');
+          b.innerHTML = '<span class="badge-well">' + BADGES[k].svg + '</span><span>' + BADGES[k].label + '</span>';
+          b.addEventListener('click', () => { tmDraftBadge = k; renderTmBadges(); renderTmPreview(); });
+          g.appendChild(b);
+        });
+      }
+      function renderTmMemes() {
+        updateCounts();
+        const g = document.getElementById('tmMemeGrid'); g.innerHTML = '';
+        memes.forEach((m) => {
+          const b = document.createElement('button'); b.type = 'button';
+          b.className = 'meme-card' + (tmDraftMemeId === m.id ? ' is-selected' : '');
+          b.innerHTML = '<img src="' + esc(m.url) + '" onerror="this.onerror=null;this.src=\'' + FALLBACK_IMG + '\'" alt="" /><span>' + esc(m.name) + '</span>';
+          b.addEventListener('click', () => { tmDraftMemeId = m.id; renderTmMemes(); });
+          g.appendChild(b);
+        });
+      }
+      function openTrapModal(t) {
+        editingTrapId = t ? t.id : null;
+        document.getElementById('tmTitle').textContent = t ? ('Edit ' + t.id) : 'Create QR';
+        document.getElementById('tmName').value = t ? t.name : '';
+        document.getElementById('tmBanner').value = t ? t.banner : 'CHARUSAT RED HAT DAY 2026';
+        document.getElementById('tmNote').value = t ? t.note : '';
+        tmDraftColor = t ? t.color : '#ee0000';
+        tmDraftBadge = t ? t.badge : 'fedora';
+        tmDraftStatus = t ? t.status : 'active';
+        tmDraftMemeId = t ? t.memeId : (memes[0]?.id || '');
+        document.getElementById('tmStatusLabel').textContent = tmDraftStatus === 'active' ? 'Active' : 'Inactive';
+        document.querySelectorAll('#tmStatusDd .dd-opt').forEach((o) => o.classList.toggle('is-selected', o.dataset.val === tmDraftStatus));
+        renderTmBrushes(); renderTmBadges(); renderTmMemes(); renderTmPreview(); openModal('trapModal');
+      }
+      document.getElementById('tmName').addEventListener('input', renderTmPreview);
+      document.getElementById('tmBanner').addEventListener('input', renderTmPreview);
+      document.getElementById('tmSaveBtn').addEventListener('click', () => {
+        const name = document.getElementById('tmName').value.trim();
+        if (!name) { showToast('Enter a trap name'); return; }
+        const data = {
+          name, status: tmDraftStatus, banner: document.getElementById('tmBanner').value.trim() || 'CHARUSAT RED HAT DAY 2026',
+          note: document.getElementById('tmNote').value.trim(), color: tmDraftColor, badge: tmDraftBadge, memeId: tmDraftMemeId
+        };
+        if (editingTrapId) {
+          const idx = traps.findIndex((x) => x.id === editingTrapId);
+          if (idx >= 0) traps[idx] = { ...traps[idx], ...data };
+          showToast('Updated ' + name);
+        } else {
+          traps.unshift({ id: 'TRAP-' + String(nextTrapNum++).padStart(2, '0'), scans: 0, ...data });
+          showToast('Created ' + name);
+        }
+        closeModal('trapModal'); renderTraps();
+      });
+
+      /* Meme Library Manager (Unified Drop Box for Single/Multi/Folder/Link, URL/Drive, Rename, Replace, Delete) */
+      const IMG_EXT_RE = /\.(png|jpe?g|gif|webp|avif|svg|bmp)$/i;
+      const isImageFile = (f) => Boolean(f && ((f.type && f.type.startsWith('image/')) || IMG_EXT_RE.test(f.name || '')));
+
+      function addMemeFromUrl(raw) {
+        const url = normalizeUrl(raw);
+        if (!url) { showToast('Paste an image URL or Drive link'); return false; }
+        if (url === '__GDRIVE_FOLDER__') { showToast('Download the Drive folder locally & drop it in the box'); return false; }
+        memes.unshift({ id: 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5), name: 'New Meme ' + (memes.length + 1), url });
+        renderMemeManager(); renderTmMemes(); showToast('Added meme from link');
+        return true;
+      }
+
+      function ingestImageFiles(fileList) {
+        const files = Array.from(fileList || []).filter(isImageFile);
+        if (!files.length) { showToast('No image files found'); return; }
+        let added = 0;
+        let failed = 0;
+        const finishOne = () => {
+          if (added + failed === files.length) {
+            if (added) { renderMemeManager(); renderTmMemes(); showToast('Added ' + added + (added === 1 ? ' meme' : ' memes')); }
+            else showToast('Could not read selected image files');
+          }
+        };
+        files.forEach((f) => {
+          const r = new FileReader();
+          r.onload = () => {
+            const cleanName = (f.name || '').replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim() || 'Meme';
+            memes.unshift({ id: 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5), name: cleanName, url: String(r.result) });
+            added++; finishOne();
+          };
+          r.onerror = () => { failed++; finishOne(); };
+          r.readAsDataURL(f);
+        });
+      }
+
+      function collectEntryFiles(entry) {
+        return new Promise((resolve) => {
+          if (!entry) return resolve([]);
+          if (entry.isFile) {
+            entry.file((file) => resolve([file]), () => resolve([]));
+            return;
+          }
+          if (entry.isDirectory) {
+            const reader = entry.createReader();
+            const collected = [];
+            const readBatch = () => {
+              reader.readEntries(async (entries) => {
+                if (!entries || !entries.length) { resolve(collected); return; }
+                for (const child of entries) {
+                  const sub = await collectEntryFiles(child);
+                  collected.push(...sub);
+                }
+                readBatch();
+              }, () => resolve(collected));
+            };
+            readBatch();
+            return;
+          }
+          resolve([]);
+        });
+      }
+
+      async function handleDropData(dt) {
+        if (!dt) return;
+        const items = Array.from(dt.items || []);
+        const entries = items.map((it) => (it.webkitGetAsEntry ? it.webkitGetAsEntry() : null)).filter(Boolean);
+        if (entries.length) {
+          const nested = await Promise.all(entries.map(collectEntryFiles));
+          const allFiles = nested.flat();
+          if (allFiles.length) { ingestImageFiles(allFiles); return; }
+        }
+        if (dt.files && dt.files.length) { ingestImageFiles(dt.files); return; }
+        const rawText = (dt.getData('text/uri-list') || dt.getData('text/plain') || '').split(/\r?\n/).find((line) => line.trim() && !line.trim().startsWith('#'));
+        if (rawText && /^https?:\/\//i.test(rawText.trim())) { addMemeFromUrl(rawText.trim()); return; }
+        showToast('Drop images, a folder, or an image link');
+      }
+      function renderMemeManager() {
+        updateCounts();
+        const grid = document.getElementById('memeMgrGrid'); grid.innerHTML = '';
+        memes.forEach((m) => {
+          const card = document.createElement('div'); card.className = 'mm-card';
+          card.innerHTML =
+            '<img src="' + esc(m.url) + '" onerror="this.onerror=null;this.src=\'' + FALLBACK_IMG + '\'" alt="" />' +
+            '<div class="mm-body">' +
+              '<input type="text" class="mm-name-input" value="' + esc(m.name) + '" aria-label="Meme name" />' +
+              '<div class="mm-actions">' +
+                '<label class="img-pick-btn"><span>Replace</span><input type="file" accept="image/*" /></label>' +
+                '<button type="button" class="ico-btn del" title="Delete meme">' + DEL_ICO + '</button>' +
+              '</div>' +
+            '</div>';
+          card.querySelector('.mm-name-input').addEventListener('change', (e) => {
+            m.name = e.target.value.trim() || 'Untitled Meme'; renderTmMemes(); renderTraps(); showToast('Renamed meme');
+          });
+          card.querySelector('input[type="file"]').addEventListener('change', (e) => {
+            const f = e.target.files?.[0]; if (!f) return;
+            const r = new FileReader(); r.onload = () => { m.url = String(r.result); renderMemeManager(); renderTmMemes(); renderTraps(); showToast('Replaced ' + m.name); }; r.readAsDataURL(f);
+          });
+          card.querySelector('.ico-btn.del').addEventListener('click', () => {
+            memes = memes.filter((x) => x.id !== m.id);
+            traps.forEach((t) => { if (t.memeId === m.id) t.memeId = ''; });
+            if (tmDraftMemeId === m.id) tmDraftMemeId = memes[0]?.id || '';
+            renderMemeManager(); renderTmMemes(); renderTraps(); showToast('Deleted meme');
+          });
+          grid.appendChild(card);
+        });
+      }
+      const dropZone = document.getElementById('mmDropZone');
+      const uploadInput = document.getElementById('mmUploadInput');
+      let dragDepth = 0;
+      dropZone.addEventListener('click', (e) => { if (e.target !== uploadInput) uploadInput.click(); });
+      dropZone.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); uploadInput.click(); } });
+      dropZone.addEventListener('dragenter', (e) => { e.preventDefault(); dragDepth++; dropZone.classList.add('is-dragover'); });
+      dropZone.addEventListener('dragover', (e) => { e.preventDefault(); if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy'; });
+      dropZone.addEventListener('dragleave', (e) => { e.preventDefault(); dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) dropZone.classList.remove('is-dragover'); });
+      dropZone.addEventListener('drop', (e) => { e.preventDefault(); dragDepth = 0; dropZone.classList.remove('is-dragover'); handleDropData(e.dataTransfer); });
+      uploadInput.addEventListener('change', (e) => {
+        const files = e.target.files;
+        ingestImageFiles(files);
+        e.target.value = '';
+      });
+      document.getElementById('mmAddUrlBtn').addEventListener('click', () => {
+        const inp = document.getElementById('mmUrlInput');
+        if (addMemeFromUrl(inp.value)) inp.value = '';
+      });
+
+      /* Wire UI */
+      document.querySelectorAll('.main-tab').forEach((t) => t.addEventListener('click', () => {
+        document.querySelectorAll('.main-tab').forEach((x) => { x.classList.toggle('is-active', x === t); x.setAttribute('aria-selected', String(x === t)); });
+        document.getElementById('paneTraps').hidden = t.dataset.tab !== 'traps';
+        document.getElementById('paneStats').hidden = t.dataset.tab !== 'stats';
+      }));
+      document.getElementById('themeBtn').addEventListener('click', (e) => {
+        const dark = shell.getAttribute('data-theme') === 'dark';
+        shell.setAttribute('data-theme', dark ? 'light' : 'dark');
+        e.currentTarget.setAttribute('aria-pressed', String(!dark));
+      });
+      document.getElementById('createTrapBtn').addEventListener('click', () => openTrapModal(null));
+      document.getElementById('openMemeMgrTopBtn').addEventListener('click', () => { renderMemeManager(); openModal('memeMgrModal'); });
+      document.getElementById('openMemeMgrFromTrapBtn').addEventListener('click', () => { renderMemeManager(); openModal('memeMgrModal'); });
+      document.getElementById('trapSearch').addEventListener('input', renderTraps);
+      wireDd('statusFilterDd', (v) => { statusFilter = v; renderTraps(); });
+      wireDd('scanLimitDd', (v) => { scanLimit = v; renderScans(); });
+      wireDd('tmStatusDd', (v) => { tmDraftStatus = v; });
+      document.getElementById('mmUrlInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); document.getElementById('mmAddUrlBtn').click(); }
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          const open = Array.from(document.querySelectorAll('.modal-backdrop.is-open'));
+          if (open.length) closeModal(open[open.length - 1].id);
+        }
+      });
+
+      renderTraps(); renderScans();
+    })();
+  </script>
+</body>
+</html>

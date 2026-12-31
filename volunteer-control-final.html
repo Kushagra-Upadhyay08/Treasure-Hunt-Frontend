@@ -1,0 +1,1334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Volunteer Control Panel — Red Hat Treasure Hunt</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html { scrollbar-gutter: stable; }
+
+    :root {
+      --font-ui: 'Inter', system-ui, -apple-system, sans-serif;
+      --font-alt: 'DM Sans', system-ui, -apple-system, sans-serif;
+      --red: #ee0000;
+      --canvas: #f5f5f7;
+      --surface: #ffffff;
+      --surface-subtle: #fafafa;
+      --ink: #111111;
+      --ink-secondary: #52525b;
+      --muted: #71717a;
+      --border: #e4e4e7;
+      --border-strong: #d4d4d8;
+      --divider: #f0f0f2;
+      --ok-bg: #f0fdf4;
+      --ok-border: #86efac;
+      --ok-ink: #15803d;
+      --warn-bg: #fffbeb;
+      --warn-border: #fcd34d;
+      --warn-ink: #b45309;
+      --info-bg: #eff6ff;
+      --info-border: #bfdbfe;
+      --info-ink: #1d4ed8;
+      --err-bg: #fef2f2;
+      --err-border: #fecaca;
+      --err-ink: #dc2626;
+      --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.04);
+      --shadow-menu: 0 14px 36px -12px rgba(0, 0, 0, 0.14), 0 2px 6px rgba(0, 0, 0, 0.05);
+    }
+
+    .shell[data-theme="dark"] {
+      --canvas: #09090b;
+      --surface: #111115;
+      --surface-subtle: #17171d;
+      --ink: #f4f4f5;
+      --ink-secondary: #c4c4cc;
+      --muted: #8b8b96;
+      --border: #26262e;
+      --border-strong: #34343f;
+      --divider: #1f1f26;
+      --ok-bg: rgba(22, 163, 74, 0.15);
+      --ok-border: rgba(74, 222, 128, 0.42);
+      --ok-ink: #86efac;
+      --warn-bg: rgba(217, 119, 6, 0.16);
+      --warn-border: rgba(251, 191, 36, 0.42);
+      --warn-ink: #fcd34d;
+      --info-bg: rgba(37, 99, 235, 0.18);
+      --info-border: rgba(96, 165, 250, 0.45);
+      --info-ink: #93c5fd;
+      --err-bg: rgba(238, 0, 0, 0.15);
+      --err-border: rgba(248, 113, 113, 0.42);
+      --err-ink: #fca5a5;
+      --shadow-card: 0 10px 30px -16px rgba(0, 0, 0, 0.7);
+      --shadow-menu: 0 18px 40px -12px rgba(0, 0, 0, 0.65);
+    }
+
+    html, body {
+      margin: 0; padding: 0; min-height: 100%;
+      background: var(--canvas); color: var(--ink);
+      font-family: var(--font-ui); -webkit-font-smoothing: antialiased;
+    }
+
+    .shell { min-height: 100vh; background: var(--canvas); padding: 2rem 1.5rem 3.5rem; transition: background 180ms ease; }
+    .wrap { max-width: 1360px; margin: 0 auto; }
+    .main-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow-card); overflow: visible; }
+
+    /* ---------- Hero Band (matches finalized admin pages) ---------- */
+    .hero-band {
+      position: relative; overflow: hidden; border-radius: 13px 13px 0 0;
+      background: linear-gradient(115deg, rgba(238, 0, 0, 0.03) 0%, transparent 42%), var(--surface);
+    }
+    .shell[data-theme="dark"] .hero-band {
+      background: linear-gradient(115deg, rgba(238, 0, 0, 0.09) 0%, transparent 44%), var(--surface);
+    }
+    .accent-rule { height: 3px; background: linear-gradient(90deg, #ee0000 0%, #ee0000 22%, #18181b 22%, #18181b 100%); }
+    .shell[data-theme="dark"] .accent-rule { background: linear-gradient(90deg, #ee0000 0%, #ee0000 22%, #2c2c35 22%, #2c2c35 100%); }
+    .hero-art { position: absolute; inset: 3px 0 0; width: 100%; height: calc(100% - 3px); pointer-events: none; }
+
+    .top-utility { position: relative; z-index: 2; display: flex; justify-content: flex-end; padding: 0.82rem 1.6rem 0; }
+    .theme-seg {
+      position: relative; appearance: none; border: 1.5px solid #a1a1aa; background: #e4e4e7;
+      border-radius: 999px; padding: 0; display: inline-grid; grid-template-columns: 1fr 1fr;
+      align-items: center; cursor: pointer; width: 62px; height: 30px;
+    }
+    .shell[data-theme="dark"] .theme-seg { background: #272730; border-color: #71717a; }
+    .theme-seg-thumb {
+      position: absolute; top: 2px; left: 3px; width: 23px; height: 23px; border-radius: 999px;
+      background: #fff; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.22);
+      transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .shell[data-theme="dark"] .theme-seg-thumb { transform: translateX(30px); background: #f4f4f5; }
+    .theme-seg-icon { position: relative; z-index: 1; width: 13px; height: 13px; justify-self: center; color: var(--red); transition: opacity 160ms ease; }
+    .shell[data-theme="light"] .icon-sun, .shell[data-theme="dark"] .icon-moon { opacity: 1; }
+    .shell[data-theme="light"] .icon-moon, .shell[data-theme="dark"] .icon-sun { opacity: 0; }
+
+    .header-row {
+      position: relative; z-index: 2; padding: 0.35rem 1.6rem 1.3rem;
+      display: flex; align-items: center; justify-content: space-between; gap: 1.25rem; flex-wrap: wrap;
+    }
+    .title-lockup { padding-left: 0.95rem; border-left: 3.5px solid var(--red); }
+    .page-title { margin: 0; font-size: clamp(1.65rem, 2.5vw, 2.15rem); font-weight: 800; letter-spacing: -0.04em; line-height: 1.05; }
+    .page-title .dot { color: var(--red); }
+
+    .header-actions { display: flex; align-items: center; gap: 0.48rem; flex-wrap: wrap; }
+    .btn {
+      appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: 0.38rem;
+      font-family: var(--font-ui); font-size: 0.8rem; font-weight: 700; line-height: 1;
+      padding: 0.66rem 0.95rem; border-radius: 9px; cursor: pointer; white-space: nowrap;
+      border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink);
+      transition: transform 130ms ease, background 140ms ease, border-color 140ms ease;
+    }
+    .btn:hover { border-color: var(--ink); background: var(--surface-subtle); }
+    .btn.blue { border-color: var(--info-border); background: var(--info-bg); color: var(--info-ink); }
+    .btn.blue:hover { filter: brightness(0.97); }
+    .btn.green { border-color: var(--ok-border); background: var(--ok-bg); color: var(--ok-ink); }
+    .btn.green:hover { filter: brightness(0.97); }
+    .btn.amber { border-color: var(--warn-border); background: var(--warn-bg); color: var(--warn-ink); }
+    .btn.del { border-color: var(--err-border); background: var(--err-bg); color: var(--err-ink); }
+    .btn.red {
+      border-color: #c40000; background: linear-gradient(180deg, #f31414 0%, #dc0000 100%); color: #fff;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 4px 12px -4px rgba(238, 0, 0, 0.42);
+    }
+    .btn.red:hover { transform: translateY(-1px); filter: brightness(1.04); }
+    .btn-ico { width: 30px; height: 30px; padding: 0; border-radius: 7px; }
+    .btn-ico svg { width: 14px; height: 14px; }
+
+    /* ---------- Sub-Tabs & Summary Bar ---------- */
+    .hub-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+      padding: 0 1.5rem; border-top: 1px solid var(--divider); border-bottom: 1px solid var(--border);
+      background: var(--surface-subtle); flex-wrap: wrap;
+    }
+    .hub-tabs { display: flex; align-items: center; gap: 0.25rem; }
+    .hub-tab {
+      position: relative; appearance: none; border: 0; background: transparent;
+      padding: 0.88rem 0.95rem; font-family: var(--font-ui); font-size: 0.83rem; font-weight: 700;
+      color: var(--muted); cursor: pointer; display: inline-flex; align-items: center; gap: 0.45rem; white-space: nowrap;
+      transition: color 140ms ease;
+    }
+    .hub-tab:hover { color: var(--ink); }
+    .hub-tab.is-active { color: var(--ink); }
+    .hub-tab.is-active::after {
+      content: ""; position: absolute; left: 0.6rem; right: 0.6rem; bottom: 0; height: 2.5px;
+      border-radius: 99px 99px 0 0; background: var(--red);
+    }
+    .tab-badge {
+      font-family: var(--font-alt); font-size: 0.7rem; font-weight: 700;
+      padding: 0.14rem 0.46rem; border-radius: 999px; background: var(--border); color: var(--ink-secondary);
+    }
+    .hub-tab.is-active .tab-badge { background: rgba(238, 0, 0, 0.11); color: var(--red); }
+
+    .top-summary { font-family: var(--font-alt); font-size: 0.79rem; color: var(--muted); display: flex; align-items: center; gap: 0.7rem; flex-wrap: wrap; padding: 0.55rem 0; }
+    .top-summary strong { font-family: var(--font-ui); color: var(--ink); }
+    .sum-sep { color: var(--border-strong); }
+
+    .pane { padding: 1.35rem 1.5rem 1.85rem; }
+
+    /* ---------- Toolbar + Custom Dropdown ---------- */
+    .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 0.65rem; flex-wrap: wrap; margin-bottom: 1.1rem; }
+    .filters { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; flex: 1 1 auto; }
+    .text-input {
+      width: 100%; height: 38px; padding: 0 0.78rem; border: 1px solid var(--border-strong);
+      border-radius: 8px; background: var(--surface); color: var(--ink);
+      font-family: var(--font-alt); font-size: 0.83rem; font-weight: 500; outline: none;
+    }
+    .text-input:focus { border-color: var(--ink); }
+    .search-box { max-width: 280px; }
+
+    .dd { position: relative; font-family: var(--font-alt); }
+    .dd-trigger {
+      height: 38px; min-width: 152px; width: 100%; appearance: none;
+      display: inline-flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+      padding: 0 0.78rem; border: 1px solid var(--border-strong); border-radius: 8px;
+      background: var(--surface); color: var(--ink); font-family: var(--font-alt);
+      font-size: 0.81rem; font-weight: 600; cursor: pointer; white-space: nowrap;
+    }
+    .dd-trigger:hover { border-color: var(--ink); }
+    .dd.is-open .dd-trigger { border-color: var(--red); box-shadow: 0 0 0 3px rgba(238, 0, 0, 0.08); }
+    .dd-caret { width: 13px; height: 13px; color: var(--muted); transition: transform 180ms ease; flex-shrink: 0; }
+    .dd.is-open .dd-caret { transform: rotate(180deg); color: var(--red); }
+    .dd-menu {
+      position: absolute; left: 0; top: calc(100% + 6px); min-width: 100%; width: max-content; max-height: 250px; overflow-y: auto;
+      padding: 0.35rem; border: 1px solid var(--border); border-radius: 10px;
+      background: var(--surface); box-shadow: var(--shadow-menu);
+      opacity: 0; transform: translateY(-5px) scale(0.98); pointer-events: none;
+      transition: opacity 140ms ease, transform 160ms ease; z-index: 70;
+    }
+    .dd.is-open .dd-menu { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
+    .dd-opt {
+      width: 100%; appearance: none; border: 0; background: transparent; border-radius: 7px;
+      padding: 0.48rem 0.72rem; display: flex; align-items: center; justify-content: space-between; gap: 0.7rem;
+      cursor: pointer; font-family: var(--font-alt); font-size: 0.8rem; font-weight: 600;
+      color: var(--ink-secondary); text-align: left;
+    }
+    .dd-opt:hover { background: var(--surface-subtle); color: var(--ink); }
+    .dd-opt.is-selected { background: rgba(238, 0, 0, 0.08); color: var(--red); font-weight: 700; }
+    .shown-note { font-family: var(--font-alt); font-size: 0.79rem; font-weight: 600; color: var(--muted); }
+
+    /* ========================================================= */
+    /* SUB-SECTION 1: BY CHECKPOINT (Assignments + Partner Check)*/
+    /* ========================================================= */
+    .cp-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.95rem;
+    }
+    .cp-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      display: flex; flex-direction: column; overflow: hidden;
+      transition: border-color 140ms ease, box-shadow 140ms ease;
+    }
+    .cp-card:hover { border-color: var(--border-strong); box-shadow: 0 10px 24px -18px rgba(0, 0, 0, 0.25); }
+    .cp-card.is-shared { border-top: 3px solid #2563eb; }
+    .cp-card.is-solo { border-top: 3px solid #18181b; }
+    .shell[data-theme="dark"] .cp-card.is-solo { border-top-color: #52525b; }
+    .cp-card.is-empty { border-top: 3px solid var(--red); }
+
+    .cp-head {
+      padding: 0.72rem 0.9rem; border-bottom: 1px solid var(--divider); background: var(--surface-subtle);
+      display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+    }
+    .cp-id-wrap { display: flex; align-items: center; gap: 0.45rem; min-width: 0; }
+    .cp-pin { width: 15px; height: 15px; color: var(--red); flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; }
+    .cp-pin svg { width: 14px; height: 14px; display: block; }
+    .cp-code { font-family: var(--font-ui); font-size: 0.9rem; font-weight: 800; letter-spacing: -0.02em; color: var(--ink); }
+
+    .cp-body { flex: 1; padding: 0.7rem 0.9rem; display: flex; flex-direction: column; gap: 0.52rem; }
+    .cp-vol-row {
+      padding: 0.52rem 0.64rem; border-radius: 9px; border: 1px solid var(--border);
+      background: var(--surface-subtle); display: flex; align-items: center; justify-content: space-between; gap: 0.55rem;
+    }
+    .cp-vol-left { min-width: 0; display: flex; flex-direction: column; gap: 0.14rem; }
+    .cp-vol-top { display: flex; align-items: center; gap: 0.38rem; min-width: 0; }
+    .cp-vol-name { font-family: var(--font-ui); font-size: 0.82rem; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cp-vol-id { font-family: var(--font-alt); font-size: 0.66rem; font-weight: 700; color: var(--muted); flex-shrink: 0; }
+    .cp-vol-phone {
+      font-family: var(--font-alt); font-size: 0.75rem; font-weight: 600; color: var(--ink-secondary);
+      text-decoration: none; display: inline-flex; align-items: center; gap: 0.3rem; width: fit-content;
+    }
+    .cp-vol-phone:hover { color: var(--red); }
+
+    .status-dot { width: 7px; height: 7px; border-radius: 999px; flex-shrink: 0; display: inline-block; }
+    .status-dot.at_spot { background: #16a34a; }
+    .status-dot.away { background: #d97706; }
+    .status-dot.offline { background: #71717a; }
+
+    .cp-vol-right { display: flex; flex-direction: column; align-items: flex-end; gap: 0.25rem; flex-shrink: 0; }
+    .state-mini { font-family: var(--font-alt); font-size: 0.65rem; font-weight: 700; white-space: nowrap; }
+    .state-mini.at_spot { color: var(--ok-ink); }
+    .state-mini.away { color: var(--warn-ink); }
+    .state-mini.offline { color: var(--muted); }
+    .unassign-btn {
+      appearance: none; border: 0; background: transparent; color: var(--muted);
+      font-family: var(--font-alt); font-size: 0.67rem; font-weight: 700; cursor: pointer; padding: 0;
+    }
+    .unassign-btn:hover { color: var(--red); }
+
+    .empty-slot {
+      padding: 1.05rem 0.7rem; border: 1px dashed var(--err-border); border-radius: 9px;
+      background: var(--err-bg); color: var(--err-ink); text-align: center;
+      font-family: var(--font-alt); font-size: 0.78rem; font-weight: 700;
+    }
+
+    .cp-foot {
+      padding: 0.52rem 0.9rem; border-top: 1px solid var(--divider); background: var(--surface-subtle);
+      display: flex; align-items: center;
+    }
+    .cp-foot .btn { width: 100%; padding: 0.44rem 0.72rem; font-size: 0.74rem; border-radius: 8px; }
+
+    /* ========================================================= */
+    /* SUB-SECTION 2: ALL VOLUNTEERS DIRECTORY                   */
+    /* ========================================================= */
+    .dir-box { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--surface); }
+    .dir-head, .dir-row {
+      display: grid;
+      grid-template-columns: 82px minmax(150px, 1.1fr) 150px minmax(185px, 1.25fr) minmax(195px, 1.3fr) minmax(150px, 0.95fr) 78px;
+      gap: 10px; align-items: center; padding: 0.72rem 0.95rem;
+    }
+    .dir-head {
+      background: #111115; color: #f4f4f5;
+      font-family: var(--font-ui); font-size: 0.69rem; font-weight: 700;
+      letter-spacing: 0.06em; text-transform: uppercase; border-bottom: 2.5px solid var(--red);
+    }
+    .dir-list { list-style: none; padding: 0; margin: 0; }
+    .dir-row { border-bottom: 1px solid var(--divider); transition: background 120ms ease; }
+    .dir-row:last-child { border-bottom: 0; }
+    .dir-row:hover { background: var(--surface-subtle); }
+
+    .d-id { font-family: var(--font-ui); font-size: 0.75rem; font-weight: 800; color: var(--red); }
+    .d-name-wrap { display: flex; flex-direction: column; gap: 0.14rem; min-width: 0; }
+    .d-name { font-family: var(--font-ui); font-size: 0.84rem; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .d-co { font-family: var(--font-alt); font-size: 0.69rem; font-weight: 600; color: var(--info-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .d-phone-wrap { display: flex; align-items: center; gap: 0.3rem; min-width: 0; }
+    .d-link { font-family: var(--font-alt); font-size: 0.77rem; font-weight: 600; color: var(--ink-secondary); text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .d-link:hover { color: var(--red); text-decoration: underline; }
+    .copy-mini {
+      appearance: none; border: 1px solid var(--border); background: var(--surface); color: var(--muted);
+      border-radius: 5px; width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer; flex-shrink: 0; padding: 0;
+    }
+    .copy-mini:hover { border-color: var(--ink); color: var(--ink); }
+    .copy-mini svg { width: 11px; height: 11px; }
+
+    .d-loc-btn {
+      appearance: none; border: 1px solid transparent; background: transparent; padding: 0.28rem 0.42rem;
+      margin-left: -0.42rem; border-radius: 8px; text-align: left; cursor: pointer;
+      display: flex; flex-direction: column; gap: 0.14rem; min-width: 0; width: 100%;
+    }
+    .d-loc-btn:hover { background: var(--surface); border-color: var(--border-strong); }
+    .d-loc-top { display: flex; align-items: center; gap: 0.36rem; min-width: 0; }
+    .d-loc-name { font-family: var(--font-ui); font-size: 0.78rem; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .d-loc-sub { font-family: var(--font-alt); font-size: 0.68rem; font-weight: 600; color: var(--muted); }
+
+    .cp-assign-pill {
+      appearance: none; display: inline-flex; align-items: center; gap: 0.36rem; width: fit-content; max-width: 100%;
+      padding: 0.26rem 0.56rem; border-radius: 8px; border: 1px solid var(--border-strong);
+      background: var(--surface-subtle); color: var(--ink); font-family: var(--font-ui); font-size: 0.72rem; font-weight: 700;
+      cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .cp-assign-pill:hover { border-color: var(--red); color: var(--red); }
+    .cp-assign-pill.is-unassigned { background: var(--err-bg); border-color: var(--err-border); color: var(--err-ink); }
+
+    .d-actions { display: flex; align-items: center; justify-content: flex-end; gap: 0.32rem; }
+    .empty-box {
+      grid-column: 1 / -1; border: 1px dashed var(--border-strong); border-radius: 12px;
+      padding: 2.2rem 1rem; text-align: center; font-family: var(--font-alt); font-size: 0.86rem; color: var(--muted);
+    }
+
+    /* ---------- Modals & Toast (zero backdrop-filter) ---------- */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 95; display: flex; align-items: center; justify-content: center;
+      padding: 1.25rem 1rem; background: rgba(8, 8, 10, 0.64);
+    }
+    .modal-card {
+      width: 100%; max-width: 510px; max-height: 92vh; overflow-y: auto;
+      background: var(--surface); color: var(--ink); border: 1px solid var(--border);
+      border-radius: 14px; padding: 1.3rem 1.35rem; box-shadow: 0 24px 56px -20px rgba(0, 0, 0, 0.6);
+      display: flex; flex-direction: column; gap: 0.82rem;
+    }
+    .m-head { display: flex; align-items: center; justify-content: space-between; padding-bottom: 0.65rem; border-bottom: 1px solid var(--divider); }
+    .m-head h2 { margin: 0; font-size: 1.04rem; font-weight: 800; }
+    .m-x { appearance: none; border: 0; background: transparent; color: var(--muted); width: 30px; height: 30px; border-radius: 7px; font-size: 1.3rem; cursor: pointer; }
+    .m-x:hover { background: var(--surface-subtle); color: var(--ink); }
+    .two-col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.65rem; }
+    .field-group { display: flex; flex-direction: column; gap: 0.34rem; }
+    .field-label { font-family: var(--font-ui); font-size: 0.74rem; font-weight: 700; color: var(--ink); }
+    .form-err { margin: 0; min-height: 16px; font-family: var(--font-alt); font-size: 0.77rem; font-weight: 700; color: var(--red); }
+
+    .assign-list { display: flex; flex-direction: column; gap: 0.4rem; max-height: 310px; overflow-y: auto; }
+    .assign-row {
+      width: 100%; appearance: none; text-align: left; border: 1px solid var(--border);
+      background: var(--surface-subtle); color: var(--ink); border-radius: 9px;
+      padding: 0.56rem 0.75rem; cursor: pointer;
+      display: flex; align-items: center; justify-content: space-between; gap: 0.7rem;
+    }
+    .assign-row:hover { border-color: var(--info-border); background: var(--info-bg); }
+    .assign-row.is-here { border-color: var(--ok-border); background: var(--ok-bg); }
+    .assign-row-meta { font-family: var(--font-alt); font-size: 0.71rem; color: var(--muted); font-weight: 600; }
+    .assign-tag { font-family: var(--font-ui); font-size: 0.7rem; font-weight: 800; white-space: nowrap; }
+    .assign-row.is-here .assign-tag { color: var(--ok-ink); }
+
+    .loc-detail-box {
+      border: 1px solid var(--border); background: var(--surface-subtle); border-radius: 10px;
+      padding: 0.85rem 0.95rem; display: flex; flex-direction: column; gap: 0.45rem;
+      font-family: var(--font-alt); font-size: 0.8rem; color: var(--ink-secondary);
+    }
+    .loc-detail-row { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+    .loc-detail-row strong { font-family: var(--font-ui); color: var(--ink); font-size: 0.8rem; }
+    .sample-tag { font-family: var(--font-alt); font-size: 0.7rem; color: var(--muted); font-style: italic; }
+
+    .toast {
+      position: fixed; right: 1.25rem; bottom: 1.25rem; background: #111111; color: #fff;
+      font-family: var(--font-alt); font-size: 0.8rem; font-weight: 600;
+      padding: 0.65rem 1rem; border-radius: 8px; border-left: 3px solid var(--red);
+      opacity: 0; transform: translateY(8px); pointer-events: none;
+      transition: opacity 160ms ease, transform 180ms ease; z-index: 120;
+    }
+    .toast.is-show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 1120px) {
+      .cp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .dir-head { display: none; }
+      .dir-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.55rem 0.85rem; padding: 0.9rem 1rem;
+      }
+      .d-actions { grid-column: 1 / -1; justify-content: flex-start; border-top: 1px solid var(--divider); padding-top: 0.55rem; }
+    }
+    @media (max-width: 720px) {
+      .shell { padding: 1rem 0.75rem 2.5rem; }
+      .top-utility, .header-row, .hub-bar, .pane { padding-left: 1rem; padding-right: 1rem; }
+      .cp-grid { grid-template-columns: 1fr; }
+      .dir-row { grid-template-columns: 1fr; }
+      .two-col { grid-template-columns: 1fr; }
+      .search-box { max-width: 100%; }
+    }
+    /* Broadcast to All Volunteers */
+    .vol-bc-strip {
+      display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap;
+      padding: 0.62rem 1.5rem; background: var(--surface-subtle); border-bottom: 1px solid var(--border);
+      font-family: var(--font-alt); font-size: 0.79rem; color: var(--ink-secondary);
+    }
+    .vol-bc-strip.is-urgent { background: var(--err-bg); border-bottom-color: var(--err-border); color: var(--err-ink); }
+    .vol-bc-strip-main { display: flex; align-items: center; gap: 0.5rem; min-width: 0; flex: 1 1 240px; }
+    .vol-bc-dot { width: 8px; height: 8px; border-radius: 999px; background: var(--red); flex: none; animation: volBcBlink 1.7s ease-in-out infinite; }
+    @keyframes volBcBlink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+    .vol-bc-strip-tag { font-family: var(--font-ui); font-size: 0.68rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; white-space: nowrap; }
+    .vol-bc-strip-text { font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .vol-bc-strip.is-urgent .vol-bc-strip-text { color: var(--err-ink); }
+    .vol-bc-strip-meta { font-size: 0.72rem; color: var(--muted); white-space: nowrap; }
+    .vol-bc-strip-actions { display: inline-flex; align-items: center; gap: 0.35rem; }
+    .vol-bc-link { appearance: none; border: 0; background: transparent; color: var(--info-ink); font-family: var(--font-ui); font-size: 0.74rem; font-weight: 700; cursor: pointer; padding: 0.2rem 0.38rem; border-radius: 6px; }
+    .vol-bc-link:hover { background: var(--surface); }
+    .vol-bc-dismiss { appearance: none; border: 0; background: transparent; color: var(--muted); font-size: 1.05rem; line-height: 1; width: 24px; height: 24px; border-radius: 6px; cursor: pointer; display: grid; place-items: center; }
+    .vol-bc-dismiss:hover { background: var(--surface); color: var(--ink); }
+
+    .vol-bc-top { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; }
+    .vol-bc-badge {
+      display: inline-flex; align-items: center; gap: 0.36rem; padding: 0.26rem 0.62rem; border-radius: 999px;
+      background: var(--info-bg); border: 1px solid var(--info-border); color: var(--info-ink);
+      font-family: var(--font-ui); font-size: 0.73rem; font-weight: 700;
+    }
+    .vol-bc-prio { display: inline-flex; align-items: center; gap: 0.32rem; }
+    .vol-bc-prio-btn {
+      appearance: none; border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink-secondary);
+      border-radius: 8px; padding: 0.3rem 0.68rem; font-family: var(--font-ui); font-size: 0.73rem; font-weight: 700; cursor: pointer;
+      transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+    }
+    .vol-bc-prio-btn.is-active { border-color: var(--ink); background: var(--ink); color: var(--surface); }
+    .vol-bc-prio-btn[data-prio="urgent"].is-active { border-color: var(--err-border); background: var(--err-bg); color: var(--err-ink); }
+    .vol-bc-textarea {
+      width: 100%; min-height: 92px; max-height: 200px; resize: vertical;
+      padding: 0.72rem 0.85rem; border: 1px solid var(--border-strong); border-radius: 9px;
+      background: var(--surface); color: var(--ink); font-family: var(--font-alt); font-size: 0.85rem; line-height: 1.5; outline: none;
+    }
+    .vol-bc-textarea:focus { border-color: var(--ink); }
+    .vol-bc-row-meta { display: flex; align-items: center; justify-content: space-between; font-family: var(--font-alt); font-size: 0.72rem; color: var(--muted); }
+    .vol-bc-hist-head { display: flex; align-items: center; justify-content: space-between; padding-top: 0.55rem; border-top: 1px solid var(--divider); }
+    .vol-bc-hist-head span { font-family: var(--font-ui); font-size: 0.73rem; font-weight: 800; color: var(--ink-secondary); text-transform: uppercase; letter-spacing: 0.04em; }
+    .vol-bc-history { display: flex; flex-direction: column; gap: 0.45rem; max-height: 180px; overflow-y: auto; }
+    .vol-bc-item {
+      padding: 0.58rem 0.72rem; border: 1px solid var(--border); border-radius: 9px; background: var(--surface-subtle);
+      display: flex; flex-direction: column; gap: 0.25rem;
+    }
+    .vol-bc-item.is-urgent { border-color: var(--err-border); background: var(--err-bg); }
+    .vol-bc-item-msg { font-family: var(--font-alt); font-size: 0.81rem; color: var(--ink); line-height: 1.4; white-space: pre-wrap; word-break: break-word; }
+    .vol-bc-item-meta { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; font-family: var(--font-alt); font-size: 0.7rem; color: var(--muted); }
+    .vol-bc-empty { font-family: var(--font-alt); font-size: 0.78rem; color: var(--muted); text-align: center; padding: 0.65rem 0; }
+    .vol-bc-note { font-family: var(--font-alt); font-size: 0.71rem; color: var(--muted); line-height: 1.4; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell" id="shell" data-theme="light">
+    <div class="wrap">
+      <section class="main-card" aria-label="Volunteer Control Panel">
+
+        <!-- Hero Band -->
+        <div class="hero-band">
+          <div class="accent-rule"></div>
+          <svg class="hero-art" viewBox="0 0 1200 120" preserveAspectRatio="xMidYMid slice" fill="none" aria-hidden="true">
+            <!-- Campus Route Path -->
+            <path d="M486 84 C540 84 562 42 628 42 C682 42 694 76 756 76 C824 76 854 36 932 36" stroke="#ee0000" stroke-opacity="0.18" stroke-width="1.6" stroke-dasharray="5 5" stroke-linecap="round" />
+            <!-- Paired Volunteer Location Pins + Radio Pulse Arcs -->
+            <g stroke="#ee0000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.28">
+              <circle cx="628" cy="42" r="22" stroke-opacity="0.16" stroke-dasharray="3 4" />
+              <path d="M628 24 C619 24 613 30 613 38 C613 49 628 64 628 64 C628 64 643 49 643 38 C643 30 637 24 628 24 Z" fill="#ee0000" fill-opacity="0.06" />
+              <circle cx="628" cy="38" r="4.5" />
+            </g>
+            <!-- Pairing Signal Arc -->
+            <path d="M654 34 Q704 8 752 38" stroke="#ee0000" stroke-opacity="0.26" stroke-width="1.6" stroke-dasharray="3 4" />
+            <g stroke="#ee0000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.28">
+              <path d="M768 42 C759 42 753 48 753 56 C753 67 768 82 768 82 C768 82 783 67 783 56 C783 48 777 42 768 42 Z" fill="#ee0000" fill-opacity="0.06" />
+              <circle cx="768" cy="56" r="4.5" />
+              <circle cx="768" cy="56" r="28" stroke-opacity="0.13" />
+              <circle cx="768" cy="56" r="40" stroke-opacity="0.09" stroke-dasharray="4 6" />
+            </g>
+            <!-- Check-in Beacon Dot -->
+            <g opacity="0.28">
+              <polygon points="866,40 890,30 880,54 876,44" fill="#ee0000" fill-opacity="0.3" stroke="#ee0000" stroke-width="1.4" stroke-linejoin="round" />
+            </g>
+          </svg>
+          <div class="top-utility">
+            <button type="button" class="theme-seg" id="themeBtn" aria-pressed="false" aria-label="Toggle theme">
+              <span class="theme-seg-thumb"></span>
+              <svg class="theme-seg-icon icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41-1.41"/></svg>
+              <svg class="theme-seg-icon icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            </button>
+          </div>
+          <div class="header-row">
+            <div class="title-lockup">
+              <h1 class="page-title">Volunteer Control<span class="dot">.</span></h1>
+            </div>
+            <div class="header-actions">
+              <button type="button" class="btn del" id="volBcBtn" aria-haspopup="dialog">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+                <span>Broadcast</span>
+              </button>
+              <button type="button" class="btn green" id="exportCsvBtn">Export CSV</button>
+              <button type="button" class="btn blue" id="addVolBtn">+ Add Volunteer</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2 Sub-Tabs -->
+        <div class="hub-bar">
+          <div class="hub-tabs" role="tablist" aria-label="Volunteer Control Sections">
+            <button type="button" role="tab" aria-selected="true" class="hub-tab is-active" data-tab="checkpoints">
+              <span>By Checkpoint</span>
+              <span class="tab-badge" id="cpTabCount">15</span>
+            </button>
+            <button type="button" role="tab" aria-selected="false" class="hub-tab" data-tab="directory">
+              <span>All Volunteers</span>
+              <span class="tab-badge" id="volTabCount">22</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Last Broadcast Strip (appears after a message is sent) -->
+        <div class="vol-bc-strip" id="volBcStrip" hidden>
+          <div class="vol-bc-strip-main">
+            <span class="vol-bc-dot" aria-hidden="true"></span>
+            <span class="vol-bc-strip-tag" id="volBcStripTag">Broadcast</span>
+            <span class="vol-bc-strip-text" id="volBcStripText"></span>
+          </div>
+          <span class="vol-bc-strip-meta" id="volBcStripMeta"></span>
+          <div class="vol-bc-strip-actions">
+            <button type="button" class="vol-bc-link" id="volBcStripView">History</button>
+            <button type="button" class="vol-bc-dismiss" id="volBcStripClose" aria-label="Dismiss broadcast notice">&times;</button>
+          </div>
+        </div>
+
+        <!-- Sub-section 1: Checkpoint Assignments & Pairing -->
+        <div class="pane" id="paneCheckpoints">
+          <div class="toolbar">
+            <div class="filters">
+              <input type="search" id="cpSearch" class="text-input search-box" placeholder="Search CP, volunteer, or phone..." aria-label="Search checkpoints" />
+              <div class="dd" id="coverageDd">
+                <button type="button" class="dd-trigger"><span>All Checkpoints</span><svg class="dd-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg></button>
+                <div class="dd-menu">
+                  <button type="button" class="dd-opt is-selected" data-val="all">All Checkpoints</button>
+                  <button type="button" class="dd-opt" data-val="shared">Shared (2+ Volunteers)</button>
+                  <button type="button" class="dd-opt" data-val="solo">Solo (1 Volunteer)</button>
+                  <button type="button" class="dd-opt" data-val="empty">Empty (No Volunteer)</button>
+                </div>
+              </div>
+              <div class="dd" id="levelDd">
+                <button type="button" class="dd-trigger"><span>All Levels</span><svg class="dd-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg></button>
+                <div class="dd-menu">
+                  <button type="button" class="dd-opt is-selected" data-val="all">All Levels</button>
+                  <button type="button" class="dd-opt" data-val="1">Easy</button>
+                  <button type="button" class="dd-opt" data-val="2">Medium</button>
+                  <button type="button" class="dd-opt" data-val="3">Hard</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="cp-grid" id="cpGrid"></div>
+        </div>
+
+        <!-- Sub-section 2: Complete Volunteer Directory -->
+        <div class="pane" id="paneDirectory" hidden>
+          <div class="toolbar">
+            <div class="filters">
+              <input type="search" id="volSearch" class="text-input search-box" placeholder="Search name, ID, phone, email, spot..." aria-label="Search volunteers" />
+              <div class="dd" id="volCpDd">
+                <button type="button" class="dd-trigger"><span>All Checkpoints</span><svg class="dd-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg></button>
+                <div class="dd-menu" id="volCpMenu"></div>
+              </div>
+              <div class="dd" id="volStatusDd">
+                <button type="button" class="dd-trigger"><span>All Status</span><svg class="dd-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg></button>
+                <div class="dd-menu">
+                  <button type="button" class="dd-opt is-selected" data-val="all">All Status</button>
+                  <button type="button" class="dd-opt" data-val="at_spot">At Assigned Spot</button>
+                  <button type="button" class="dd-opt" data-val="away">Away from Spot</button>
+                  <button type="button" class="dd-opt" data-val="offline">Offline</button>
+                </div>
+              </div>
+            </div>
+            <span class="shown-note" id="volShown">22 shown</span>
+          </div>
+
+          <div class="dir-box">
+            <div class="dir-head">
+              <span>ID</span>
+              <span>Name</span>
+              <span>Phone</span>
+              <span>Email</span>
+              <span>Current Location</span>
+              <span>Checkpoint</span>
+              <span style="text-align:right;">Actions</span>
+            </div>
+            <ul class="dir-list" id="volList"></ul>
+          </div>
+        </div>
+
+      </section>
+    </div>
+  </div>
+
+  <!-- Modal: Add / Edit Volunteer -->
+  <div class="modal-backdrop" id="volModal" hidden>
+    <form class="modal-card" id="volForm" novalidate>
+      <div class="m-head"><h2 id="volModalTitle">Add Volunteer</h2><button type="button" class="m-x" data-close="volModal" aria-label="Close">&times;</button></div>
+
+      <div class="two-col">
+        <div class="field-group">
+          <label for="vfName" class="field-label">Full Name</label>
+          <input type="text" id="vfName" class="text-input" placeholder="e.g. Aarav Patel" autocomplete="off" />
+        </div>
+        <div class="field-group">
+          <label for="vfId" class="field-label">Volunteer ID</label>
+          <input type="text" id="vfId" class="text-input" placeholder="VOL-23" autocomplete="off" />
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="field-group">
+          <label for="vfPhone" class="field-label">Phone Number</label>
+          <input type="tel" id="vfPhone" class="text-input" placeholder="+91 98250 00123" autocomplete="off" />
+        </div>
+        <div class="field-group">
+          <label for="vfEmail" class="field-label">Email</label>
+          <input type="email" id="vfEmail" class="text-input" placeholder="name@charusat.edu.in" autocomplete="off" />
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="field-group">
+          <span class="field-label">Assigned Checkpoint</span>
+          <div class="dd" id="vfCpDd">
+            <button type="button" class="dd-trigger"><span>Unassigned</span><svg class="dd-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg></button>
+            <div class="dd-menu" id="vfCpMenu"></div>
+          </div>
+        </div>
+        <div class="field-group">
+          <span class="field-label">Campus Presence</span>
+          <div class="dd" id="vfStatusDd">
+            <button type="button" class="dd-trigger"><span>At Assigned Spot</span><svg class="dd-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg></button>
+            <div class="dd-menu">
+              <button type="button" class="dd-opt is-selected" data-val="at_spot">At Assigned Spot</button>
+              <button type="button" class="dd-opt" data-val="away">Away from Spot</button>
+              <button type="button" class="dd-opt" data-val="offline">Offline</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label for="vfLoc" class="field-label">Current Campus Location</label>
+        <input type="text" id="vfLoc" class="text-input" placeholder="e.g. Location - 1 (Main Entrance)" autocomplete="off" />
+      </div>
+
+      <p class="form-err" id="volFormErr" role="alert"></p>
+
+      <div style="display:flex;gap:0.5rem;">
+        <button type="button" class="btn" data-close="volModal" style="flex:1;">Cancel</button>
+        <button type="submit" class="btn red" style="flex:1;">Save Volunteer</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Modal: Quick Assign Volunteer to Checkpoint -->
+  <div class="modal-backdrop" id="assignModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="assignModalTitle">
+      <div class="m-head"><h2 id="assignModalTitle">Assign Volunteers to CP-01</h2><button type="button" class="m-x" data-close="assignModal" aria-label="Close">&times;</button></div>
+      <input type="search" id="assignSearch" class="text-input" placeholder="Search volunteer name, ID, or current CP..." />
+      <div class="assign-list" id="assignList"></div>
+    </div>
+  </div>
+
+  <!-- Modal: Campus Location Details & Quick Update -->
+  <div class="modal-backdrop" id="locInfoModal" hidden>
+    <div class="modal-card" style="max-width:440px;" role="dialog" aria-modal="true" aria-labelledby="locInfoTitle">
+      <div class="m-head"><h2 id="locInfoTitle">Campus Location</h2><button type="button" class="m-x" data-close="locInfoModal" aria-label="Close">&times;</button></div>
+      <div class="loc-detail-box" id="locInfoBody"></div>
+      <div class="field-group">
+        <label for="locQuickInput" class="field-label">Update Current Campus Location</label>
+        <input type="text" id="locQuickInput" class="text-input" placeholder="e.g. CSPIT Canteen" />
+      </div>
+      <span class="sample-tag">Sample coordinates shown for preview; connect browser GPS or volunteer check-in API for live campus tracking.</span>
+      <div style="display:flex;gap:0.5rem;">
+        <button type="button" class="btn" data-close="locInfoModal" style="flex:1;">Close</button>
+        <button type="button" class="btn red" id="locQuickSaveBtn" style="flex:1;">Update Location</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Broadcast Message to All Volunteers -->
+  <div class="modal-backdrop" id="volBcModal" hidden>
+    <form class="modal-card" id="volBcForm" role="dialog" aria-modal="true" aria-labelledby="volBcTitle" novalidate>
+      <div class="m-head">
+        <h2 id="volBcTitle">Broadcast to All Volunteers</h2>
+        <button type="button" class="m-x" data-close="volBcModal" aria-label="Close">&times;</button>
+      </div>
+
+      <div class="vol-bc-top">
+        <span class="vol-bc-badge" id="volBcRecipientCount">All 22 volunteers</span>
+        <div class="vol-bc-prio" role="group" aria-label="Message priority">
+          <button type="button" class="vol-bc-prio-btn is-active" data-prio="normal" aria-pressed="true">Normal</button>
+          <button type="button" class="vol-bc-prio-btn" data-prio="urgent" aria-pressed="false">Urgent</button>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label for="volBcMsg" class="field-label">Message</label>
+        <textarea id="volBcMsg" class="vol-bc-textarea" maxlength="280" placeholder="e.g. Shift check-in: please confirm you are at your checkpoint before 10:00 AM."></textarea>
+        <div class="vol-bc-row-meta">
+          <span>Sent to every volunteer in this directory.</span>
+          <span id="volBcCount">0 / 280</span>
+        </div>
+      </div>
+
+      <p class="form-err" id="volBcErr" role="alert"></p>
+
+      <div style="display:flex;gap:0.5rem;">
+        <button type="button" class="btn" data-close="volBcModal" style="flex:1;">Cancel</button>
+        <button type="submit" class="btn red" style="flex:1;">Send to All</button>
+      </div>
+
+      <div class="vol-bc-hist-head">
+        <span>Recent Broadcasts</span>
+        <button type="button" class="vol-bc-link" id="volBcClearBtn" hidden>Clear</button>
+      </div>
+      <div class="vol-bc-history" id="volBcHistory"></div>
+      <span class="vol-bc-note">Preview mode: broadcasts are saved locally in this browser. Connect your volunteer push/SMS/WebSocket API to deliver live.</span>
+    </form>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function initVolunteerControl() {
+      const $ = (id) => document.getElementById(id);
+      const esc = (s) => String(s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
+
+      const EDIT_ICO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+      const DEL_ICO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>';
+      const NAV_ICO = '<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>';
+      const COPY_ICO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+      const PHONE_ICO = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>';
+
+      const checkpoints = [
+        { cp: 'CP-01', name: 'Location - 1', level: 1 },
+        { cp: 'CP-02', name: 'Location - 2', level: 1 },
+        { cp: 'CP-03', name: 'Location - 3', level: 1 },
+        { cp: 'CP-04', name: 'Location - 4', level: 1 },
+        { cp: 'CP-05', name: 'Location - 5', level: 1 },
+        { cp: 'CP-06', name: 'Location - 6', level: 2 },
+        { cp: 'CP-07', name: 'Location - 7', level: 2 },
+        { cp: 'CP-08', name: 'Location - 8', level: 2 },
+        { cp: 'CP-09', name: 'Location - 9', level: 2 },
+        { cp: 'CP-10', name: 'Location - 10', level: 2 },
+        { cp: 'CP-11', name: 'Location - 11', level: 3 },
+        { cp: 'CP-12', name: 'Location - 12', level: 3 },
+        { cp: 'CP-13', name: 'Location - 13', level: 3 },
+        { cp: 'CP-14', name: 'Location - 14', level: 3 },
+        { cp: 'CP-15', name: 'Location - 15', level: 3 }
+      ];
+
+      /* Sample preview volunteer roster (shows Shared 2+, Solo 1, Empty CP-14, Unassigned, At Spot, Away & Offline) */
+      let volunteers = [
+        { id: 'VOL-01', name: 'Riya Patel', phone: '+91 98250 00101', email: 'riya.patel@charusat.edu.in', cp: 'CP-01', currentLoc: 'Location - 1 (Main Entrance)', status: 'at_spot', coords: '22.5994° N, 72.8202° E', lastPing: '1 min ago' },
+        { id: 'VOL-02', name: 'Dev Shah', phone: '+91 98250 00102', email: 'dev.shah@charusat.edu.in', cp: 'CP-01', currentLoc: 'Location - 1 (Main Entrance)', status: 'at_spot', coords: '22.5995° N, 72.8203° E', lastPing: 'Just now' },
+        { id: 'VOL-03', name: 'Hetvi Joshi', phone: '+91 98250 00103', email: 'hetvi.joshi@charusat.edu.in', cp: 'CP-02', currentLoc: 'Location - 2 (North Corridor)', status: 'at_spot', coords: '22.5999° N, 72.8208° E', lastPing: '2 min ago' },
+        { id: 'VOL-04', name: 'Karan Mehta', phone: '+91 98250 00104', email: 'karan.mehta@charusat.edu.in', cp: 'CP-03', currentLoc: 'Location - 3 (Central Lawn)', status: 'at_spot', coords: '22.6001° N, 72.8211° E', lastPing: '1 min ago' },
+        { id: 'VOL-05', name: 'Priya Desai', phone: '+91 98250 00105', email: 'priya.desai@charusat.edu.in', cp: 'CP-03', currentLoc: 'Location - 3 (Central Lawn)', status: 'at_spot', coords: '22.6001° N, 72.8210° E', lastPing: '3 min ago' },
+        { id: 'VOL-06', name: 'Nikhil Parmar', phone: '+91 98250 00106', email: 'nikhil.parmar@charusat.edu.in', cp: 'CP-04', currentLoc: 'CSPIT Canteen (Water Break)', status: 'away', coords: '22.6012° N, 72.8195° E', lastPing: '4 min ago' },
+        { id: 'VOL-07', name: 'Ananya Trivedi', phone: '+91 98250 00107', email: 'ananya.trivedi@charusat.edu.in', cp: 'CP-05', currentLoc: 'Location - 5 (Atrium Steps)', status: 'at_spot', coords: '22.6004° N, 72.8200° E', lastPing: 'Just now' },
+        { id: 'VOL-08', name: 'Yash Gondaliya', phone: '+91 98250 00108', email: 'yash.gondaliya@charusat.edu.in', cp: 'CP-05', currentLoc: 'Location - 5 (Atrium Steps)', status: 'at_spot', coords: '22.6005° N, 72.8201° E', lastPing: '2 min ago' },
+        { id: 'VOL-09', name: 'Meera Solanki', phone: '+91 98250 00109', email: 'meera.solanki@charusat.edu.in', cp: 'CP-06', currentLoc: 'Location - 6 (Lab Wing B)', status: 'at_spot', coords: '22.5991° N, 72.8216° E', lastPing: '1 min ago' },
+        { id: 'VOL-10', name: 'Parth Vora', phone: '+91 98250 00110', email: 'parth.vora@charusat.edu.in', cp: 'CP-07', currentLoc: 'Location - 7 (Library Stairs)', status: 'at_spot', coords: '22.5988° N, 72.8209° E', lastPing: 'Just now' },
+        { id: 'VOL-11', name: 'Diya Choksi', phone: '+91 98250 00111', email: 'diya.choksi@charusat.edu.in', cp: 'CP-07', currentLoc: 'Location - 7 (Library Stairs)', status: 'at_spot', coords: '22.5989° N, 72.8208° E', lastPing: '2 min ago' },
+        { id: 'VOL-12', name: 'Rohan Bhatt', phone: '+91 98250 00112', email: 'rohan.bhatt@charusat.edu.in', cp: 'CP-08', currentLoc: 'Location - 8 (DEPSTAR Lobby)', status: 'at_spot', coords: '22.6009° N, 72.8218° E', lastPing: '1 min ago' },
+        { id: 'VOL-13', name: 'Smit Raval', phone: '+91 98250 00113', email: 'smit.raval@charusat.edu.in', cp: 'CP-09', currentLoc: 'Location - 9 (Auditorium Side)', status: 'at_spot', coords: '22.5997° N, 72.8194° E', lastPing: 'Just now' },
+        { id: 'VOL-14', name: 'Kavya Dave', phone: '+91 98250 00114', email: 'kavya.dave@charusat.edu.in', cp: 'CP-09', currentLoc: 'Location - 9 (Auditorium Side)', status: 'at_spot', coords: '22.5996° N, 72.8195° E', lastPing: '3 min ago' },
+        { id: 'VOL-15', name: 'Jaydeep Gohil', phone: '+91 98250 00115', email: 'jaydeep.gohil@charusat.edu.in', cp: 'CP-10', currentLoc: 'Location - 10 (East Garden)', status: 'offline', coords: '22.5985° N, 72.8220° E', lastPing: '18 min ago' },
+        { id: 'VOL-16', name: 'Nidhi Jadeja', phone: '+91 98250 00116', email: 'nidhi.jadeja@charusat.edu.in', cp: 'CP-11', currentLoc: 'Admin Block (Help Desk)', status: 'away', coords: '22.5993° N, 72.8198° E', lastPing: '5 min ago' },
+        { id: 'VOL-17', name: 'Tirth Karia', phone: '+91 98250 00117', email: 'tirth.karia@charusat.edu.in', cp: 'CP-12', currentLoc: 'Location - 12 (PDPIAS Gate)', status: 'at_spot', coords: '22.6015° N, 72.8206° E', lastPing: '1 min ago' },
+        { id: 'VOL-18', name: 'Krisha Modi', phone: '+91 98250 00118', email: 'krisha.modi@charusat.edu.in', cp: 'CP-12', currentLoc: 'Location - 12 (PDPIAS Gate)', status: 'at_spot', coords: '22.6016° N, 72.8207° E', lastPing: 'Just now' },
+        { id: 'VOL-19', name: 'Dhruv Panchal', phone: '+91 98250 00119', email: 'dhruv.panchal@charusat.edu.in', cp: 'CP-13', currentLoc: 'Location - 13 (Amphitheatre)', status: 'at_spot', coords: '22.6002° N, 72.8189° E', lastPing: '2 min ago' },
+        { id: 'VOL-20', name: 'Mansi Thakkar', phone: '+91 98250 00120', email: 'mansi.thakkar@charusat.edu.in', cp: 'CP-15', currentLoc: 'Location - 15 (Final Stage)', status: 'at_spot', coords: '22.5990° N, 72.8201° E', lastPing: 'Just now' },
+        { id: 'VOL-21', name: 'Vivek Pandya', phone: '+91 98250 00121', email: 'vivek.pandya@charusat.edu.in', cp: 'CP-15', currentLoc: 'Location - 15 (Final Stage)', status: 'at_spot', coords: '22.5990° N, 72.8202° E', lastPing: '1 min ago' },
+        { id: 'VOL-22', name: 'Aayushi Vyas', phone: '+91 98250 00122', email: 'aayushi.vyas@charusat.edu.in', cp: '', currentLoc: 'Control Room (Standby)', status: 'away', coords: '22.5992° N, 72.8200° E', lastPing: 'Just now' }
+      ];
+
+      let coverageFilter = 'all';
+      let levelFilter = 'all';
+      let volCpFilter = 'all';
+      let volStatusFilter = 'all';
+      let editingId = null;
+      let assignTargetCp = null;
+      let locInfoVolId = null;
+      let draftCp = '';
+      let draftStatus = 'at_spot';
+      let toastTimer = 0;
+
+      const shell = $('shell');
+      const statusLabel = { at_spot: 'At Spot', away: 'Away', offline: 'Offline' };
+      const cpOf = (code) => checkpoints.find((c) => c.cp === code) || null;
+      const volsAtCp = (code) => volunteers.filter((v) => v.cp === code);
+      const showToast = (msg) => {
+        const el = $('toast'); el.textContent = msg; el.classList.add('is-show');
+        clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('is-show'), 2400);
+      };
+      const nextVolId = () => {
+        const max = Math.max(0, ...volunteers.map((v) => parseInt(v.id.replace(/\D/g, ''), 10) || 0));
+        return 'VOL-' + String(max + 1).padStart(2, '0');
+      };
+
+      /* Reusable Custom Dropdown Wiring */
+      function wireDd(ddEl, onChange) {
+        if (!ddEl) return;
+        const btn = ddEl.querySelector('.dd-trigger');
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const wasOpen = ddEl.classList.contains('is-open');
+          document.querySelectorAll('.dd.is-open').forEach((d) => d.classList.remove('is-open'));
+          if (!wasOpen) ddEl.classList.add('is-open');
+        });
+        ddEl.addEventListener('click', (e) => {
+          const opt = e.target.closest('.dd-opt');
+          if (!opt) return;
+          ddEl.querySelectorAll('.dd-opt').forEach((o) => o.classList.remove('is-selected'));
+          opt.classList.add('is-selected');
+          btn.querySelector('span').textContent = opt.textContent.trim();
+          ddEl.classList.remove('is-open');
+          onChange(opt.dataset.val);
+        });
+      }
+      function setDdValue(ddEl, val) {
+        const opts = Array.from(ddEl.querySelectorAll('.dd-opt'));
+        const hit = opts.find((o) => o.dataset.val === val) || opts[0];
+        if (!hit) return;
+        opts.forEach((o) => o.classList.remove('is-selected'));
+        hit.classList.add('is-selected');
+        ddEl.querySelector('.dd-trigger span').textContent = hit.textContent.trim();
+      }
+      document.addEventListener('click', () => document.querySelectorAll('.dd.is-open').forEach((d) => d.classList.remove('is-open')));
+
+      function populateCpMenus() {
+        $('volCpMenu').innerHTML =
+          '<button type="button" class="dd-opt' + (volCpFilter === 'all' ? ' is-selected' : '') + '" data-val="all">All Checkpoints</button>' +
+          '<button type="button" class="dd-opt' + (volCpFilter === 'unassigned' ? ' is-selected' : '') + '" data-val="unassigned">Unassigned</button>' +
+          checkpoints.map((c) => '<button type="button" class="dd-opt' + (volCpFilter === c.cp ? ' is-selected' : '') + '" data-val="' + c.cp + '">' + c.cp + ' · ' + esc(c.name) + '</button>').join('');
+
+        $('vfCpMenu').innerHTML =
+          '<button type="button" class="dd-opt" data-val="">Unassigned (Standby)</button>' +
+          checkpoints.map((c) => '<button type="button" class="dd-opt" data-val="' + c.cp + '">' + c.cp + ' · ' + esc(c.name) + '</button>').join('');
+      }
+
+      wireDd($('coverageDd'), (v) => { coverageFilter = v; renderCheckpoints(); });
+      wireDd($('levelDd'), (v) => { levelFilter = v; renderCheckpoints(); });
+      wireDd($('volCpDd'), (v) => { volCpFilter = v; renderDirectory(); });
+      wireDd($('volStatusDd'), (v) => { volStatusFilter = v; renderDirectory(); });
+      wireDd($('vfCpDd'), (v) => {
+        draftCp = v;
+        if (v && !$('vfLoc').value.trim()) {
+          const c = cpOf(v);
+          if (c) $('vfLoc').value = c.name;
+        }
+      });
+      wireDd($('vfStatusDd'), (v) => { draftStatus = v; });
+
+      /* Sub-Tab Switching */
+      document.querySelectorAll('.hub-tab').forEach((tab) => {
+        tab.addEventListener('click', () => {
+          document.querySelectorAll('.hub-tab').forEach((t) => {
+            t.classList.remove('is-active'); t.setAttribute('aria-selected', 'false');
+          });
+          tab.classList.add('is-active'); tab.setAttribute('aria-selected', 'true');
+          const target = tab.dataset.tab;
+          $('paneCheckpoints').hidden = target !== 'checkpoints';
+          $('paneDirectory').hidden = target !== 'directory';
+        });
+      });
+
+      function updateSummary() {
+        $('cpTabCount').textContent = String(checkpoints.length);
+        $('volTabCount').textContent = String(volunteers.length);
+      }
+
+      /* Render Sub-section 1: Checkpoint Coverage & Co-Volunteers */
+      function renderCheckpoints() {
+        updateSummary();
+        const q = $('cpSearch').value.trim().toLowerCase();
+        const list = checkpoints.filter((c) => {
+          const assigned = volsAtCp(c.cp);
+          if (levelFilter !== 'all' && String(c.level) !== levelFilter) return false;
+          if (coverageFilter === 'shared' && assigned.length < 2) return false;
+          if (coverageFilter === 'solo' && assigned.length !== 1) return false;
+          if (coverageFilter === 'empty' && assigned.length !== 0) return false;
+          if (q) {
+            const hay = (c.cp + ' ' + c.name + ' ' + assigned.map((v) => v.name + ' ' + v.id + ' ' + v.phone).join(' ')).toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        const grid = $('cpGrid');
+        if (!list.length) {
+          grid.innerHTML = '<div class="empty-box">No checkpoints match your search or filters.</div>';
+          return;
+        }
+
+        grid.innerHTML = list.map((c) => {
+          const assigned = volsAtCp(c.cp);
+          const count = assigned.length;
+          const cardState = count >= 2 ? 'is-shared' : count === 1 ? 'is-solo' : 'is-empty';
+
+          const rows = count
+            ? assigned.map((v) => (
+                '<div class="cp-vol-row">' +
+                  '<div class="cp-vol-left">' +
+                    '<div class="cp-vol-top">' +
+                      '<span class="status-dot ' + v.status + '" title="' + statusLabel[v.status] + '"></span>' +
+                      '<span class="cp-vol-name" title="' + esc(v.name) + '">' + esc(v.name) + '</span>' +
+                      '<span class="cp-vol-id">' + esc(v.id) + '</span>' +
+                    '</div>' +
+                    '<a class="cp-vol-phone" href="tel:' + esc(v.phone.replace(/\s+/g, '')) + '">' + PHONE_ICO + '<span>' + esc(v.phone) + '</span></a>' +
+                  '</div>' +
+                  '<div class="cp-vol-right">' +
+                    '<span class="state-mini ' + v.status + '">' + statusLabel[v.status] + '</span>' +
+                    '<button type="button" class="unassign-btn js-unassign" data-vid="' + esc(v.id) + '">Remove</button>' +
+                  '</div>' +
+                '</div>'
+              )).join('')
+            : '<div class="empty-slot">No volunteer assigned here yet</div>';
+
+          return (
+            '<article class="cp-card ' + cardState + '">' +
+              '<div class="cp-head">' +
+                '<div class="cp-id-wrap">' +
+                  '<span class="cp-pin" aria-hidden="true">' + NAV_ICO + '</span>' +
+                  '<span class="cp-code">' + c.cp + '</span>' +
+                '</div>' +
+              '</div>' +
+              '<div class="cp-body">' + rows + '</div>' +
+              '<div class="cp-foot">' +
+                '<button type="button" class="btn blue js-open-assign" data-cp="' + c.cp + '">+ Assign</button>' +
+              '</div>' +
+            '</article>'
+          );
+        }).join('');
+      }
+
+      /* Render Sub-section 2: Full Volunteer Details Directory */
+      function renderDirectory() {
+        updateSummary();
+        const q = $('volSearch').value.trim().toLowerCase();
+        const list = volunteers.filter((v) => {
+          if (volCpFilter === 'unassigned' && v.cp) return false;
+          if (volCpFilter !== 'all' && volCpFilter !== 'unassigned' && v.cp !== volCpFilter) return false;
+          if (volStatusFilter !== 'all' && v.status !== volStatusFilter) return false;
+          if (q) {
+            const hay = (v.id + ' ' + v.name + ' ' + v.phone + ' ' + v.email + ' ' + v.currentLoc + ' ' + v.cp).toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        $('volShown').textContent = list.length + ' shown';
+        const ul = $('volList');
+        if (!list.length) {
+          ul.innerHTML = '<li class="empty-box" style="border:0;">No volunteers match your search or filters.</li>';
+          return;
+        }
+
+        ul.innerHTML = list.map((v) => {
+          const partners = v.cp ? volsAtCp(v.cp).filter((p) => p.id !== v.id) : [];
+          const cpInfo = v.cp ? cpOf(v.cp) : null;
+
+          return (
+            '<li class="dir-row">' +
+              '<span class="d-id">' + esc(v.id) + '</span>' +
+              '<div class="d-name-wrap">' +
+                '<span class="d-name" title="' + esc(v.name) + '">' + esc(v.name) + '</span>' +
+                (partners.length ? '<span class="d-co">Co-vol: ' + esc(partners.map((p) => p.name).join(', ')) + '</span>' : '') +
+              '</div>' +
+              '<div class="d-phone-wrap">' +
+                '<a class="d-link" href="tel:' + esc(v.phone.replace(/\s+/g, '')) + '">' + esc(v.phone) + '</a>' +
+                '<button type="button" class="copy-mini js-copy" data-copy="' + esc(v.phone) + '" title="Copy phone" aria-label="Copy phone for ' + esc(v.name) + '">' + COPY_ICO + '</button>' +
+              '</div>' +
+              '<a class="d-link" href="mailto:' + esc(v.email) + '" title="' + esc(v.email) + '">' + esc(v.email) + '</a>' +
+              '<button type="button" class="d-loc-btn js-loc-info" data-vid="' + esc(v.id) + '" title="Inspect or update campus location">' +
+                '<span class="d-loc-top">' +
+                  '<span class="status-dot ' + v.status + '"></span>' +
+                  '<span class="d-loc-name">' + esc(v.currentLoc || 'Not reported') + '</span>' +
+                '</span>' +
+                '<span class="d-loc-sub">' + statusLabel[v.status] + ' &middot; ' + esc(v.lastPing || 'Unknown') + '</span>' +
+              '</button>' +
+              '<div>' +
+                '<button type="button" class="cp-assign-pill' + (v.cp ? '' : ' is-unassigned') + ' js-jump-cp" data-cp="' + esc(v.cp) + '">' +
+                  (v.cp ? esc(v.cp + (cpInfo ? ' · ' + cpInfo.name : '')) : 'Unassigned') +
+                '</button>' +
+              '</div>' +
+              '<div class="d-actions">' +
+                '<button type="button" class="btn blue btn-ico js-edit-vol" data-vid="' + esc(v.id) + '" title="Edit volunteer" aria-label="Edit ' + esc(v.name) + '">' + EDIT_ICO + '</button>' +
+                '<button type="button" class="btn del btn-ico js-del-vol" data-vid="' + esc(v.id) + '" title="Delete volunteer" aria-label="Delete ' + esc(v.name) + '">' + DEL_ICO + '</button>' +
+              '</div>' +
+            '</li>'
+          );
+        }).join('');
+      }
+
+      function renderAll() { renderCheckpoints(); renderDirectory(); }
+
+      /* Add / Edit Volunteer Modal */
+      function openVolModal(v) {
+        editingId = v ? v.id : null;
+        $('volModalTitle').textContent = v ? ('Edit ' + v.id) : 'Add Volunteer';
+        $('vfName').value = v ? v.name : '';
+        $('vfId').value = v ? v.id : nextVolId();
+        $('vfPhone').value = v ? v.phone : '';
+        $('vfEmail').value = v ? v.email : '';
+        $('vfLoc').value = v ? v.currentLoc : '';
+        draftCp = v ? v.cp : '';
+        draftStatus = v ? v.status : 'at_spot';
+        setDdValue($('vfCpDd'), draftCp);
+        setDdValue($('vfStatusDd'), draftStatus);
+        $('volFormErr').textContent = '';
+        $('volModal').hidden = false;
+        $('vfName').focus();
+      }
+
+      $('volForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = $('vfName').value.trim();
+        const id = $('vfId').value.trim().toUpperCase();
+        const phone = $('vfPhone').value.trim();
+        const email = $('vfEmail').value.trim();
+        const currentLoc = $('vfLoc').value.trim();
+        const err = !name ? 'Enter volunteer full name'
+          : !id ? 'Enter volunteer ID'
+          : volunteers.some((v) => v.id === id && v.id !== editingId) ? 'Another volunteer already uses this ID'
+          : !phone ? 'Enter phone number'
+          : !email ? 'Enter email address' : '';
+        if (err) { $('volFormErr').textContent = err; return; }
+
+        if (editingId) {
+          const target = volunteers.find((v) => v.id === editingId);
+          if (target) Object.assign(target, { id, name, phone, email, cp: draftCp, status: draftStatus, currentLoc: currentLoc || (cpOf(draftCp)?.name || 'Standby'), lastPing: 'Just now' });
+          showToast(name + ' updated');
+        } else {
+          volunteers.push({
+            id, name, phone, email, cp: draftCp, status: draftStatus,
+            currentLoc: currentLoc || (cpOf(draftCp)?.name || 'Control Room (Standby)'),
+            coords: '22.599' + Math.floor(Math.random() * 9) + '° N, 72.820' + Math.floor(Math.random() * 9) + '° E',
+            lastPing: 'Just now'
+          });
+          showToast(name + ' added');
+        }
+        $('volModal').hidden = true;
+        renderAll();
+      });
+
+      /* Quick Assign Modal */
+      function renderAssignList() {
+        const q = $('assignSearch').value.trim().toLowerCase();
+        const filtered = volunteers.filter((v) => !q || (v.name + ' ' + v.id + ' ' + v.cp + ' ' + v.phone).toLowerCase().includes(q));
+        $('assignList').innerHTML = filtered.map((v) => {
+          const here = v.cp === assignTargetCp;
+          return (
+            '<button type="button" class="assign-row' + (here ? ' is-here' : '') + '" data-vid="' + esc(v.id) + '">' +
+              '<div>' +
+                '<strong style="font-size:0.83rem;">' + esc(v.name) + '</strong> ' +
+                '<span class="assign-row-meta">(' + esc(v.id) + ')</span><br>' +
+                '<span class="assign-row-meta">' + esc(v.phone) + ' &middot; Currently: ' + esc(v.cp || 'Unassigned') + '</span>' +
+              '</div>' +
+              '<span class="assign-tag">' + (here ? 'Assigned ✓ (Remove)' : (v.cp ? 'Move Here' : 'Assign')) + '</span>' +
+            '</button>'
+          );
+        }).join('') || '<div class="empty-box" style="padding:1.2rem;">No matching volunteers.</div>';
+      }
+      function openAssignModal(cpCode) {
+        assignTargetCp = cpCode;
+        const info = cpOf(cpCode);
+        $('assignModalTitle').textContent = 'Assign Volunteers — ' + cpCode + (info ? ' (' + info.name + ')' : '');
+        $('assignSearch').value = '';
+        renderAssignList();
+        $('assignModal').hidden = false;
+      }
+      $('assignSearch').addEventListener('input', renderAssignList);
+      $('assignList').addEventListener('click', (e) => {
+        const row = e.target.closest('[data-vid]');
+        if (!row) return;
+        const v = volunteers.find((x) => x.id === row.dataset.vid);
+        if (!v) return;
+        if (v.cp === assignTargetCp) {
+          v.cp = '';
+          showToast(v.name + ' removed from ' + assignTargetCp);
+        } else {
+          v.cp = assignTargetCp;
+          showToast(v.name + ' assigned to ' + assignTargetCp);
+        }
+        renderAssignList();
+        renderAll();
+      });
+
+      /* Location Info & Quick Update Modal */
+      function openLocInfo(vid) {
+        const v = volunteers.find((x) => x.id === vid);
+        if (!v) return;
+        locInfoVolId = vid;
+        const cpInfo = v.cp ? cpOf(v.cp) : null;
+        $('locInfoTitle').textContent = v.name + ' — Campus Location';
+        $('locInfoBody').innerHTML =
+          '<div class="loc-detail-row"><span>Assigned Checkpoint</span><strong>' + esc(v.cp ? (v.cp + (cpInfo ? ' · ' + cpInfo.name : '')) : 'Unassigned') + '</strong></div>' +
+          '<div class="loc-detail-row"><span>Current Location</span><strong>' + esc(v.currentLoc || 'Not reported') + '</strong></div>' +
+          '<div class="loc-detail-row"><span>Presence Status</span><strong>' + esc(statusLabel[v.status]) + '</strong></div>' +
+          '<div class="loc-detail-row"><span>GPS Coordinates</span><strong>' + esc(v.coords || '—') + '</strong></div>' +
+          '<div class="loc-detail-row"><span>Last Updated</span><strong>' + esc(v.lastPing || '—') + '</strong></div>';
+        $('locQuickInput').value = v.currentLoc || '';
+        $('locInfoModal').hidden = false;
+      }
+      $('locQuickSaveBtn').addEventListener('click', () => {
+        const v = volunteers.find((x) => x.id === locInfoVolId);
+        if (!v) return;
+        const nextLoc = $('locQuickInput').value.trim();
+        if (!nextLoc) return;
+        v.currentLoc = nextLoc;
+        v.lastPing = 'Just now';
+        const assignedInfo = cpOf(v.cp);
+        v.status = (assignedInfo && nextLoc.toLowerCase().includes(assignedInfo.name.toLowerCase())) ? 'at_spot' : 'away';
+        $('locInfoModal').hidden = true;
+        renderAll();
+        showToast(v.name + ' location updated');
+      });
+
+      /* Delegated Actions */
+      $('cpGrid').addEventListener('click', (e) => {
+        const assignBtn = e.target.closest('.js-open-assign');
+        if (assignBtn) { openAssignModal(assignBtn.dataset.cp); return; }
+        const remBtn = e.target.closest('.js-unassign');
+        if (remBtn) {
+          const v = volunteers.find((x) => x.id === remBtn.dataset.vid);
+          if (v) { const old = v.cp; v.cp = ''; renderAll(); showToast(v.name + ' removed from ' + old); }
+        }
+      });
+
+      $('volList').addEventListener('click', (e) => {
+        const copyBtn = e.target.closest('.js-copy');
+        if (copyBtn) {
+          navigator.clipboard?.writeText(copyBtn.dataset.copy).catch(() => {});
+          showToast('Copied ' + copyBtn.dataset.copy);
+          return;
+        }
+        const locBtn = e.target.closest('.js-loc-info');
+        if (locBtn) { openLocInfo(locBtn.dataset.vid); return; }
+        const editBtn = e.target.closest('.js-edit-vol');
+        if (editBtn) { openVolModal(volunteers.find((x) => x.id === editBtn.dataset.vid)); return; }
+        const delBtn = e.target.closest('.js-del-vol');
+        if (delBtn) {
+          const idx = volunteers.findIndex((x) => x.id === delBtn.dataset.vid);
+          if (idx >= 0) {
+            const [gone] = volunteers.splice(idx, 1);
+            renderAll();
+            showToast(gone.name + ' removed');
+          }
+          return;
+        }
+        const jumpBtn = e.target.closest('.js-jump-cp');
+        if (jumpBtn && jumpBtn.dataset.cp) {
+          document.querySelector('.hub-tab[data-tab="checkpoints"]').click();
+          $('cpSearch').value = jumpBtn.dataset.cp;
+          renderCheckpoints();
+        }
+      });
+
+      /* Export CSV */
+      $('exportCsvBtn').addEventListener('click', () => {
+        const qCsv = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+        const header = ['ID', 'Name', 'Phone', 'Email', 'Assigned Checkpoint', 'Co-Volunteers', 'Current Location', 'Status', 'Coordinates', 'Last Seen'];
+        const rows = volunteers.map((v) => {
+          const partners = v.cp ? volsAtCp(v.cp).filter((p) => p.id !== v.id).map((p) => p.name).join('; ') : '';
+          return [v.id, v.name, v.phone, v.email, v.cp || 'Unassigned', partners || 'None', v.currentLoc, statusLabel[v.status], v.coords, v.lastPing].map(qCsv).join(',');
+        });
+        const blob = new Blob([[header.map(qCsv).join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'volunteers.csv';
+        a.click();
+        showToast('Exported volunteers.csv');
+      });
+
+      /* Broadcast Message to All Volunteers */
+      const BC_KEY = 'rhth-vol-broadcasts';
+      let bcPriority = 'normal';
+      let bcDismissedId = null;
+      let volBroadcasts = [];
+      try {
+        const savedBc = JSON.parse(localStorage.getItem(BC_KEY) || '[]');
+        if (Array.isArray(savedBc)) volBroadcasts = savedBc;
+      } catch (e) { volBroadcasts = []; }
+
+      function saveVolBroadcasts() {
+        try { localStorage.setItem(BC_KEY, JSON.stringify(volBroadcasts)); } catch (e) {}
+      }
+
+      function renderVolBroadcasts() {
+        const count = volunteers.length;
+        $('volBcRecipientCount').textContent = 'All ' + count + (count === 1 ? ' volunteer' : ' volunteers');
+        const hist = $('volBcHistory');
+        $('volBcClearBtn').hidden = volBroadcasts.length === 0;
+        if (!volBroadcasts.length) {
+          hist.innerHTML = '<div class="vol-bc-empty">No broadcasts sent yet.</div>';
+        } else {
+          hist.innerHTML = volBroadcasts.map((b) => (
+            '<div class="vol-bc-item' + (b.priority === 'urgent' ? ' is-urgent' : '') + '">'
+            + '<div class="vol-bc-item-msg">' + esc(b.text) + '</div>'
+            + '<div class="vol-bc-item-meta">'
+            + '<span>' + (b.priority === 'urgent' ? 'Urgent · ' : '') + 'All ' + b.recipients + '</span>'
+            + '<span>' + esc(b.time) + '</span>'
+            + '</div></div>'
+          )).join('');
+        }
+        const strip = $('volBcStrip');
+        const latest = volBroadcasts[0];
+        if (!latest || latest.id === bcDismissedId) {
+          strip.hidden = true;
+          return;
+        }
+        strip.hidden = false;
+        strip.classList.toggle('is-urgent', latest.priority === 'urgent');
+        $('volBcStripTag').textContent = latest.priority === 'urgent' ? 'Urgent Broadcast' : 'Broadcast';
+        $('volBcStripText').textContent = latest.text;
+        $('volBcStripMeta').textContent = 'All ' + latest.recipients + ' · ' + latest.time;
+      }
+
+      function openVolBcModal() {
+        bcPriority = 'normal';
+        document.querySelectorAll('.vol-bc-prio-btn').forEach((btn) => {
+          const on = btn.dataset.prio === 'normal';
+          btn.classList.toggle('is-active', on);
+          btn.setAttribute('aria-pressed', String(on));
+        });
+        $('volBcMsg').value = '';
+        $('volBcCount').textContent = '0 / 280';
+        $('volBcErr').textContent = '';
+        renderVolBroadcasts();
+        $('volBcModal').hidden = false;
+        setTimeout(() => $('volBcMsg').focus(), 20);
+      }
+
+      $('volBcBtn').addEventListener('click', openVolBcModal);
+      $('volBcStripView').addEventListener('click', openVolBcModal);
+      $('volBcStripClose').addEventListener('click', () => {
+        if (volBroadcasts[0]) bcDismissedId = volBroadcasts[0].id;
+        $('volBcStrip').hidden = true;
+      });
+      $('volBcMsg').addEventListener('input', (e) => {
+        $('volBcCount').textContent = e.target.value.length + ' / 280';
+        if ($('volBcErr').textContent) $('volBcErr').textContent = '';
+      });
+      document.querySelectorAll('.vol-bc-prio-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          bcPriority = btn.dataset.prio;
+          document.querySelectorAll('.vol-bc-prio-btn').forEach((other) => {
+            const on = other === btn;
+            other.classList.toggle('is-active', on);
+            other.setAttribute('aria-pressed', String(on));
+          });
+        });
+      });
+      $('volBcForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const text = $('volBcMsg').value.trim();
+        if (!text) {
+          $('volBcErr').textContent = 'Write a message before broadcasting.';
+          $('volBcMsg').focus();
+          return;
+        }
+        const now = new Date();
+        const time = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        const entry = { id: 'bc-' + Date.now(), text, priority: bcPriority, recipients: volunteers.length, time };
+        volBroadcasts.unshift(entry);
+        if (volBroadcasts.length > 25) volBroadcasts.length = 25;
+        bcDismissedId = null;
+        saveVolBroadcasts();
+        renderVolBroadcasts();
+        $('volBcModal').hidden = true;
+        showToast((bcPriority === 'urgent' ? 'Urgent broadcast' : 'Broadcast') + ' sent to all ' + entry.recipients + ' volunteers');
+      });
+      $('volBcClearBtn').addEventListener('click', () => {
+        volBroadcasts = [];
+        bcDismissedId = null;
+        saveVolBroadcasts();
+        renderVolBroadcasts();
+        showToast('Cleared broadcast history');
+      });
+
+      /* Close modals, Theme, Search, Keyboard */
+      document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => { $(b.dataset.close).hidden = true; }));
+      document.querySelectorAll('.modal-backdrop').forEach((m) => m.addEventListener('click', (e) => { if (e.target === m) m.hidden = true; }));
+      $('addVolBtn').addEventListener('click', () => openVolModal(null));
+      $('cpSearch').addEventListener('input', renderCheckpoints);
+      $('volSearch').addEventListener('input', renderDirectory);
+      $('themeBtn').addEventListener('click', (e) => {
+        const dark = shell.getAttribute('data-theme') === 'dark';
+        shell.setAttribute('data-theme', dark ? 'light' : 'dark');
+        e.currentTarget.setAttribute('aria-pressed', String(!dark));
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        for (const id of ['volBcModal', 'locInfoModal', 'assignModal', 'volModal']) {
+          if (!$(id).hidden) { $(id).hidden = true; return; }
+        }
+      });
+
+      populateCpMenus();
+      renderAll();
+      renderVolBroadcasts();
+    })();
+  </script>
+</body>
+</html>

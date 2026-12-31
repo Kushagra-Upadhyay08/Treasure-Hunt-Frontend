@@ -1,0 +1,1502 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0b0f">
+<title>Red Hat Treasure Hunt — Login Concept (Tux &amp; Red Chest)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  html {
+    scrollbar-gutter: stable;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    background: #0b0b0f;
+  }
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    background: #0b0b0f;
+    color: #f4f4f6;
+    font-family: 'Inter', 'DM Sans', system-ui, -apple-system, sans-serif;
+  }
+
+  /* ===== Full-Screen Canvas for Volumetric Light Rays & Sparks ===== */
+  #fxCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 40;
+  }
+
+  /* ===== Login Stage ===== */
+  #loginStage {
+    position: relative;
+    min-height: 100dvh;
+    width: 100%;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding:
+      max(18px, env(safe-area-inset-top))
+      max(16px, env(safe-area-inset-right))
+      max(18px, env(safe-area-inset-bottom))
+      max(16px, env(safe-area-inset-left));
+    background:
+      radial-gradient(circle at 50% 34%, rgba(238, 0, 0, 0.16) 0%, rgba(160, 0, 0, 0.06) 30%, rgba(11, 11, 15, 0) 62%),
+      radial-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+      #0b0b0f;
+    background-size: 100% 100%, 26px 26px, 100% 100%;
+  }
+
+  .stage-inner {
+    width: 100%;
+    max-width: 390px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    position: relative;
+    z-index: 10;
+  }
+
+  /* ===== Red Hat Logo Lockup ===== */
+  .brand-lockup {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 18px;
+    transition: opacity 0.42s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .brand-hat {
+    width: 68px;
+    height: 44px;
+    filter: drop-shadow(0 8px 18px rgba(238, 0, 0, 0.38));
+  }
+  .brand-title {
+    font-family: 'DM Sans', 'Inter', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: #e4e4ec;
+  }
+  .brand-sub {
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #7d7d8e;
+    margin-top: -4px;
+  }
+  #loginStage.is-unlocking .brand-lockup,
+  #loginStage.is-unlocking .demo-hint {
+    opacity: 0;
+    transform: translateY(-14px);
+    pointer-events: none;
+  }
+
+  /* ===== Login Card ===== */
+  .login-card {
+    width: 100%;
+    background: #14141b;
+    border: 1px solid #272734;
+    border-radius: 22px;
+    padding: 22px 20px 20px;
+    box-shadow:
+      0 26px 56px -24px rgba(0, 0, 0, 0.85),
+      inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    transition: opacity 0.4s ease, transform 0.52s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease;
+  }
+  #loginStage.is-unlocking .login-card {
+    opacity: 0;
+    transform: translateY(22px) scale(0.94);
+    pointer-events: none;
+  }
+  #loginStage.is-error .login-card {
+    border-color: #ee0000;
+    animation: cardShake 0.48s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+  }
+  @keyframes cardShake {
+    0%, 100% { transform: translateX(0); }
+    16% { transform: translateX(-8px); }
+    34% { transform: translateX(8px); }
+    52% { transform: translateX(-5px); }
+    72% { transform: translateX(4px); }
+    88% { transform: translateX(-2px); }
+  }
+
+  .card-head { text-align: center; margin-bottom: 18px; }
+  .card-head h1 {
+    margin: 0;
+    font-family: 'DM Sans', 'Inter', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    color: #ffffff;
+  }
+  .card-head p {
+    margin: 5px 0 0;
+    font-size: 13px;
+    color: #8f8fa1;
+  }
+
+  .field { margin-bottom: 13px; }
+  .field-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #a0a0b2;
+    margin-bottom: 6px;
+  }
+  .pw-toggle {
+    appearance: none;
+    border: 0;
+    background: none;
+    color: #8c8ca0;
+    font: 700 11px 'Inter', sans-serif;
+    cursor: pointer;
+    padding: 0;
+  }
+  .pw-toggle:hover { color: #ffffff; }
+
+  .input-box {
+    position: relative;
+    border-radius: 13px;
+    transition: opacity 0.25s ease;
+  }
+  .text-input {
+    width: 100%;
+    height: 48px;
+    border-radius: 13px;
+    border: 1.5px solid #2b2b38;
+    background: #0d0d13;
+    color: #ffffff;
+    padding: 0 14px;
+    font: 600 16px 'DM Sans', 'Inter', sans-serif;
+    outline: none;
+    transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .text-input::placeholder { color: #545466; font-weight: 500; }
+  .text-input:focus {
+    border-color: #ee0000;
+    background: #101018;
+    box-shadow: 0 0 0 3px rgba(238, 0, 0, 0.16);
+  }
+  .text-input.is-bad {
+    border-color: #ff3b3b;
+    background: #1f0e11;
+  }
+
+  .err-row {
+    min-height: 24px;
+    margin: 2px 0 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .err-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #ffb8b8;
+    background: #2b1014;
+    border: 1px solid #7d1e26;
+    border-radius: 999px;
+    padding: 4px 11px;
+    opacity: 0;
+    transform: translateY(-4px) scale(0.95);
+    transition: opacity 0.2s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .err-pill.show { opacity: 1; transform: translateY(0) scale(1); }
+
+  .submit-btn {
+    width: 100%;
+    height: 50px;
+    border: 0;
+    border-radius: 14px;
+    background: linear-gradient(180deg, #ff1c1c 0%, #d40000 100%);
+    color: #ffffff;
+    font: 700 15.5px 'DM Sans', 'Inter', sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    cursor: pointer;
+    box-shadow: 0 12px 26px -10px rgba(238, 0, 0, 0.72), inset 0 1px 0 rgba(255, 220, 220, 0.32);
+    transition: transform 0.14s ease, filter 0.18s ease, opacity 0.2s ease;
+  }
+  .submit-btn:hover { filter: brightness(1.06); }
+  .submit-btn:active { transform: scale(0.975); }
+  .submit-btn:disabled { opacity: 0.65; cursor: default; }
+
+  .demo-hint {
+    margin: 14px 0 0;
+    text-align: center;
+    font-size: 11.5px;
+    line-height: 1.5;
+    color: #777788;
+    transition: opacity 0.35s ease, transform 0.35s ease;
+  }
+  .demo-hint code {
+    font-family: 'DM Sans', monospace;
+    font-weight: 700;
+    color: #e4e4ee;
+    background: #191923;
+    border: 1px solid #2b2b3a;
+    padding: 1px 6px;
+    border-radius: 6px;
+  }
+
+  /* ===== Flying Text Tokens Emerging from Inputs & Merging into Key ===== */
+  .merge-token {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 32;
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+    padding: 0 14px;
+    border-radius: 13px;
+    font-family: 'DM Sans', 'Inter', monospace;
+    font-weight: 700;
+    font-size: 14px;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    will-change: transform, opacity;
+  }
+  .merge-token.user {
+    background: linear-gradient(135deg, #2b2b36, #14141c);
+    color: #ffffff;
+    border: 1.5px solid #59596e;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
+  }
+  .merge-token.pass {
+    background: linear-gradient(135deg, #ff2121, #b30000);
+    color: #ffffff;
+    border: 1.5px solid rgba(255, 195, 195, 0.45);
+    letter-spacing: 0.16em;
+    box-shadow: 0 10px 26px rgba(238, 0, 0, 0.45);
+  }
+
+  /* Key Clip */
+  #keyClip {
+    position: fixed;
+    inset: 0;
+    z-index: 33;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  #keyEl {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 186px;
+    height: 78px;
+    transform-origin: 38px 39px;
+    opacity: 0;
+    filter: drop-shadow(0 14px 22px rgba(0, 0, 0, 0.65));
+    will-change: transform, opacity;
+  }
+  #keyEl svg { width: 100%; height: 100%; display: block; overflow: visible; }
+
+  /* ===== Full-Red Treasure Box with Matte-Black Keyhole ===== */
+  #chestStage {
+    position: fixed;
+    left: 50%;
+    top: 44%;
+    transform: translate(-50%, -50%) scale(0.42);
+    z-index: 25;
+    opacity: 0;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    perspective: 920px;
+    will-change: transform, opacity;
+  }
+  .chest-shadow {
+    position: absolute;
+    bottom: -18px;
+    left: 50%;
+    width: 248px;
+    height: 30px;
+    transform: translateX(-50%);
+    border-radius: 50%;
+    background: radial-gradient(ellipse at center, rgba(238, 0, 0, 0.44) 0%, rgba(0, 0, 0, 0.78) 50%, rgba(0, 0, 0, 0) 78%);
+    transition: opacity 0.45s ease;
+  }
+  #chestStage.is-open .chest-shadow { opacity: 0; }
+
+  .chest {
+    position: relative;
+    width: 220px;
+    height: 162px;
+    transform-style: preserve-3d;
+    will-change: transform;
+  }
+  @media (max-width: 400px) {
+    .chest { transform: scale(0.9); }
+  }
+
+  /* Radiant interior light chamber inside the chest */
+  .chest-glow-core {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    top: 18px;
+    bottom: 66px;
+    border-radius: 18px 18px 6px 6px;
+    background: radial-gradient(ellipse at 50% 85%, #ffffff 0%, #fffbe0 42%, #ffd473 74%, #ee3300 100%);
+    opacity: 0;
+    box-shadow: 0 0 0 rgba(255, 250, 210, 0);
+    transition: opacity 0.25s ease, box-shadow 0.45s ease;
+    z-index: 2;
+  }
+  #chestStage.is-lit .chest-glow-core {
+    opacity: 1;
+    box-shadow:
+      0 -10px 60px 26px rgba(255, 250, 210, 0.96),
+      0 0 130px 60px rgba(255, 200, 110, 0.65);
+  }
+
+  /* Inside rear rim behind lid so chest feels genuinely deep */
+  .chest-back-wall {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    top: 44px;
+    height: 36px;
+    background: linear-gradient(180deg, #5e0000 0%, #3a0000 100%);
+    border-radius: 6px 6px 0 0;
+    z-index: 1;
+  }
+
+  /* Hinged fully-red arched treasure lid */
+  .chest-lid-pivot {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 68px;
+    transform-origin: center bottom;
+    transform: rotateX(0deg);
+    transition: transform 0.78s cubic-bezier(0.18, 1, 0.28, 1);
+    z-index: 5;
+    transform-style: preserve-3d;
+  }
+  #chestStage.is-open .chest-lid-pivot {
+    transform: rotateX(56deg) translateY(-6px);
+    z-index: 0;
+  }
+  .chest-lid-svg { width: 100%; height: 100%; display: block; overflow: visible; }
+
+  /* Seam light slicing across the lid gap just before chest opens */
+  .chest-seam {
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    top: 63px;
+    height: 5px;
+    border-radius: 999px;
+    background: #ffffff;
+    box-shadow: 0 0 16px 5px rgba(255, 248, 205, 0.95), 0 0 34px 12px rgba(255, 198, 110, 0.72);
+    opacity: 0;
+    transform: scaleX(0.2);
+    transition: opacity 0.22s ease, transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+    z-index: 7;
+  }
+  #chestStage.is-seam .chest-seam {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+  #chestStage.is-open .chest-seam {
+    opacity: 0;
+    transform: scaleX(1.15) scaleY(3);
+  }
+
+  /* Fully-red front treasure body with matte-black keyhole */
+  .chest-body-wrap {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 100px;
+    z-index: 4;
+  }
+  .chest-body-svg { width: 100%; height: 100%; display: block; overflow: visible; }
+
+  #khAnchor {
+    position: absolute;
+    left: 50%;
+    top: 41%;
+    width: 2px;
+    height: 2px;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+  }
+
+  /* ===== Live 2.5D Rigged Cartoon Tux (60-120fps Neutral -> Angry + Parallax NO Shake) ===== */
+  #tuxPeeker {
+    position: fixed;
+    right: clamp(10px, 4vw, 42px);
+    bottom: -8px;
+    width: 152px;
+    aspect-ratio: 180 / 198;
+    z-index: 36;
+    pointer-events: none;
+    transform: translate3d(0, 106%, 0);
+    opacity: 0;
+    transform-origin: 50% 100%;
+    filter: drop-shadow(0 -8px 24px rgba(0, 0, 0, 0.72));
+    will-change: transform, opacity;
+  }
+  #tuxRig {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .tux-rim-glow {
+    position: absolute;
+    left: 4%;
+    right: 4%;
+    top: 4%;
+    bottom: 24%;
+    border-radius: 50%;
+    background: radial-gradient(circle at 50% 44%, rgba(238, 0, 0, 0.34), rgba(238, 0, 0, 0) 70%);
+    opacity: 0;
+    z-index: -1;
+    will-change: opacity;
+  }
+  @media (max-width: 480px) {
+    #tuxPeeker { width: 122px; right: 6px; bottom: -6px; }
+  }
+
+  /* ===== Blinding Full-Screen Light Flood ===== */
+  #lightFlood {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    pointer-events: none;
+    opacity: 0;
+    background:
+      radial-gradient(circle at var(--ox, 50%) var(--oy, 44%),
+        #ffffff 0%,
+        #fffff6 34%,
+        #fff0c2 72%,
+        #ffe399 100%);
+    will-change: opacity, clip-path;
+  }
+
+  /* ===== Concept Main Page (shown smoothly after intense light clears) ===== */
+  #mainPage {
+    min-height: 100dvh;
+    background: #f5f5f7;
+    color: #111115;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 28px 20px;
+    text-align: center;
+  }
+  #mainPage.entering {
+    animation: mainSettle 0.72s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  @keyframes mainSettle {
+    from { opacity: 0.25; transform: scale(1.03); }
+    to   { opacity: 1; transform: scale(1); }
+  }
+  .main-card {
+    width: 100%;
+    max-width: 420px;
+    background: #ffffff;
+    border: 1px solid #e4e4e7;
+    border-radius: 22px;
+    padding: 28px 24px;
+    box-shadow: 0 18px 44px -26px rgba(0, 0, 0, 0.16);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+  .main-hat { width: 58px; height: 38px; }
+  .main-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: #f0fdf4;
+    border: 1px solid #86efac;
+    color: #15803d;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .main-card h2 {
+    margin: 0;
+    font-family: 'DM Sans', 'Inter', sans-serif;
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    color: #111115;
+  }
+  .main-card p {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: #62626c;
+  }
+  .replay-btn {
+    margin-top: 8px;
+    height: 46px;
+    padding: 0 22px;
+    border-radius: 12px;
+    border: 1px solid #d4d4d8;
+    background: #111115;
+    color: #ffffff;
+    font: 700 14px 'DM Sans', 'Inter', sans-serif;
+    cursor: pointer;
+    transition: transform 0.14s ease, background-color 0.18s ease;
+  }
+  .replay-btn:hover { background: #ee0000; border-color: #ee0000; }
+  .replay-btn:active { transform: scale(0.97); }
+
+  @media (max-height: 650px) {
+    .brand-lockup { margin-bottom: 10px; }
+    .brand-hat { width: 54px; height: 35px; }
+    .login-card { padding: 18px 18px 16px; }
+    .card-head { margin-bottom: 12px; }
+    .field { margin-bottom: 10px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="fxCanvas" aria-hidden="true"></canvas>
+
+<!-- ===== Login Stage ===== -->
+<section id="loginStage" aria-label="Login">
+  <div class="stage-inner">
+    <div class="brand-lockup">
+      <!-- Crisp inline Red Hat Logo -->
+      <svg class="brand-hat" viewBox="20 20 280 170" aria-label="Red Hat logo">
+        <path d="M87 79C56 80 30 88 26 102C20 136 82 174 174 180C248 185 298 160 294 130C290 108 260 100 240 98Z" fill="#ee0000"/>
+        <path d="M80 100L99 46C104 32 118 26 134 31C144 34 150 40 158 35C168 28 180 26 198 32C216 38 228 47 232 62L244 118C166 142 100 128 80 100Z" fill="#ee0000"/>
+        <path d="M87 80C106 106 168 122 240 99L244 118C166 142 100 128 80 100Z" fill="#0b0b0f"/>
+      </svg>
+      <span class="brand-title">Red Hat Day 2026</span>
+      <span class="brand-sub">Treasure Hunt</span>
+    </div>
+
+    <div class="login-card" id="loginCard">
+      <div class="card-head">
+        <h1>Enter the Hunt.</h1>
+        <p>Sign in with your team credentials.</p>
+      </div>
+
+      <form id="loginForm" novalidate>
+        <div class="field">
+          <label class="field-label" for="username"><span>Username</span></label>
+          <div class="input-box" id="userBox">
+            <input id="username" class="text-input" type="text" placeholder="Username" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="password">
+            <span>Password</span>
+            <button type="button" class="pw-toggle" id="pwToggle">Show</button>
+          </label>
+          <div class="input-box" id="passBox">
+            <input id="password" class="text-input" type="password" placeholder="Enter password" autocomplete="off">
+          </div>
+        </div>
+
+        <div class="err-row">
+          <span class="err-pill" id="errPill" role="alert">
+            <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="8" cy="8" r="6"/><path d="M5.6 5.6l4.8 4.8M10.4 5.6l-4.8 4.8"/></svg>
+            <span id="errTxt"></span>
+          </span>
+        </div>
+
+        <button type="submit" class="submit-btn" id="loginBtn">Unlock Treasure</button>
+      </form>
+    </div>
+
+    <p class="demo-hint">
+      Admin: <code>admin</code> / <code>1234</code> · User: <code>user</code> / <code>1234</code> · Anything else brings Tux.
+    </p>
+  </div>
+</section>
+
+<!-- ===== Fully-Red Treasure Box with Matte-Black Keyhole ===== -->
+<div id="chestStage" aria-hidden="true">
+  <div class="chest-shadow"></div>
+  <div class="chest" id="chestBox">
+    <div class="chest-back-wall"></div>
+    <div class="chest-glow-core"></div>
+
+    <!-- Hinged fully-red arched lid -->
+    <div class="chest-lid-pivot">
+      <svg class="chest-lid-svg" viewBox="0 0 220 68" fill="none">
+        <defs>
+          <linearGradient id="redLidGrad" x1="0" y1="0" x2="0" y2="68" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#ff3434"/>
+            <stop offset="48%" stop-color="#e20000"/>
+            <stop offset="100%" stop-color="#9e0000"/>
+          </linearGradient>
+          <linearGradient id="redStrapDark" x1="0" y1="0" x2="0" y2="68" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#cf0000"/>
+            <stop offset="100%" stop-color="#760000"/>
+          </linearGradient>
+        </defs>
+        <!-- Solid red domed treasure lid -->
+        <path d="M8 66 L8 42 C8 16 32 4 64 4 L156 4 C188 4 212 16 212 42 L212 66 Z" fill="url(#redLidGrad)" stroke="#680000" stroke-width="2"/>
+        <!-- Recessed all-red reinforcing straps -->
+        <rect x="40" y="6" width="16" height="60" rx="2" fill="url(#redStrapDark)" opacity="0.55"/>
+        <rect x="164" y="6" width="16" height="60" rx="2" fill="url(#redStrapDark)" opacity="0.55"/>
+        <!-- Specular top arc sheen -->
+        <path d="M24 34 C28 18 46 11 72 11 L148 11 C174 11 192 18 196 34" stroke="#ff9a9a" stroke-opacity="0.45" stroke-width="3" stroke-linecap="round"/>
+        <!-- Bottom lip overhang -->
+        <rect x="4" y="57" width="212" height="10" rx="4" fill="#b30000" stroke="#620000" stroke-width="1.5"/>
+        <!-- Subtle red rivets -->
+        <circle cx="48" cy="24" r="2.6" fill="#ff7070"/>
+        <circle cx="172" cy="24" r="2.6" fill="#ff7070"/>
+        <circle cx="48" cy="48" r="2.6" fill="#ff5555"/>
+        <circle cx="172" cy="48" r="2.6" fill="#ff5555"/>
+      </svg>
+    </div>
+
+    <!-- Incandescent horizontal crack right across the seam -->
+    <div class="chest-seam"></div>
+
+    <!-- Fully-red chest body + pure matte-black keyhole -->
+    <div class="chest-body-wrap">
+      <svg class="chest-body-svg" viewBox="0 0 220 100" fill="none">
+        <defs>
+          <linearGradient id="redBodyGrad" x1="0" y1="0" x2="0" y2="100" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#f01010"/>
+            <stop offset="52%" stop-color="#c90000"/>
+            <stop offset="100%" stop-color="#7c0000"/>
+          </linearGradient>
+        </defs>
+        <!-- Solid red body -->
+        <path d="M8 2 H212 V82 C212 91 205 97 196 97 H24 C15 97 8 91 8 82 Z" fill="url(#redBodyGrad)" stroke="#5c0000" stroke-width="2"/>
+        <!-- Subtle recessed red front panel -->
+        <rect x="22" y="12" width="176" height="72" rx="8" fill="#ba0000" fill-opacity="0.48" stroke="#850000" stroke-width="1.5"/>
+        <!-- All-red side bands -->
+        <rect x="40" y="2" width="16" height="95" fill="#7a0000" opacity="0.42"/>
+        <rect x="164" y="2" width="16" height="95" fill="#7a0000" opacity="0.42"/>
+        <!-- Subtle corner rivets -->
+        <circle cx="48" cy="24" r="2.6" fill="#ff6666"/>
+        <circle cx="48" cy="76" r="2.6" fill="#ff4444"/>
+        <circle cx="172" cy="24" r="2.6" fill="#ff6666"/>
+        <circle cx="172" cy="76" r="2.6" fill="#ff4444"/>
+        <!-- Raised red lock plate surrounding the black keyhole -->
+        <rect x="82" y="10" width="56" height="66" rx="14" fill="#d90000" stroke="#700000" stroke-width="2"/>
+        <rect x="86" y="14" width="48" height="58" rx="10" fill="#c00000" stroke="#ff6e6e" stroke-opacity="0.28" stroke-width="1"/>
+        <!-- Matte-black keyhole (recessed rim + pure black cavity) -->
+        <path d="M110 21 C99.5 21 91 29.5 91 40 C91 46.6 94.3 52.3 99.3 55.7 L95.3 67.2 C94.9 68.4 95.8 69.6 97.1 69.6 H122.9 C124.2 69.6 125.1 68.4 124.7 67.2 L120.7 55.7 C125.7 52.3 129 46.6 129 40 C129 29.5 120.5 21 110 21 Z" fill="#5b0000"/>
+        <path d="M110 23.5 C100.9 23.5 93.5 30.9 93.5 40 C93.5 45.8 96.5 50.9 101 53.9 L97.4 65.4 C97.1 66.3 97.8 67.2 98.8 67.2 H121.2 C122.2 67.2 122.9 66.3 122.6 65.4 L119 53.9 C123.5 50.9 126.5 45.8 126.5 40 C126.5 30.9 119.1 23.5 110 23.5 Z" fill="#050507"/>
+        <path d="M98.5 35 C100.5 29.8 104.9 26.8 110 26.8 C115.1 26.8 119.5 29.8 121.5 35" stroke="#2c2c38" stroke-width="1.5" stroke-linecap="round"/>
+      </svg>
+      <div id="khAnchor"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Key Clip Plane (key shaft physically disappears INTO black keyhole) ===== -->
+<div id="keyClip" aria-hidden="true">
+  <div id="keyEl">
+    <svg viewBox="0 0 186 78" fill="none">
+      <defs>
+        <linearGradient id="keySteel" x1="0" y1="0" x2="186" y2="78" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#f7f8fc"/>
+          <stop offset="30%" stop-color="#b8bcc9"/>
+          <stop offset="60%" stop-color="#edf0f6"/>
+          <stop offset="100%" stop-color="#767a8a"/>
+        </linearGradient>
+      </defs>
+      <!-- Tapered metallic blade -->
+      <path d="M64 32 H166 L178 39 L166 46 H64 Z" fill="url(#keySteel)" stroke="#1b1d26" stroke-width="1.4"/>
+      <rect x="66" y="35" width="98" height="2.6" rx="1.3" fill="#ffffff" opacity="0.82"/>
+      <!-- Dynamically cut password teeth -->
+      <g id="keyTeeth" fill="url(#keySteel)" stroke="#1b1d26" stroke-width="1.2">
+        <rect x="102" y="45" width="11" height="15" rx="2"/>
+        <rect x="117" y="45" width="11" height="10" rx="2"/>
+        <rect x="132" y="45" width="11" height="17" rx="2"/>
+        <rect x="147" y="45" width="11" height="12" rx="2"/>
+      </g>
+      <!-- Crimson collar ring -->
+      <rect x="61" y="26" width="9" height="26" rx="3.5" fill="#ee0000" stroke="#7a0000" stroke-width="1.2"/>
+      <!-- Key bow head (clean solid crimson + matte black, no number/text) -->
+      <circle cx="38" cy="39" r="29" fill="url(#keySteel)" stroke="#1b1d26" stroke-width="1.6"/>
+      <circle cx="38" cy="39" r="22.5" fill="#ee0000"/>
+      <circle cx="38" cy="39" r="16.5" fill="#111118" stroke="rgba(255,255,255,0.28)" stroke-width="1"/>
+      <circle cx="38" cy="39" r="6" fill="#08080a"/>
+    </svg>
+  </div>
+</div>
+
+<!-- ===== Live 2.5D Rigged Cartoon Tux (Neutral -> Angry + Real 3D Parallax NO) ===== -->
+<div id="tuxPeeker" aria-hidden="true">
+  <div class="tux-rim-glow" id="tuxGlow"></div>
+  <svg id="tuxRig" viewBox="0 0 180 198" fill="none">
+    <defs>
+      <linearGradient id="txHeadFill" x1="36" y1="18" x2="144" y2="152" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#2b303c"/>
+        <stop offset="46%" stop-color="#181b22"/>
+        <stop offset="100%" stop-color="#0f1116"/>
+      </linearGradient>
+      <linearGradient id="txNeckFill" x1="50" y1="130" x2="130" y2="198" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#16181f"/>
+        <stop offset="100%" stop-color="#101217"/>
+      </linearGradient>
+      <linearGradient id="txWhiteFace" x1="90" y1="48" x2="90" y2="146" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#ffffff"/>
+        <stop offset="78%" stop-color="#f5f7fb"/>
+        <stop offset="100%" stop-color="#dce2ec"/>
+      </linearGradient>
+      <linearGradient id="txBeakTopGrad" x1="90" y1="88" x2="90" y2="118" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#ffd05a"/>
+        <stop offset="55%" stop-color="#f59e0b"/>
+        <stop offset="100%" stop-color="#c96a08"/>
+      </linearGradient>
+      <linearGradient id="txBeakBotGrad" x1="90" y1="104" x2="90" y2="124" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#f59e0b"/>
+        <stop offset="100%" stop-color="#b45309"/>
+      </linearGradient>
+      <clipPath id="txEyeClipL">
+        <ellipse id="txEyeClipShapeL" cx="70" cy="83" rx="14.5" ry="15.5"/>
+      </clipPath>
+      <clipPath id="txEyeClipR">
+        <ellipse id="txEyeClipShapeR" cx="110" cy="83" rx="14.5" ry="15.5"/>
+      </clipPath>
+    </defs>
+
+    <!-- Slightly plumper neck anchored flush to very bottom edge y=198 (never floats!) -->
+    <g id="txNeckGroup">
+      <path d="M51 127 C51 149 46 175 44 198 L136 198 C134 175 129 149 129 127 Z" fill="url(#txNeckFill)" stroke="#090a0d" stroke-width="4.2" stroke-linejoin="round"/>
+      <!-- Clean white throat patch tapering cleanly straight down to bottom border -->
+      <path d="M63 128 C64 150 61 176 58 198 L122 198 C119 176 116 150 117 128 Z" fill="#f5f7fb"/>
+      <!-- Soft chin cast shadow right underneath head -->
+      <path id="txChinShadow" d="M62 128 Q90 150 118 128 L117 141 Q90 158 63 141 Z" fill="#c9d2e0" opacity="0.9"/>
+      <!-- Subtle glossy edge highlight along left black neck band -->
+      <path d="M56 136 C56 158 53 178 51 196" stroke="#3c4352" stroke-width="2.6" stroke-linecap="round" opacity="0.55"/>
+    </g>
+
+    <!-- Full Articulated Head (true 2.5D parallax on every internal feature!) -->
+    <g id="txHead">
+      <!-- Gently plumper head dome & cheeks (still sleek, not overly chubby!) -->
+      <path id="txSkull" d="M90 15 C51 15 30 41 30 74 C30 86 24 97 29 111 C35 128 56 143 90 143 C124 143 145 128 151 111 C156 97 150 86 150 74 C150 41 129 15 90 15 Z" fill="url(#txHeadFill)" stroke="#090a0d" stroke-width="4.4" stroke-linejoin="round"/>
+
+      <!-- Crisp iconic snowy-white Tux face mask (asymmetric parallax as head turns!) -->
+      <path id="txFaceMask" d="M90 66 C80 51 64 48 52 58 C42 66 41 82 46 94 C38 102 38 115 49 125 C62 135 76 139 90 139 C104 139 118 135 131 125 C142 115 142 102 134 94 C139 82 138 66 128 58 C116 48 100 51 90 66 Z" fill="url(#txWhiteFace)"/>
+
+      <!-- Subtle angry brow crease shadows between the eyes -->
+      <g id="txCrease" stroke="#181b22" stroke-linecap="round" opacity="0">
+        <path d="M85.5 72 L87.5 83" stroke-width="1.8"/>
+        <path d="M94.5 72 L92.5 83" stroke-width="1.8"/>
+        <path d="M89.8 75 L90.2 84" stroke-width="1.5"/>
+      </g>
+
+      <!-- Left Eye (with clipPath upper eyelid for seamless neutral -> blink -> angry morph!) -->
+      <g id="txEyeL">
+        <ellipse id="txScleraL" cx="70" cy="83" rx="14.5" ry="15.5" fill="#ffffff" stroke="#101218" stroke-width="2.6"/>
+        <g clip-path="url(#txEyeClipL)">
+          <g id="txPupilL">
+            <ellipse cx="71.5" cy="84" rx="6.6" ry="7.6" fill="#0d0f14"/>
+            <circle cx="69" cy="80.5" r="2.7" fill="#ffffff"/>
+            <circle cx="74" cy="86.5" r="1.2" fill="#ffffff" opacity="0.65"/>
+          </g>
+          <!-- Animated upper eyelid (slides down smoothly from neutral -> angry or blink) -->
+          <path id="txLidL" d="M52 54 L88 54 L88 64 L52 64 Z" fill="#171a21" stroke="#0b0c10" stroke-width="2.4" stroke-linejoin="round"/>
+        </g>
+        <!-- Crisp subtle lower tension crease when angry -->
+        <path id="txUnderL" d="M60 99 Q70 103 80 99" stroke="#2c313d" stroke-width="1.8" stroke-linecap="round" fill="none" opacity="0"/>
+      </g>
+
+      <!-- Right Eye -->
+      <g id="txEyeR">
+        <ellipse id="txScleraR" cx="110" cy="83" rx="14.5" ry="15.5" fill="#ffffff" stroke="#101218" stroke-width="2.6"/>
+        <g clip-path="url(#txEyeClipR)">
+          <g id="txPupilR">
+            <ellipse cx="108.5" cy="84" rx="6.6" ry="7.6" fill="#0d0f14"/>
+            <circle cx="106" cy="80.5" r="2.7" fill="#ffffff"/>
+            <circle cx="111" cy="86.5" r="1.2" fill="#ffffff" opacity="0.65"/>
+          </g>
+          <path id="txLidR" d="M92 54 L128 54 L128 64 L92 64 Z" fill="#171a21" stroke="#0b0c10" stroke-width="2.4" stroke-linejoin="round"/>
+        </g>
+        <path id="txUnderR" d="M100 99 Q110 103 120 99" stroke="#2c313d" stroke-width="1.8" stroke-linecap="round" fill="none" opacity="0"/>
+      </g>
+
+      <!-- Articulated Expressive Eyebrows -->
+      <path id="txBrowL" d="M52 68 Q67 60 83 68" stroke="#0d0f14" stroke-width="5.2" stroke-linecap="round" fill="none"/>
+      <path id="txBrowR" d="M97 68 Q113 60 128 68" stroke="#0d0f14" stroke-width="5.2" stroke-linecap="round" fill="none"/>
+
+      <!-- True 2.5D Sculpted Orange-Gold Beak (tip has 1.85x parallax vs base!) -->
+      <g id="txBeakGroup">
+        <path id="txBeakBot" d="M62 105 Q90 124 118 105 Q90 116 62 105 Z" fill="url(#txBeakBotGrad)" stroke="#4c2305" stroke-width="2.6" stroke-linejoin="round"/>
+        <path id="txBeakTop" d="M60 105 Q78 96 90 88 Q102 96 120 105 Q104 110 90 110 Q76 110 60 105 Z" fill="url(#txBeakTopGrad)" stroke="#4c2305" stroke-width="2.6" stroke-linejoin="round"/>
+        <!-- Glossy center beak ridge highlight -->
+        <path id="txBeakRidge" d="M90 91 L87 103" stroke="#fff3c4" stroke-width="2.8" stroke-linecap="round" opacity="0.72"/>
+        <!-- Nostrils -->
+        <ellipse id="txNosL" cx="84.5" cy="98" rx="1.5" ry="2.2" transform="rotate(-14 84.5 98)" fill="#5c2805"/>
+        <ellipse id="txNosR" cx="95.5" cy="98" rx="1.5" ry="2.2" transform="rotate(14 95.5 98)" fill="#5c2805"/>
+        <!-- Morphing mouth line (calm -> stern frown) -->
+        <path id="txMouth" d="M62 105 Q90 107 118 105" stroke="#4c2305" stroke-width="2.8" stroke-linecap="round" fill="none"/>
+      </g>
+    </g>
+  </svg>
+</div>
+
+<!-- ===== Full-Screen Intense Light Flood ===== -->
+<div id="lightFlood" aria-hidden="true"></div>
+
+<!-- ===== Concept Main Page After Light Fills Screen ===== -->
+<main id="mainPage" hidden>
+  <div class="main-card">
+    <svg class="main-hat" viewBox="20 20 280 170" aria-hidden="true">
+      <path d="M87 79C56 80 30 88 26 102C20 136 82 174 174 180C248 185 298 160 294 130C290 108 260 100 240 98Z" fill="#ee0000"/>
+      <path d="M80 100L99 46C104 32 118 26 134 31C144 34 150 40 158 35C168 28 180 26 198 32C216 38 228 47 232 62L244 118C166 142 100 128 80 100Z" fill="#ee0000"/>
+      <path d="M87 80C106 106 168 122 240 99L244 118C166 142 100 128 80 100Z" fill="#111115"/>
+    </svg>
+    <span class="main-badge">Treasure Unlocked</span>
+    <h2 id="welcomeTitle">Welcome!</h2>
+    <p>You made it past Tux and unlocked the Red Hat Treasure Box. This placeholder represents your main hunt page after the light clears.</p>
+    <button type="button" class="replay-btn" id="replayBtn">Lock &amp; Replay Animation</button>
+  </div>
+</main>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const prefersReduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const ROLE_CREDS = {
+  admin: { pass: '1234', dest: './Admin%20page.html', label: 'Admin' },
+  user:  { pass: '1234', dest: './team-app.html',     label: 'User' }
+};
+
+const loginStage = $('loginStage');
+const loginForm = $('loginForm');
+const usernameEl = $('username');
+const passwordEl = $('password');
+const pwToggle = $('pwToggle');
+const errPill = $('errPill');
+const errTxt = $('errTxt');
+const loginBtn = $('loginBtn');
+
+const chestStage = $('chestStage');
+const chestBox = $('chestBox');
+const keyClip = $('keyClip');
+const keyEl = $('keyEl');
+const keyTeeth = $('keyTeeth');
+const lightFlood = $('lightFlood');
+
+const tuxPeeker = $('tuxPeeker');
+const tuxGlow = $('tuxGlow');
+const txHead = $('txHead');
+const txNeckGroup = $('txNeckGroup');
+const txFaceMask = $('txFaceMask');
+const txCrease = $('txCrease');
+const txEyeL = $('txEyeL');
+const txEyeR = $('txEyeR');
+const txPupilL = $('txPupilL');
+const txPupilR = $('txPupilR');
+const txLidL = $('txLidL');
+const txLidR = $('txLidR');
+const txUnderL = $('txUnderL');
+const txUnderR = $('txUnderR');
+const txBrowL = $('txBrowL');
+const txBrowR = $('txBrowR');
+const txBeakTop = $('txBeakTop');
+const txBeakBot = $('txBeakBot');
+const txBeakRidge = $('txBeakRidge');
+const txNosL = $('txNosL');
+const txNosR = $('txNosR');
+const txMouth = $('txMouth');
+const txChinShadow = $('txChinShadow');
+let tuxRaf = 0;
+
+/* Live 2.5D pose solver: yaw (-1..+1), pitch (-1..+1), angry (0..1), blink (0..1) */
+const lerp = (a, b, t) => a + (b - a) * t;
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const easeInOutCubic = (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
+
+function applyTuxPose({ yaw = 0, pitch = 0, angry = 0, blink = 0 }) {
+  const y = clamp(yaw, -1, 1);
+  const p = clamp(pitch, -1, 1);
+  const a = clamp(angry, 0, 1);
+  const bl = clamp(blink, 0, 1);
+
+  // Subtle full-head sway & chin tilt while base neck stays locked to bottom edge
+  const headRot = y * 4.6;
+  const headShiftX = y * 3.8;
+  const headShiftY = p * 4.2 + a * 2.2;
+  txHead.setAttribute('transform', `translate(${headShiftX.toFixed(2)}, ${headShiftY.toFixed(2)}) rotate(${headRot.toFixed(2)} 90 132)`);
+  txNeckGroup.setAttribute('transform', `translate(${(y * 1.4).toFixed(2)}, 0)`);
+
+  // White face mask shifts with 3D parallax + stretches on trailing cheek
+  const mx = y * 11.5;
+  const mStretch = 1 - Math.abs(y) * 0.05;
+  txFaceMask.setAttribute('transform', `translate(${(mx + 90 * (1 - mStretch)).toFixed(2)}, ${(p * 2.6).toFixed(2)}) scale(${mStretch.toFixed(3)}, 1)`);
+  txChinShadow.setAttribute('transform', `translate(${(y * 6.5).toFixed(2)}, ${(a * 1.2).toFixed(2)})`);
+
+  // Eyes: foreshorten far eye, widen near eye, shift with head turn
+  const exBase = y * 13.0;
+  const eyBase = p * 3.5 + a * 1.2;
+  const scaleXL = 1 - Math.max(0, -y) * 0.22 + Math.max(0, y) * 0.04;
+  const scaleXR = 1 - Math.max(0, y) * 0.22 + Math.max(0, -y) * 0.04;
+  txEyeL.setAttribute('transform', `translate(${(exBase + 70 * (1 - scaleXL)).toFixed(2)}, ${eyBase.toFixed(2)}) scale(${scaleXL.toFixed(3)}, 1)`);
+  txEyeR.setAttribute('transform', `translate(${(exBase + 110 * (1 - scaleXR)).toFixed(2)}, ${eyBase.toFixed(2)}) scale(${scaleXR.toFixed(3)}, 1)`);
+
+  // Pupils subtly counter-track so Tux keeps staring STRAIGHT AT YOU while shaking his head!
+  const pxOff = -y * 3.2;
+  const pyOff = -p * 1.6 + a * 1.1;
+  const pScale = 1 - a * 0.12;
+  txPupilL.setAttribute('transform', `translate(${(pxOff + 71.5 * (1 - pScale)).toFixed(2)}, ${(pyOff + 84 * (1 - pScale)).toFixed(2)}) scale(${pScale.toFixed(3)})`);
+  txPupilR.setAttribute('transform', `translate(${(pxOff + 108.5 * (1 - pScale)).toFixed(2)}, ${(pyOff + 84 * (1 - pScale)).toFixed(2)}) scale(${pScale.toFixed(3)})`);
+
+  // Upper eyelids: neutral (open above eye) -> angry slanted glare -> full blink close
+  const lOut = lerp(63, 72.5, a) + bl * 38;
+  const lIn  = lerp(63, 82.8, a) + bl * 38;
+  txLidL.setAttribute('d', `M52 52 L88 52 L88 ${Math.min(101, lIn).toFixed(1)} L52 ${Math.min(101, lOut).toFixed(1)} Z`);
+  txLidR.setAttribute('d', `M92 52 L128 52 L128 ${Math.min(101, lOut).toFixed(1)} L92 ${Math.min(101, lIn).toFixed(1)} Z`);
+
+  // Subtle angry brow creases & lower-lid scowl lines
+  txCrease.setAttribute('opacity', (a * 0.85).toFixed(2));
+  txCrease.setAttribute('transform', `translate(${(y * 14).toFixed(2)}, ${(p * 3).toFixed(2)})`);
+  txUnderL.setAttribute('opacity', (a * 0.82 * (1 - bl * 0.8)).toFixed(2));
+  txUnderR.setAttribute('opacity', (a * 0.82 * (1 - bl * 0.8)).toFixed(2));
+
+  // Eyebrows morph smoothly from calm flat neutral arch -> sharp furious V-scowl!
+  const bShiftX = y * 13.5;
+  const bShiftY = p * 3.2;
+  const bLOutY = lerp(64, 68, a);
+  const bLMidY = lerp(57.5, 65.5, a);
+  const bLInY  = lerp(63, 78.5, a);
+  const bROutY = lerp(64, 68, a);
+  const bRMidY = lerp(57.5, 65.5, a);
+  const bRInY  = lerp(63, 78.5, a);
+  txBrowL.setAttribute('d', `M52 ${bLOutY.toFixed(1)} Q67 ${bLMidY.toFixed(1)} 83 ${bLInY.toFixed(1)}`);
+  txBrowR.setAttribute('d', `M97 ${bRInY.toFixed(1)} Q113 ${bRMidY.toFixed(1)} 128 ${bROutY.toFixed(1)}`);
+  txBrowL.setAttribute('transform', `translate(${bShiftX.toFixed(2)}, ${bShiftY.toFixed(2)})`);
+  txBrowR.setAttribute('transform', `translate(${bShiftX.toFixed(2)}, ${bShiftY.toFixed(2)})`);
+
+  // True 2.5D BEAK parallax: base moves 1.25x, ridge/tip moves 1.95x!
+  const bBaseX = 90 + y * 14.5;
+  const bTipX  = 90 + y * 23.5;
+  const bBaseY = 104 + p * 4.2;
+  const bApexY = lerp(89, 91, a) + p * 3.5;
+  const bSpanL = 29 * (1 - Math.max(0, -y) * 0.28 + Math.max(0, y) * 0.08);
+  const bSpanR = 29 * (1 - Math.max(0, y) * 0.28 + Math.max(0, -y) * 0.08);
+  const cornerDrop = lerp(0, 7.2, a); // Neutral flat -> angry frown!
+  const midLift = lerp(1.5, -2.5, a);
+  const lx = bBaseX - bSpanL;
+  const rx = bBaseX + bSpanR;
+  const cornerY = bBaseY + cornerDrop;
+  const midY = bBaseY + midLift;
+  const botTipY = bBaseY + lerp(16.5, 19.5, a);
+
+  txBeakBot.setAttribute('d', `M${(lx + 2).toFixed(1)} ${cornerY.toFixed(1)} Q${bTipX.toFixed(1)} ${botTipY.toFixed(1)} ${(rx - 2).toFixed(1)} ${cornerY.toFixed(1)} Q${bTipX.toFixed(1)} ${(midY + 6.5).toFixed(1)} ${(lx + 2).toFixed(1)} ${cornerY.toFixed(1)} Z`);
+  txBeakTop.setAttribute('d', `M${lx.toFixed(1)} ${cornerY.toFixed(1)} Q${lerp(lx, bTipX, 0.55).toFixed(1)} ${(bApexY + 6).toFixed(1)} ${bTipX.toFixed(1)} ${bApexY.toFixed(1)} Q${lerp(rx, bTipX, 0.55).toFixed(1)} ${(bApexY + 6).toFixed(1)} ${rx.toFixed(1)} ${cornerY.toFixed(1)} Q${bTipX.toFixed(1)} ${midY.toFixed(1)} ${lx.toFixed(1)} ${cornerY.toFixed(1)} Z`);
+  txMouth.setAttribute('d', `M${(lx + 1).toFixed(1)} ${cornerY.toFixed(1)} Q${bTipX.toFixed(1)} ${(midY - 0.5).toFixed(1)} ${(rx - 1).toFixed(1)} ${cornerY.toFixed(1)}`);
+  txBeakRidge.setAttribute('d', `M${lerp(bBaseX, bTipX, 0.72).toFixed(1)} ${(bApexY + 3).toFixed(1)} L${lerp(bBaseX, bTipX, 0.92).toFixed(1)} ${(midY - 2).toFixed(1)}`);
+  txNosL.setAttribute('cx', (lerp(bBaseX, bTipX, 0.65) - 5.2).toFixed(1));
+  txNosL.setAttribute('cy', (bApexY + 8.5).toFixed(1));
+  txNosR.setAttribute('cx', (lerp(bBaseX, bTipX, 0.65) + 5.2).toFixed(1));
+  txNosR.setAttribute('cy', (bApexY + 8.5).toFixed(1));
+
+  // Subtle crimson backlight ramps up ONLY as Tux gets angry
+  tuxGlow.style.opacity = (a * 0.92).toFixed(2);
+}
+applyTuxPose({ yaw: 0, pitch: 0, angry: 0, blink: 0 });
+
+const mainPage = $('mainPage');
+const welcomeTitle = $('welcomeTitle');
+const replayBtn = $('replayBtn');
+
+let isBusy = false;
+
+/* ===== Canvas 2D Volumetric Light Rays + Forge Sparks ===== */
+const fx = $('fxCanvas');
+const fxc = fx.getContext('2d');
+let fxW = 0, fxH = 0, fxRaf = 0, particles = [], beam = null;
+
+function resizeFx() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  fxW = window.innerWidth;
+  fxH = window.innerHeight;
+  fx.width = fxW * dpr;
+  fx.height = fxH * dpr;
+  fxc.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+resizeFx();
+addEventListener('resize', resizeFx);
+
+function spawnParticles(x, y, count, colors, sMin, sMax, lMin, lMax, size) {
+  for (let i = 0; i < count; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const sp = sMin + Math.random() * (sMax - sMin);
+    particles.push({
+      x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+      life: 0, max: lMin + Math.random() * (lMax - lMin),
+      r: size * (0.55 + Math.random() * 0.9),
+      color: colors[i % colors.length],
+      drag: 0.93
+    });
+  }
+  runFx();
+}
+
+function runFx() {
+  if (fxRaf) return;
+  let last = performance.now();
+  const tick = (now) => {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    fxc.clearRect(0, 0, fxW, fxH);
+
+    if (beam && beam.alpha > 0.01) {
+      fxc.save();
+      fxc.translate(beam.x, beam.y);
+      fxc.rotate(beam.rot);
+      fxc.globalCompositeOperation = 'lighter';
+      const rays = 16;
+      for (let i = 0; i < rays; i++) {
+        const ang = (i / rays) * Math.PI * 2;
+        const spread = i % 2 === 0 ? 0.12 : 0.055;
+        const g = fxc.createRadialGradient(0, 0, 4, 0, 0, beam.radius);
+        g.addColorStop(0, `rgba(255,255,252,${beam.alpha * 0.85})`);
+        g.addColorStop(0.38, `rgba(255,235,175,${beam.alpha * 0.45})`);
+        g.addColorStop(1, 'rgba(255,210,130,0)');
+        fxc.fillStyle = g;
+        fxc.beginPath();
+        fxc.moveTo(0, 0);
+        fxc.arc(0, 0, beam.radius, ang - spread, ang + spread);
+        fxc.closePath();
+        fxc.fill();
+      }
+      fxc.restore();
+    }
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.life += dt;
+      if (p.life >= p.max) { particles.splice(i, 1); continue; }
+      p.vx *= p.drag;
+      p.vy *= p.drag;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      const t = 1 - p.life / p.max;
+      fxc.globalAlpha = t;
+      fxc.fillStyle = p.color;
+      fxc.beginPath();
+      fxc.arc(p.x, p.y, p.r * Math.max(0.3, t), 0, Math.PI * 2);
+      fxc.fill();
+    }
+    fxc.globalAlpha = 1;
+
+    if (particles.length || (beam && beam.alpha > 0.01)) {
+      fxRaf = requestAnimationFrame(tick);
+    } else {
+      fxRaf = 0;
+      fxc.clearRect(0, 0, fxW, fxH);
+    }
+  };
+  fxRaf = requestAnimationFrame(tick);
+}
+
+/* ===== Helpers ===== */
+function clearErr() {
+  errPill.classList.remove('show');
+  usernameEl.classList.remove('is-bad');
+  passwordEl.classList.remove('is-bad');
+}
+function showErr(msg) {
+  errTxt.textContent = msg;
+  errPill.classList.add('show');
+}
+function killAnims(el) { el.getAnimations?.().forEach((a) => a.cancel()); }
+
+pwToggle.addEventListener('click', () => {
+  const show = passwordEl.type === 'password';
+  passwordEl.type = show ? 'text' : 'password';
+  pwToggle.textContent = show ? 'Hide' : 'Show';
+  passwordEl.focus();
+});
+usernameEl.addEventListener('input', clearErr);
+passwordEl.addEventListener('input', clearErr);
+
+function forgeKeyLook(user, pass) {
+  const src = (pass || '2026').padEnd(4, '7');
+  const heights = [0, 1, 2, 3].map((i) => 8 + (src.charCodeAt(i % src.length) % 6) * 2.1);
+  keyTeeth.innerHTML = heights
+    .map((h, i) => `<rect x="${102 + i * 15}" y="45" width="11" height="${h.toFixed(1)}" rx="2"/>`)
+    .join('');
+}
+
+function resetAll() {
+  isBusy = false;
+  loginBtn.disabled = false;
+  beam = null;
+  particles.length = 0;
+  if (fxRaf) { cancelAnimationFrame(fxRaf); fxRaf = 0; fxc.clearRect(0, 0, fxW, fxH); }
+
+  loginStage.hidden = false;
+  loginStage.classList.remove('is-unlocking', 'is-error');
+  mainPage.hidden = true;
+  mainPage.classList.remove('entering');
+  clearErr();
+
+  [chestStage, chestBox, keyEl, lightFlood,
+   tuxPeeker].forEach(killAnims);
+
+  chestStage.className = '';
+  chestStage.style.opacity = '0';
+  chestStage.style.transform = 'translate(-50%, -50%) scale(0.42)';
+  keyClip.style.clipPath = 'none';
+  keyEl.style.opacity = '0';
+  lightFlood.style.opacity = '0';
+  lightFlood.style.clipPath = 'none';
+  if (tuxRaf) { cancelAnimationFrame(tuxRaf); tuxRaf = 0; }
+  tuxPeeker.style.opacity = '0';
+  tuxPeeker.style.transform = 'translate3d(0, 106%, 0)';
+  applyTuxPose({ yaw: 0, pitch: 0, angry: 0, blink: 0 });
+  document.querySelectorAll('.merge-token').forEach((n) => n.remove());
+}
+
+/* ===== WRONG LOGIN: Tux Rises NEUTRAL -> Morphs ANGRY -> Smooth 60-120fps 2.5D Head-Shake "NO" ===== */
+function playTuxNo(msg, badUser, badPass) {
+  isBusy = true;
+  loginBtn.disabled = true;
+  usernameEl.classList.toggle('is-bad', badUser);
+  passwordEl.classList.toggle('is-bad', badPass);
+  showErr(msg);
+  loginStage.classList.add('is-error');
+  navigator.vibrate?.([40, 45, 40]);
+
+  if (tuxRaf) { cancelAnimationFrame(tuxRaf); tuxRaf = 0; }
+  killAnims(tuxPeeker);
+
+  if (prefersReduced()) {
+    setTimeout(() => {
+      loginStage.classList.remove('is-error');
+      loginBtn.disabled = false;
+      isBusy = false;
+    }, 900);
+    return;
+  }
+
+  // Timeline (ms):
+  //   0..360   Rise smoothly straight out of bottom edge (NORMAL neutral face)
+  // 360..600   Calm beat + natural blink
+  // 600..960   Smooth facial expression morph: NEUTRAL -> ANGRY!
+  // 960..2260  Continuous sinusoidal 2.5D head-shake "NO" (eye counter-tracking + beak parallax)
+  // 2260..2500 Stern glare hold
+  // 2500..2860 Duck cleanly straight down beneath bottom edge
+  const TOTAL = 2860;
+  const t0 = performance.now();
+  tuxPeeker.style.opacity = '1';
+  applyTuxPose({ yaw: 0, pitch: 0, angry: 0, blink: 0 });
+
+  const finish = () => {
+    tuxRaf = 0;
+    tuxPeeker.style.opacity = '0';
+    tuxPeeker.style.transform = 'translate3d(0, 106%, 0)';
+    applyTuxPose({ yaw: 0, pitch: 0, angry: 0, blink: 0 });
+    loginStage.classList.remove('is-error');
+    loginBtn.disabled = false;
+    isBusy = false;
+    (badUser ? usernameEl : passwordEl).focus();
+  };
+
+  const frame = (now) => {
+    const t = now - t0;
+    if (t >= TOTAL) { finish(); return; }
+
+    // 1. Vertical slide flush out of bottom border (never floats!)
+    let ty = 0;
+    if (t < 360) {
+      const u = t / 360;
+      const e = 1 - Math.pow(1 - u, 3.2);
+      // Slight gentle overshoot tucked inside bottom -8px spare neck
+      const overshoot = u > 0.65 ? Math.sin(((u - 0.65) / 0.35) * Math.PI) * -5 : 0;
+      ty = (1 - e) * 106;
+      tuxPeeker.style.transform = `translate3d(0, calc(${ty.toFixed(2)}% + ${overshoot.toFixed(2)}px), 0)`;
+    } else if (t >= 2500) {
+      const u = (t - 2500) / 360;
+      ty = easeInOutCubic(u) * 108;
+      tuxPeeker.style.transform = `translate3d(0, ${ty.toFixed(2)}%, 0)`;
+    } else {
+      tuxPeeker.style.transform = 'translate3d(0, 0px, 0)';
+    }
+
+    // 2. Natural quick blink during neutral moment (410..555ms)
+    let blink = 0;
+    if (t >= 410 && t <= 555) {
+      const u = (t - 410) / 145;
+      blink = Math.sin(u * Math.PI);
+    }
+
+    // 3. Smooth expression morph: NEUTRAL (0) -> ANGRY (1) over 600..960ms
+    let angry = 0;
+    if (t >= 600 && t < 960) {
+      angry = easeInOutCubic((t - 600) / 360);
+    } else if (t >= 960 && t < 2680) {
+      angry = 1;
+    } else if (t >= 2680) {
+      angry = 1 - easeOutCubic((t - 2680) / 180);
+    }
+
+    // 4. Genuine smooth continuous 2.5D head-shake "NO" (960..2260ms, 2.5 full swings!)
+    let yaw = 0;
+    let pitch = 0;
+    if (t >= 520 && t < 960) {
+      // Subtle curious head tilt right as he locks eyes and gets annoyed
+      const u = (t - 520) / 440;
+      pitch = Math.sin(u * Math.PI) * 0.25;
+    } else if (t >= 960 && t < 2260) {
+      const u = (t - 960) / 1300;
+      // Smooth bell envelope so shake accelerates and decelerates organically
+      const env = Math.sin(Math.min(1, u * 1.0) * Math.PI);
+      const sharpEnv = Math.pow(env, 0.55);
+      yaw = -Math.sin(u * Math.PI * 5.0) * 0.96 * sharpEnv;
+      pitch = Math.cos(u * Math.PI * 10.0) * 0.14 * sharpEnv + 0.18 * angry;
+    } else if (t >= 2260) {
+      pitch = 0.18 * angry;
+    }
+
+    applyTuxPose({ yaw, pitch, angry, blink });
+    tuxRaf = requestAnimationFrame(frame);
+  };
+
+  tuxRaf = requestAnimationFrame(frame);
+}
+
+/* ===== CORRECT LOGIN: Text Merges into Key -> Travels to Red Chest -> Black Keyhole -> Rotates RIGHT -> Opens -> Intense Light -> Main Page ===== */
+async function playTreasureUnlock(user, pass, roleKey) {
+  isBusy = true;
+  loginBtn.disabled = true;
+  clearErr();
+  usernameEl.blur();
+  passwordEl.blur();
+
+  const target = ROLE_CREDS[roleKey] || ROLE_CREDS.user;
+  const finishRedirect = () => {
+    if (roleKey === 'user') {
+      try {
+        const existing = JSON.parse(localStorage.getItem('rhth-progress-RH-2026-0001') || 'null');
+        const session = existing || { id: 'RH-2026-0001', done: 1, pts: 150, stage: 'sealed', q: 0, lock: 0, t0: 0 };
+        localStorage.setItem('rhth-player', JSON.stringify(session));
+      } catch (err) {}
+    }
+    window.location.href = target.dest;
+  };
+
+  welcomeTitle.textContent = `Welcome, ${user}!`;
+  if (prefersReduced()) {
+    finishRedirect();
+    return;
+  }
+
+  forgeKeyLook(user, pass);
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const uRect = $('userBox').getBoundingClientRect();
+  const pRect = $('passBox').getBoundingClientRect();
+
+  // Merge point cleanly below where the red chest lands
+  const chestTopY = vh * 0.42;
+  const mergeX = vw / 2;
+  const mergeY = Math.min(vh - 82, chestTopY + 180);
+
+  // Step 1: Username & Password literally lift OUT of their text boxes!
+  const uTok = document.createElement('div');
+  uTok.className = 'merge-token user';
+  uTok.textContent = user;
+  Object.assign(uTok.style, { width: uRect.width + 'px', height: uRect.height + 'px', transform: `translate(${uRect.left}px, ${uRect.top}px)` });
+
+  const pTok = document.createElement('div');
+  pTok.className = 'merge-token pass';
+  pTok.textContent = '•'.repeat(Math.min(pass.length, 8));
+  Object.assign(pTok.style, { width: pRect.width + 'px', height: pRect.height + 'px', transform: `translate(${pRect.left}px, ${pRect.top}px)` });
+  document.body.append(uTok, pTok);
+
+  // Fade login card away as the credentials leave it
+  loginStage.classList.add('is-unlocking');
+
+  // Red treasure chest arrives smoothly at center stage
+  chestStage.style.top = `${chestTopY}px`;
+  chestStage.animate([
+    { opacity: 0, transform: 'translate(-50%, -44%) scale(0.55)' },
+    { opacity: 1, transform: 'translate(-50%, -50%) scale(1.06)', offset: 0.72 },
+    { opacity: 1, transform: 'translate(-50%, -50%) scale(1)' }
+  ], { duration: 760, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' });
+
+  // Username & password converge and MERGE right at the forge point
+  const m1 = uTok.animate([
+    { transform: `translate(${uRect.left}px, ${uRect.top}px) scale(1)`, opacity: 1 },
+    { transform: `translate(${mergeX - 110}px, ${mergeY - 24}px) scale(0.56) rotate(-6deg)`, opacity: 0.96, offset: 0.68 },
+    { transform: `translate(${mergeX - 70}px, ${mergeY - 24}px) scale(0.18)`, opacity: 0 }
+  ], { duration: 640, easing: 'cubic-bezier(0.52, 0, 0.2, 1)', fill: 'forwards' });
+
+  const m2 = pTok.animate([
+    { transform: `translate(${pRect.left}px, ${pRect.top}px) scale(1)`, opacity: 1 },
+    { transform: `translate(${mergeX + 10}px, ${mergeY - 24}px) scale(0.56) rotate(6deg)`, opacity: 0.96, offset: 0.68 },
+    { transform: `translate(${mergeX - 8}px, ${mergeY - 24}px) scale(0.18)`, opacity: 0 }
+  ], { duration: 640, easing: 'cubic-bezier(0.52, 0, 0.2, 1)', fill: 'forwards' });
+
+  await Promise.all([m1.finished, m2.finished]);
+  uTok.remove();
+  pTok.remove();
+
+  // Metallic burst right as Username + Password become the Key
+  spawnParticles(mergeX, mergeY, 26, ['#ffffff', '#ffd980', '#ff4444'], 70, 220, 0.36, 0.68, 2.8);
+
+  // Step 2: Reveal the forged Key cleanly horizontally so user sees it formed!
+  const hX = mergeX - 93, hY = mergeY - 39;
+  keyClip.style.clipPath = 'none';
+  keyEl.style.opacity = '1';
+  await keyEl.animate([
+    { opacity: 0, transform: `translate(${hX}px, ${hY}px) scale(0.32) rotate(0deg)` },
+    { opacity: 1, transform: `translate(${hX}px, ${hY}px) scale(1.08) rotate(0deg)`, offset: 0.52 },
+    { opacity: 1, transform: `translate(${hX}px, ${hY}px) scale(1) rotate(0deg)` }
+  ], { duration: 480, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' }).finished;
+
+  await wait(160);
+
+  // Measure the pure matte-black keyhole exact center
+  const khRect = $('khAnchor').getBoundingClientRect();
+  const khX = khRect.left + khRect.width / 2;
+  const khY = khRect.top + khRect.height / 2;
+  const alignX = khX - 38, alignY = khY - 39;
+
+  // Step 3: Key travels upward and slides INTO the black keyhole (blade clipped inside; bow STAYS seated in the lock!)
+  keyClip.style.clipPath = `inset(${Math.max(0, khY - 12)}px 0px 0px 0px)`;
+  await keyEl.animate([
+    { opacity: 1, transform: `translate(${hX}px, ${hY}px) scale(1) rotate(0deg)` },
+    { opacity: 1, transform: `translate(${alignX}px, ${alignY + 128}px) scale(0.84) rotate(-90deg)`, offset: 0.5 },
+    { opacity: 1, transform: `translate(${alignX}px, ${alignY + 12}px) scale(0.74) rotate(-90deg)` }
+  ], { duration: 720, easing: 'cubic-bezier(0.32, 0.02, 0.22, 1)', fill: 'forwards' }).finished;
+
+  // Keep the key visibly seated in the black keyhole (only covered once the white light fills the screen)
+  chestBox.animate([
+    { transform: 'scale(1)' },
+    { transform: 'scale(0.955)', offset: 0.4 },
+    { transform: 'scale(1)' }
+  ], { duration: 240, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+
+  // Step 4: Intense seam light cracks across the lid edge!
+  chestStage.classList.add('is-seam');
+  await wait(240);
+
+  // Open the fully-red treasure box lid wide & blast out volumetric light rays!
+  chestStage.classList.add('is-lit', 'is-open');
+
+  const maxR = Math.hypot(Math.max(khX, vw - khX), Math.max(khY, vh - khY)) + 48;
+  beam = { x: khX, y: khY - 12, alpha: 0, radius: 110, rot: 0 };
+  runFx();
+  spawnParticles(khX, khY - 16, 40, ['#ffffff', '#fff2b8', '#ffd166'], 120, 440, 0.7, 1.35, 3.2);
+
+  // Subtle camera push right into the glowing treasure box
+  chestStage.animate([
+    { transform: 'translate(-50%, -50%) scale(1)' },
+    { transform: 'translate(-50%, -52%) scale(1.42)' }
+  ], { duration: 960, easing: 'cubic-bezier(0.32, 0, 0.2, 1)', fill: 'forwards' });
+
+  const rayT0 = performance.now();
+  const rayDur = 900;
+  const tickRays = (now) => {
+    const p = Math.min(1, (now - rayT0) / rayDur);
+    const e = 1 - Math.pow(1 - p, 3);
+    if (beam) {
+      beam.alpha = Math.min(1, p * 1.65) * (p > 0.85 ? 1 - (p - 0.85) / 0.15 : 1);
+      beam.radius = 110 + e * (maxR * 1.08);
+      beam.rot = p * 0.45;
+    }
+    if (p < 1 && isBusy) requestAnimationFrame(tickRays);
+  };
+  requestAnimationFrame(tickRays);
+
+  await wait(240);
+
+  // Step 6: Intense radiant light covers 100% of the screen!
+  lightFlood.style.setProperty('--ox', `${khX}px`);
+  lightFlood.style.setProperty('--oy', `${khY - 10}px`);
+  lightFlood.style.opacity = '1';
+  await lightFlood.animate([
+    { opacity: 0.35, clipPath: `circle(20px at ${khX}px ${khY - 10}px)` },
+    { opacity: 1, clipPath: `circle(${maxR * 0.6}px at ${khX}px ${khY - 10}px)`, offset: 0.5 },
+    { opacity: 1, clipPath: `circle(${maxR}px at ${khX}px ${khY - 10}px)` }
+  ], { duration: 740, easing: 'cubic-bezier(0.4, 0, 0.18, 1)', fill: 'forwards' }).finished;
+
+  // Step 7: Redirect seamlessly underneath the peak white light!
+  beam = null;
+  killAnims(keyEl);
+  keyEl.style.opacity = '0';
+  keyClip.style.clipPath = 'none';
+  finishRedirect();
+}
+
+loginForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  if (isBusy) return;
+  const user = usernameEl.value.trim();
+  const key = user.toLowerCase();
+  const pass = passwordEl.value;
+  const cred = Object.prototype.hasOwnProperty.call(ROLE_CREDS, key) ? ROLE_CREDS[key] : null;
+  const userOk = Boolean(cred);
+  const passOk = Boolean(cred && pass === cred.pass);
+  if (!userOk || !passOk) {
+    const msg = !user && !pass
+      ? 'Enter username and password'
+      : !userOk
+        ? 'Wrong username'
+        : 'Wrong password';
+    playTuxNo(msg, !userOk, !passOk);
+    return;
+  }
+  playTreasureUnlock(user, pass, key);
+});
+
+replayBtn.addEventListener('click', () => {
+  resetAll();
+  passwordEl.value = '';
+  usernameEl.focus();
+});
+</script>
+</body>
+</html>

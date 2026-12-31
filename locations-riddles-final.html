@@ -1,0 +1,1658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Clue Spots — Locations &amp; Riddles Preview</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+
+    :root {
+      --font-ui: 'Inter', system-ui, -apple-system, sans-serif;
+      --font-alt: 'DM Sans', system-ui, -apple-system, sans-serif;
+      --red: #ee0000;
+      --red-dark: #c40000;
+      --canvas: #f5f5f7;
+      --surface: #ffffff;
+      --surface-subtle: #fafafa;
+      --ink: #111111;
+      --ink-secondary: #52525b;
+      --muted: #71717a;
+      --border: #e4e4e7;
+      --border-strong: #d4d4d8;
+      --divider: #f0f0f2;
+      --p1: #16a34a;
+      --p2: #2563eb;
+      --p3: #dc2626;
+      --p1-soft: #f0fdf4;
+      --p2-soft: #eff6ff;
+      --p3-soft: #fef2f2;
+      --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.04);
+      --shadow-menu: 0 14px 36px -12px rgba(0, 0, 0, 0.14), 0 2px 6px rgba(0, 0, 0, 0.05);
+    }
+
+    .shell[data-theme="dark"] {
+      --canvas: #09090b;
+      --surface: #111115;
+      --surface-subtle: #17171d;
+      --ink: #f4f4f5;
+      --ink-secondary: #c4c4cc;
+      --muted: #8b8b96;
+      --border: #26262e;
+      --border-strong: #34343f;
+      --divider: #1f1f26;
+      --p1-soft: rgba(22, 163, 74, 0.14);
+      --p2-soft: rgba(37, 99, 235, 0.14);
+      --p3-soft: rgba(220, 38, 38, 0.14);
+      --shadow-card: 0 10px 30px -16px rgba(0, 0, 0, 0.7);
+      --shadow-menu: 0 18px 40px -12px rgba(0, 0, 0, 0.65);
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--canvas);
+      color: var(--ink);
+      font-family: var(--font-ui);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .shell {
+      min-height: 100vh;
+      background: var(--canvas);
+      padding: 2rem 1.5rem 3.5rem;
+      transition: background 180ms ease;
+    }
+
+    .wrap {
+      max-width: 1360px;
+      margin: 0 auto;
+    }
+
+    /* Main Surface Card (matches Who's Where?) */
+    .main-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: var(--shadow-card);
+      overflow: visible;
+      transition: background 180ms ease, border-color 180ms ease;
+    }
+
+    /* ---------- Hero Header Band ---------- */
+    .hero-band {
+      position: relative;
+      overflow: hidden;
+      border-radius: 13px 13px 0 0;
+      background:
+        linear-gradient(115deg, rgba(238, 0, 0, 0.03) 0%, rgba(255, 255, 255, 0) 42%),
+        var(--surface);
+    }
+
+    .shell[data-theme="dark"] .hero-band {
+      background:
+        linear-gradient(115deg, rgba(238, 0, 0, 0.09) 0%, rgba(17, 17, 21, 0) 44%),
+        var(--surface);
+    }
+
+    .accent-rule {
+      height: 3px;
+      width: 100%;
+      background: linear-gradient(90deg, #ee0000 0%, #ee0000 22%, #18181b 22%, #18181b 100%);
+    }
+
+    .shell[data-theme="dark"] .accent-rule {
+      background: linear-gradient(90deg, #ee0000 0%, #ee0000 22%, #2c2c35 22%, #2c2c35 100%);
+    }
+
+    .hero-art {
+      position: absolute;
+      inset: 3px 0 0;
+      width: 100%;
+      height: calc(100% - 3px);
+      pointer-events: none;
+    }
+
+    .top-utility {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      justify-content: flex-end;
+      padding: 0.85rem 1.65rem 0;
+    }
+
+    .theme-seg {
+      position: relative;
+      appearance: none;
+      border: 1.5px solid #a1a1aa;
+      background: #e4e4e7;
+      border-radius: 999px;
+      padding: 0;
+      display: inline-grid;
+      grid-template-columns: 1fr 1fr;
+      align-items: center;
+      cursor: pointer;
+      width: 62px;
+      height: 30px;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.1);
+      transition: border-color 160ms ease, background 180ms ease;
+    }
+
+    .shell[data-theme="dark"] .theme-seg {
+      background: #272730;
+      border-color: #71717a;
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.45);
+    }
+
+    .theme-seg:hover { border-color: var(--ink); }
+
+    .theme-seg-thumb {
+      position: absolute;
+      top: 2px;
+      left: 3px;
+      width: 23px;
+      height: 23px;
+      border-radius: 999px;
+      background: #ffffff;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.22);
+      transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), background 180ms ease;
+    }
+
+    .shell[data-theme="dark"] .theme-seg-thumb {
+      transform: translateX(30px);
+      background: #f4f4f5;
+      border-color: #ffffff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
+    }
+
+    .theme-seg-icon {
+      position: relative;
+      z-index: 1;
+      width: 13px;
+      height: 13px;
+      justify-self: center;
+      color: var(--red);
+      transition: opacity 160ms ease, transform 180ms ease;
+    }
+
+    .shell[data-theme="light"] .icon-sun { opacity: 1; transform: scale(1); }
+    .shell[data-theme="light"] .icon-moon { opacity: 0; transform: scale(0.5); }
+    .shell[data-theme="dark"] .icon-sun { opacity: 0; transform: scale(0.5); }
+    .shell[data-theme="dark"] .icon-moon { opacity: 1; transform: scale(1); }
+
+    .header-row {
+      position: relative;
+      z-index: 2;
+      padding: 0.45rem 1.65rem 1.55rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1.5rem;
+      flex-wrap: wrap;
+    }
+
+    .title-lockup {
+      padding-left: 0.95rem;
+      border-left: 3.5px solid var(--red);
+    }
+
+    .page-title {
+      margin: 0;
+      font-size: clamp(1.75rem, 2.7vw, 2.28rem);
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      line-height: 1.05;
+      color: var(--ink);
+    }
+
+    .page-title .dot { color: var(--red); }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.58rem;
+      flex-wrap: wrap;
+    }
+
+    .btn-dark {
+      appearance: none;
+      border: 1px solid #18181b;
+      background: #18181b;
+      color: #ffffff;
+      border-radius: 9px;
+      padding: 0.72rem 1.05rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.44rem;
+      font-family: var(--font-ui);
+      font-size: 0.82rem;
+      font-weight: 600;
+      line-height: 1;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 150ms ease, transform 120ms ease;
+    }
+
+    .btn-dark:hover { background: #27272a; }
+    .btn-dark svg { width: 14px; height: 14px; transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1); }
+    .btn-dark:hover svg { transform: rotate(180deg); }
+
+    .shell[data-theme="dark"] .btn-dark {
+      background: #f4f4f5;
+      border-color: #f4f4f5;
+      color: #111111;
+    }
+
+    .shell[data-theme="dark"] .btn-dark:hover { background: #ffffff; }
+
+    .btn-primary {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.44rem;
+      font-family: var(--font-ui);
+      font-size: 0.83rem;
+      font-weight: 700;
+      line-height: 1;
+      padding: 0.74rem 1.18rem;
+      border-radius: 9px;
+      cursor: pointer;
+      white-space: nowrap;
+      background: linear-gradient(180deg, #f31414 0%, #dc0000 100%);
+      color: #ffffff;
+      border: 1px solid #c40000;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 4px 12px -4px rgba(238, 0, 0, 0.42);
+      transition: transform 160ms ease, box-shadow 180ms ease, filter 150ms ease;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.04);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26), 0 8px 20px -6px rgba(238, 0, 0, 0.52);
+    }
+
+    .btn-primary svg { width: 14px; height: 14px; }
+    .btn-primary:active, .btn-dark:active { transform: scale(0.98); }
+
+    /* ---------- Single Clean Toolbar Row ---------- */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.9rem;
+      padding: 0.95rem 1.5rem;
+      border-top: 1px solid var(--divider);
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-subtle);
+      flex-wrap: wrap;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      flex: 1 1 auto;
+      flex-wrap: wrap;
+    }
+
+    .search-box {
+      position: relative;
+      flex: 0 1 310px;
+      min-width: 210px;
+    }
+
+    .search-box svg {
+      position: absolute;
+      left: 0.78rem;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 15px;
+      height: 15px;
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    .search-input {
+      width: 100%;
+      height: 38px;
+      padding: 0 0.85rem 0 2.3rem;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--font-alt);
+      font-size: 0.84rem;
+      font-weight: 500;
+      outline: none;
+      transition: border-color 150ms ease, box-shadow 150ms ease;
+    }
+
+    .search-input::placeholder { color: var(--muted); }
+    .search-input:focus { border-color: var(--ink); box-shadow: 0 0 0 3px rgba(17, 17, 17, 0.06); }
+
+    /* Custom Level Dropdown */
+    .dd { position: relative; font-family: var(--font-alt); }
+
+    .dd-trigger {
+      height: 38px;
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.52rem;
+      padding: 0 0.82rem;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--font-alt);
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: border-color 150ms ease, box-shadow 150ms ease;
+    }
+
+    .dd-trigger:hover { border-color: var(--ink); }
+    .dd.is-open .dd-trigger { border-color: var(--red); box-shadow: 0 0 0 3px rgba(238, 0, 0, 0.08); }
+    .dd-prefix { color: var(--muted); font-weight: 500; }
+
+    .lvl-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--ink);
+      flex-shrink: 0;
+    }
+
+    .lvl-dot.l1 { background: var(--p1); }
+    .lvl-dot.l2 { background: var(--p2); }
+    .lvl-dot.l3 { background: var(--p3); }
+
+    .dd-caret {
+      width: 13px;
+      height: 13px;
+      color: var(--muted);
+      transition: transform 180ms ease, color 150ms ease;
+    }
+
+    .dd.is-open .dd-caret { transform: rotate(180deg); color: var(--red); }
+
+    .dd-menu {
+      position: absolute;
+      left: 0;
+      top: calc(100% + 7px);
+      min-width: 224px;
+      padding: 0.4rem;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+      box-shadow: var(--shadow-menu);
+      opacity: 0;
+      transform: translateY(-6px) scale(0.98);
+      pointer-events: none;
+      transition: opacity 150ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 40;
+    }
+
+    .dd.is-open .dd-menu { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
+
+    .dd-opt {
+      width: 100%;
+      appearance: none;
+      border: 0;
+      background: transparent;
+      border-radius: 7px;
+      padding: 0.56rem 0.7rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      cursor: pointer;
+      font-family: var(--font-alt);
+      font-size: 0.83rem;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      text-align: left;
+      transition: background 140ms ease, color 140ms ease;
+    }
+
+    .dd-opt:hover { background: var(--surface-subtle); color: var(--ink); }
+    .dd-opt.is-selected { background: rgba(238, 0, 0, 0.06); color: var(--ink); }
+    .dd-opt-left { display: inline-flex; align-items: center; gap: 0.55rem; }
+    .dd-opt-count { font-size: 0.74rem; color: var(--muted); font-weight: 500; }
+    .dd-sep { height: 1px; margin: 0.32rem 0.4rem; background: var(--divider); }
+
+    /* Quiet inline stats replacing the 4 loud KPI boxes */
+    .inline-stats {
+      display: flex;
+      align-items: center;
+      gap: 1.05rem;
+      font-family: var(--font-alt);
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--muted);
+      white-space: nowrap;
+      flex-wrap: wrap;
+    }
+
+    .inline-stats strong {
+      color: var(--ink);
+      font-family: var(--font-ui);
+      font-weight: 700;
+    }
+
+    .stat-sep {
+      width: 1px;
+      height: 13px;
+      background: var(--border-strong);
+    }
+
+    /* ---------- Uniform Balanced Spot Grid ---------- */
+    .grid-wrap {
+      padding: 1.35rem 1.5rem 1.6rem;
+    }
+
+    .spots-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1rem;
+    }
+
+    .spot-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 3.5px solid var(--p1);
+      border-radius: 12px;
+      padding: 1.05rem 1.1rem 0.9rem;
+      transition: border-color 160ms ease, box-shadow 180ms ease, transform 160ms ease;
+    }
+
+    .spot-card.l2 { border-left-color: var(--p2); }
+    .spot-card.l3 { border-left-color: var(--p3); }
+
+    .spot-card:hover {
+      box-shadow: 0 8px 22px -12px rgba(0, 0, 0, 0.16);
+      transform: translateY(-1px);
+    }
+
+    .spot-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 0.65rem;
+    }
+
+    .spot-name {
+      margin: 0;
+      font-family: var(--font-ui);
+      font-size: 1.12rem;
+      font-weight: 800;
+      letter-spacing: -0.028em;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .spot-sub-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-family: var(--font-alt);
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .spot-cp {
+      font-family: var(--font-alt);
+      font-size: 0.68rem;
+      font-weight: 600;
+      color: var(--muted);
+      padding: 0.14rem 0.42rem;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+    }
+
+    .spot-level {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+
+    /* ---------- Wide Interactive Clue Envelope (replaces flat teaser box) ---------- */
+    .spot-env {
+      --env-bg: #e7f6ec;
+      --env-flap: #d5f0de;
+      --env-border: #bbf7d0;
+      --env-seal: #16a34a;
+      position: relative;
+      appearance: none;
+      border: 0;
+      background: transparent;
+      padding: 0;
+      width: 100%;
+      height: 112px;
+      margin: 0.15rem 0 0.25rem;
+      cursor: pointer;
+      display: block;
+      text-align: left;
+      outline: none;
+    }
+
+    .spot-card.l2 .spot-env {
+      --env-bg: #eaf2ff;
+      --env-flap: #d8e7ff;
+      --env-border: #bfdbfe;
+      --env-seal: #2563eb;
+    }
+
+    .spot-card.l3 .spot-env {
+      --env-bg: #fdeeee;
+      --env-flap: #fbdada;
+      --env-border: #fecaca;
+      --env-seal: #ee0000;
+    }
+
+    .shell[data-theme="dark"] .spot-env {
+      --env-bg: #12261b;
+      --env-flap: #173324;
+      --env-border: rgba(34, 197, 94, 0.35);
+      --env-seal: #22c55e;
+    }
+
+    .shell[data-theme="dark"] .spot-card.l2 .spot-env {
+      --env-bg: #13223b;
+      --env-flap: #192d4d;
+      --env-border: rgba(96, 165, 250, 0.38);
+      --env-seal: #60a5fa;
+    }
+
+    .shell[data-theme="dark"] .spot-card.l3 .spot-env {
+      --env-bg: #2b1517;
+      --env-flap: #381b1e;
+      --env-border: rgba(248, 113, 113, 0.4);
+      --env-seal: #ee0000;
+    }
+
+    .se-back {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 70px;
+      border-radius: 4px 4px 10px 10px;
+      background: var(--env-bg);
+      border: 1px solid var(--env-border);
+    }
+
+    /* Folded white letter sheet peeking above the envelope pocket */
+    .se-paper {
+      position: absolute;
+      left: 11px;
+      right: 11px;
+      top: 10px;
+      height: 72px;
+      border-radius: 6px 6px 2px 2px;
+      background: #ffffff;
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 -2px 8px -2px rgba(0, 0, 0, 0.08);
+      padding: 0.55rem 0.78rem 0;
+      z-index: 2;
+      transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease;
+    }
+
+    .shell[data-theme="dark"] .se-paper {
+      background: #1a1a22;
+      border-color: #363644;
+    }
+
+    .se-paper-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.25rem;
+    }
+
+    .se-paper-tag {
+      font-family: var(--font-ui);
+      font-size: 0.65rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--red);
+    }
+
+    .se-paper-open {
+      font-family: var(--font-alt);
+      font-size: 0.66rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .se-excerpt {
+      margin: 0;
+      font-family: var(--font-alt);
+      font-size: 0.78rem;
+      line-height: 1.38;
+      font-style: italic;
+      color: var(--ink-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .se-front {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 66px;
+      border-radius: 0 0 10px 10px;
+      background: var(--env-flap);
+      border: 1px solid var(--env-border);
+      border-top: 0;
+      clip-path: polygon(0 0, 50% 48%, 100% 0, 100% 100%, 0 100%);
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .se-seal {
+      position: absolute;
+      left: 50%;
+      bottom: 22px;
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      background: var(--env-seal);
+      border: 2px solid var(--surface);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      z-index: 4;
+      pointer-events: none;
+      transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .se-seal svg {
+      width: 11px;
+      height: 11px;
+    }
+
+    .spot-env:hover .se-paper,
+    .spot-env:focus-visible .se-paper {
+      transform: translateY(-10px);
+      box-shadow: 0 -6px 14px -4px rgba(0, 0, 0, 0.16);
+    }
+
+    .spot-env:hover .se-seal,
+    .spot-env:focus-visible .se-seal {
+      transform: translateX(-50%) scale(1.09);
+    }
+
+    /* Extracted state: shows this exact envelope emptied while its letter is pulled out */
+    .spot-env.is-extracted .se-paper {
+      opacity: 0;
+      transform: translateY(-34px) scale(0.96);
+      transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 140ms ease;
+    }
+
+    .spot-env.is-extracted .se-back {
+      box-shadow: inset 0 7px 14px -6px rgba(0, 0, 0, 0.24);
+    }
+
+    .spot-env.is-extracted .se-seal {
+      opacity: 0.5;
+      transform: translateX(-50%) scale(0.86);
+    }
+
+    .spot-env:focus-visible {
+      border-radius: 10px;
+      box-shadow: 0 0 0 2px rgba(238, 0, 0, 0.35);
+    }
+
+    /* Clean single-line metadata row (Questions + Points + QR preview trigger) */
+    .spot-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.72rem 0.1rem;
+      border-bottom: 1px solid var(--divider);
+      font-family: var(--font-alt);
+      font-size: 0.77rem;
+      color: var(--muted);
+    }
+
+    .spot-meta strong {
+      font-family: var(--font-ui);
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .qr-chip {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      border-radius: 6px;
+      padding: 0.28rem 0.56rem;
+      font-family: var(--font-alt);
+      font-size: 0.72rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.34rem;
+      cursor: pointer;
+      transition: border-color 140ms ease, color 140ms ease;
+    }
+
+    .qr-chip:hover { border-color: var(--red); color: var(--red); }
+    .qr-chip svg { width: 12px; height: 12px; }
+
+    /* Calm unified bottom action bar */
+    .spot-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding-top: 0.7rem;
+    }
+
+    .spot-btns-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .s-btn {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      border-radius: 7px;
+      padding: 0.4rem 0.7rem;
+      font-family: var(--font-alt);
+      font-size: 0.75rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.32rem;
+      cursor: pointer;
+      transition: border-color 140ms ease, background 140ms ease, color 140ms ease;
+    }
+
+    .s-btn:hover { border-color: var(--ink); background: var(--surface-subtle); }
+    .s-btn svg { width: 12px; height: 12px; }
+
+    .spot-btns-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.28rem;
+    }
+
+    .s-icon-btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+    }
+
+    .s-icon-btn:hover {
+      background: var(--surface-subtle);
+      border-color: var(--border);
+      color: var(--ink);
+    }
+
+    .s-icon-btn.is-del:hover {
+      background: rgba(238, 0, 0, 0.08);
+      border-color: rgba(238, 0, 0, 0.3);
+      color: var(--red);
+    }
+
+    .s-icon-btn svg { width: 14px; height: 14px; }
+
+    .empty-state {
+      padding: 2.5rem 1rem;
+      text-align: center;
+      font-family: var(--font-alt);
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+
+    /* ---------- Spatial Letter Reveal (flies out of the clicked card envelope) ---------- */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem 1rem;
+      background: rgba(8, 8, 10, 0.58);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 240ms ease, background-color 420ms ease;
+    }
+
+    .modal-backdrop.is-open { opacity: 1; pointer-events: auto; }
+
+    .modal-card {
+      position: relative;
+      width: 100%;
+      max-width: 490px;
+      background: var(--surface);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.45rem 1.45rem 1.35rem;
+      box-shadow: 0 24px 56px -20px rgba(0, 0, 0, 0.5);
+      transform: translateY(18px) scale(0.96);
+      opacity: 0;
+      transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
+    }
+
+    .modal-backdrop.is-revealed .modal-card { transform: translateY(0) scale(1); opacity: 1; }
+
+    /* Riddle letter sheet: NO pop-up envelope wrapper — driven directly from clicked envelope via WAAPI */
+    .riddle-backdrop {
+      background: rgba(8, 8, 10, 0);
+      transition: background-color 280ms ease;
+    }
+
+    .riddle-backdrop.is-open {
+      background: rgba(8, 8, 10, 0.58);
+      opacity: 1;
+    }
+
+    .riddle-backdrop.is-closing {
+      background: rgba(8, 8, 10, 0);
+      pointer-events: none;
+      transition: background-color 420ms ease;
+    }
+
+    .letter-sheet {
+      position: relative;
+      width: 100%;
+      max-width: 490px;
+      background: var(--surface);
+      color: var(--ink);
+      border: 1px solid var(--border-strong);
+      border-top: 4px solid var(--p1);
+      border-radius: 14px;
+      padding: 1.4rem 1.45rem 1.3rem;
+      box-shadow: 0 28px 64px -18px rgba(0, 0, 0, 0.45);
+      transform-origin: center center;
+      will-change: transform, opacity;
+      overflow: hidden;
+    }
+
+    .letter-sheet.l2 { border-top-color: var(--p2); }
+    .letter-sheet.l3 { border-top-color: var(--p3); }
+
+    .shell[data-theme="dark"] .letter-sheet {
+      background: #17171f;
+      border-color: #363644;
+      border-top-color: var(--p1);
+    }
+
+    .shell[data-theme="dark"] .letter-sheet.l2 { border-top-color: var(--p2); }
+    .shell[data-theme="dark"] .letter-sheet.l3 { border-top-color: var(--p3); }
+
+    .letter-inner {
+      will-change: opacity;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .se-paper,
+      .se-seal,
+      .modal-backdrop,
+      .modal-card {
+        transition: none;
+      }
+    }
+
+    .m-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding-bottom: 0.9rem;
+      border-bottom: 1px solid var(--divider);
+    }
+
+    .m-badges { display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap; }
+
+    .m-lvl-pill {
+      font-family: var(--font-alt);
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 0.26rem 0.68rem;
+      border-radius: 999px;
+      background: var(--p1-soft);
+      color: var(--p1);
+    }
+
+    .m-lvl-pill.l2 { background: var(--p2-soft); color: var(--p2); }
+    .m-lvl-pill.l3 { background: var(--p3-soft); color: var(--p3); }
+
+    .m-cp-pill {
+      font-family: var(--font-ui);
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: var(--red);
+      background: rgba(238, 0, 0, 0.08);
+      border: 1px solid rgba(238, 0, 0, 0.28);
+      border-radius: 6px;
+      padding: 0.24rem 0.58rem;
+    }
+
+    .m-x {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+      font-size: 1.35rem;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .m-x:hover { background: var(--surface-subtle); color: var(--ink); }
+
+    .m-title {
+      margin: 1rem 0 0.25rem;
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+    }
+
+    .m-riddle-box {
+      margin: 0.9rem 0 1.2rem;
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      border-radius: 12px;
+      padding: 1.05rem 1.1rem;
+      max-height: 44vh;
+      overflow-y: auto;
+    }
+
+    .m-riddle-head {
+      margin: 0 0 0.55rem;
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--red);
+    }
+
+    .m-riddle-body {
+      margin: 0;
+      font-family: var(--font-alt);
+      font-size: 0.94rem;
+      font-style: italic;
+      line-height: 1.62;
+      color: var(--ink);
+    }
+
+    .m-qr-box {
+      margin: 1rem 0 1.2rem;
+      padding: 1.35rem;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.75rem;
+      color: #111111;
+    }
+
+    .m-qr-code {
+      font-family: var(--font-ui);
+      font-size: 0.85rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+
+    .m-qr-pin {
+      font-family: var(--font-alt);
+      font-size: 0.76rem;
+      color: #52525b;
+    }
+
+    .m-btn-full {
+      width: 100%;
+      appearance: none;
+      border: 0;
+      border-radius: 10px;
+      background: var(--ink);
+      color: var(--surface);
+      font-family: var(--font-ui);
+      font-size: 0.88rem;
+      font-weight: 700;
+      padding: 0.82rem 1rem;
+      cursor: pointer;
+    }
+
+    .m-btn-full:hover { opacity: 0.92; }
+
+    .toast {
+      position: fixed;
+      right: 1.25rem;
+      bottom: 1.25rem;
+      background: #111111;
+      color: #ffffff;
+      font-family: var(--font-alt);
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 0.65rem 1rem;
+      border-radius: 8px;
+      border-left: 3px solid var(--red);
+      box-shadow: 0 12px 28px -8px rgba(0, 0, 0, 0.35);
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: opacity 160ms ease, transform 180ms ease;
+      z-index: 90;
+    }
+
+    .toast.is-show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 1040px) {
+      .spots-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 680px) {
+      .shell { padding: 1rem 0.75rem 2.5rem; }
+      .top-utility, .header-row, .toolbar, .grid-wrap { padding-left: 1rem; padding-right: 1rem; }
+      .spots-grid { grid-template-columns: 1fr; }
+      .search-box { flex: 1 1 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell" id="shell" data-theme="light">
+    <div class="wrap">
+      <section class="main-card" aria-label="Clue Spots">
+
+        <!-- Hero Band (matches Who's Where?) -->
+        <div class="hero-band">
+          <div class="accent-rule" aria-hidden="true"></div>
+          <svg class="hero-art" viewBox="0 0 1200 132" preserveAspectRatio="xMidYMid slice" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M310 116 C410 116, 440 34, 545 40 C650 46, 680 98, 790 80 C860 68, 900 30, 960 34" stroke="#ee0000" stroke-opacity="0.18" stroke-width="1.5" stroke-dasharray="5 5" stroke-linecap="round" />
+            <path d="M545 20c-8 0-14 6-14 14 0 10.5 14 25 14 25s14-14.5 14-25c0-8-6-14-14-14z" fill="#ee0000" fill-opacity="0.14" stroke="#ee0000" stroke-opacity="0.32" stroke-width="1.4" />
+            <circle cx="545" cy="34" r="4.5" fill="#ee0000" fill-opacity="0.45" />
+            <path d="M790 54c-6 0-10.5 4.5-10.5 10.5 0 7.8 10.5 18.5 10.5 18.5s10.5-10.7 10.5-18.5C800.5 58.5 796 54 790 54z" fill="#71717a" fill-opacity="0.12" stroke="#71717a" stroke-opacity="0.28" stroke-width="1.2" />
+            <circle cx="790" cy="64.5" r="3.2" fill="#71717a" fill-opacity="0.38" />
+          </svg>
+
+          <div class="top-utility">
+            <button type="button" class="theme-seg" id="themeBtn" aria-pressed="false" aria-label="Toggle theme" title="Toggle theme">
+              <span class="theme-seg-thumb" aria-hidden="true"></span>
+              <svg class="theme-seg-icon icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="4"></circle>
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+              </svg>
+              <svg class="theme-seg-icon icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+              </svg>
+            </button>
+          </div>
+
+          <div class="header-row">
+            <div class="title-lockup">
+              <h1 class="page-title">Clue Spots<span class="dot">.</span></h1>
+            </div>
+            <div class="header-actions">
+              <button type="button" class="btn-dark" data-toast="Synced all 15 station QR placards">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="23 4 23 10 17 10"></polyline>
+                  <polyline points="1 20 1 14 7 14"></polyline>
+                  <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+                </svg>
+                <span>Sync QRs</span>
+              </button>
+              <button type="button" class="btn-primary" data-toast="Opens Add New Spot form">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="12" y1="5" x2="12" y2="19"></line>
+                  <line x1="5" y1="12" x2="19" y2="12"></line>
+                </svg>
+                <span>Add Spot</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Single Clean Toolbar Row -->
+        <div class="toolbar">
+          <div class="controls">
+            <div class="search-box">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input type="search" id="spotSearch" class="search-input" placeholder="Search spot or riddle..." aria-label="Search spot or riddle" />
+            </div>
+
+            <div class="dd" id="lvlDd">
+              <button type="button" class="dd-trigger" id="lvlDdBtn" aria-haspopup="listbox" aria-expanded="false">
+                <span class="lvl-dot" id="lvlDot" aria-hidden="true"></span>
+                <span class="dd-prefix">Level:</span>
+                <span id="lvlLabel">All Levels</span>
+                <svg class="dd-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+              </button>
+              <div class="dd-menu" role="listbox" aria-label="Filter by level">
+                <button type="button" class="dd-opt is-selected" role="option" aria-selected="true" data-lvl="all" data-label="All Levels" data-dot="">
+                  <span class="dd-opt-left"><span class="lvl-dot" aria-hidden="true"></span><span>All Levels</span></span>
+                  <span class="dd-opt-count">15</span>
+                </button>
+                <div class="dd-sep" aria-hidden="true"></div>
+                <button type="button" class="dd-opt" role="option" aria-selected="false" data-lvl="1" data-label="Level 1" data-dot="l1">
+                  <span class="dd-opt-left"><span class="lvl-dot l1" aria-hidden="true"></span><span>Level 1 · Easy</span></span>
+                  <span class="dd-opt-count">5</span>
+                </button>
+                <button type="button" class="dd-opt" role="option" aria-selected="false" data-lvl="2" data-label="Level 2" data-dot="l2">
+                  <span class="dd-opt-left"><span class="lvl-dot l2" aria-hidden="true"></span><span>Level 2 · Medium</span></span>
+                  <span class="dd-opt-count">5</span>
+                </button>
+                <button type="button" class="dd-opt" role="option" aria-selected="false" data-lvl="3" data-label="Level 3" data-dot="l3">
+                  <span class="dd-opt-left"><span class="lvl-dot l3" aria-hidden="true"></span><span>Level 3 · Hard</span></span>
+                  <span class="dd-opt-count">5</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="inline-stats" aria-label="Spot summary">
+            <span><strong id="statSpots">15</strong> spots</span>
+            <span class="stat-sep" aria-hidden="true"></span>
+            <span><strong id="statQs">75</strong> questions</span>
+            <span class="stat-sep" aria-hidden="true"></span>
+            <span><strong>15/15</strong> QRs live</span>
+          </div>
+        </div>
+
+        <!-- Clean Uniform Card Grid -->
+        <div class="grid-wrap">
+          <div class="spots-grid" id="spotsGrid"></div>
+          <div class="empty-state" id="emptyState" hidden>No clue spots match your filter.</div>
+        </div>
+
+      </section>
+    </div>
+
+    <!-- Spatial Riddle Letter (flies directly out of the clicked card's envelope) -->
+    <div class="modal-backdrop riddle-backdrop" id="riddleModal" role="dialog" aria-modal="true" aria-labelledby="rmTitle" aria-hidden="true">
+      <article class="letter-sheet" id="rmSheet">
+        <div class="letter-inner" id="rmInner">
+          <div class="m-top">
+            <div class="m-badges">
+              <span class="spot-cp" id="rmCp" style="font-size:0.74rem;padding:0.22rem 0.56rem;">CP-01</span>
+              <span class="spot-level" style="font-family:var(--font-alt);font-size:0.74rem;font-weight:600;color:var(--muted);">
+                <span class="lvl-dot l1" id="rmLvlDot" aria-hidden="true"></span>
+                <span id="rmLvl">Easy</span>
+              </span>
+            </div>
+            <button type="button" class="m-x" id="rmX" aria-label="Close">&times;</button>
+          </div>
+          <h2 class="m-title" id="rmTitle">Location - 1</h2>
+          <div class="m-riddle-box">
+            <p class="m-riddle-head">Riddle</p>
+            <p class="m-riddle-body" id="rmBody"></p>
+          </div>
+          <button type="button" class="m-btn-full" id="rmClose">Close</button>
+        </div>
+      </article>
+    </div>
+
+    <!-- QR Placard Preview Modal -->
+    <div class="modal-backdrop" id="qrModal" role="dialog" aria-modal="true" aria-labelledby="qmTitle" aria-hidden="true">
+      <div class="modal-card" style="max-width: 360px;">
+        <div class="m-top">
+          <div class="m-badges">
+            <span class="m-cp-pill" id="qmCp">CP-01</span>
+          </div>
+          <button type="button" class="m-x" id="qmX" aria-label="Close">&times;</button>
+        </div>
+        <h2 class="m-title" id="qmTitle">Location - 1</h2>
+        <div class="m-qr-box">
+          <svg width="168" height="168" viewBox="0 0 21 21" aria-label="QR Placard preview" id="qmSvg" shape-rendering="crispEdges"></svg>
+          <span class="m-qr-code" id="qmLabel">CP-01</span>
+          <span class="m-qr-pin">Verifier PIN: <strong>2026</strong></span>
+        </div>
+        <button type="button" class="m-btn-full" id="qmPrint">Print Placard</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function initClueSpots() {
+      const spots = [
+        { cp: 'CP-01', name: 'Location - 1', level: 1, qCount: 5, pts: 500, riddle: "Green is your first clue, But green alone won't see you through. Look beyond the trees and ground, For a place where knowledge is profound. Three letters hold the key, A college name is what you seek. Think of medicine, prescriptions, and care\u2014 Then find the garden hiding there." },
+        { cp: 'CP-02', name: 'Location - 2', level: 1, qCount: 5, pts: 500, riddle: "Machines that think, and data that flows, In this place, intelligence grows. Don't search below, don't search above, One floor up is where you must shove. Find the place where corridors meet, Where students pause before they leave. A number and letter mark your way, Then find the open space where people stay." },
+        { cp: 'CP-03', name: 'Location - 3', level: 1, qCount: 5, pts: 500, riddle: "When lectures end and stomachs call, Students gather, one and all. Find a place where friends unite, For a little break before the next fight. Nearby, something peaceful catches your eye, Reflecting the clouds beneath the sky. Follow that hint and you will find, The next secret waiting close behind." },
+        { cp: 'CP-04', name: 'Location - 4', level: 1, qCount: 5, pts: 500, riddle: "A place where moments take the light, Where cheers can echo day or night. Behind the scenes, something stands high, Holding a treasure you can't deny. One brings applause, one brings life, Together they make your next clue right. Find where these two quietly stay, And your hunt continues on its way." },
+        { cp: 'CP-05', name: 'Location - 5', level: 1, qCount: 5, pts: 500, riddle: "No students live here, yet it has its own space, With little visitors you won't see in every place. Some walk, some crawl, some may fly, Look around and you might wonder why. Not a zoo, but creatures stay near, Find the place where they are cared for here. Follow the paws, the wings, or the sound, Your next hidden clue can be found around." },
+        { cp: 'CP-06', name: 'Location - 6', level: 2, qCount: 5, pts: 1000, riddle: "Where ideas turn into lines of code, And digital dreams begin to load. Screens may glow and logic may flow, But the name of this place is what you must know. Look for a name that begins with \u201CC\u201D, A place where technology holds the key. Not every screen will lead you there, Find the place where applications fill the air. Decode the clue, follow the sign, And the next treasure will be yours to find!" },
+        { cp: 'CP-07', name: 'Location - 7', level: 2, qCount: 5, pts: 1000, riddle: "Not a garden, not a gate, Yet many footsteps meet their fate. Its name carries a story of its own, A familiar name carved into stone. Find the place whose title sounds like a person, And your treasure hunt takes a new version. Look carefully, don't rush past, Your next clue is waiting there at last." },
+        { cp: 'CP-08', name: 'Location - 8', level: 2, qCount: 5, pts: 1000, riddle: "Where bytes and brains come together, Students chase their dreams in every weather. A place of learning, known by a star, Find the college that isn't very far. Once you've found where the tech minds stay, Look for the spot that can brighten your day. A little corner where cravings may start, Find the place that wins the sweetest heart." },
+        { cp: 'CP-09', name: 'Location - 9', level: 2, qCount: 5, pts: 1000, riddle: "Every journey on campus has a start, And this is where you play your part. Students arrive, the day begins, And countless footsteps cross within. Look for the place where paths unite, Where coming in feels just right. Not every doorway holds the key, Find the first welcome the campus gives thee. Once you've found where journeys begin, Your next clue is waiting just within." },
+        { cp: 'CP-10', name: 'Location - 10', level: 2, qCount: 5, pts: 1000, riddle: "I travel without footsteps, yet I carry a voice, I cross a silent distance without making a noise. A pulse may become a message, a signal may become sound, And unseen paths may connect what cannot be found. Seek not the place where such messages are merely read, But where their hidden language is taught instead. Among the numbered homes of engineering minds, I follow five before me, yet leave their names behind. Do not stop where the first footsteps meet the floor; the answer waits where the journey has gone a little more. There, rooms may open on either side of your way, while the path between them gives nothing away. Follow the language of signals, the number that comes after five, and the level reached after one more rise. Three thoughts, one place \u2014 where does the trail arrive?" },
+        { cp: 'CP-11', name: 'Location - 11', level: 3, qCount: 5, pts: 1500, riddle: "When books are closed and the lessons are done, There's another place where battles are won. No swords are needed, no armies in sight, Just skill, speed, and the will to fight. Where cheers can rise and footsteps race, Where every challenger finds their place. Leave the classrooms, follow the sound, Where energy and competition surround. Your next clue waits where champions train, Find the place where effort beats the strain." },
+        { cp: 'CP-12', name: 'Location - 12', level: 3, qCount: 5, pts: 1500, riddle: "Many green corners may cross your way, But only one holds what you seek today. A certain building carries your clue, A letter and number will guide you through. Don't climb the stairs, stay close to the ground, Look for the little green space around. When the right building comes into view, The hidden treasure is waiting for you." },
+        { cp: 'CP-13', name: 'Location - 13', level: 3, qCount: 5, pts: 1500, riddle: "When someone needs a helping hand, There's a place where caring hearts stand. Where knowledge meets a helping soul, And healing is always the goal. Look for the place where patients come, Where caring hands get things done. It's part of the campus, yet serves a greater need, Find the place where health takes the lead. Your next clue waits where care begins, Go find it before someone else wins!" },
+        { cp: 'CP-14', name: 'Location - 14', level: 3, qCount: 5, pts: 1500, riddle: "Where caring hands are trained with care, And helping others becomes a daily affair. White coats may pass and footsteps may flow, Learning to heal is what they know. Look for the place where compassion is taught, Where knowledge and kindness become one thought. A name from the campus will guide your way, Find this place and your clue won't stay away." },
+        { cp: 'CP-15', name: 'Location - 15', level: 3, qCount: 5, pts: 1500, riddle: "Where metal meets the hands of skill, And turning wheels obey your will. Sparks may fly, and tools may sound, While curious minds gather around. Not a classroom, yet lessons are made, With gears and machines that never fade. Follow the sound of work in motion, Find the place where machines meet devotion." }
+      ];
+
+      const levelMeta = {
+        1: { label: 'Easy', full: 'Level 1 \u00B7 Easy', cls: 'l1' },
+        2: { label: 'Medium', full: 'Level 2 \u00B7 Medium', cls: 'l2' },
+        3: { label: 'Hard', full: 'Level 3 \u00B7 Hard', cls: 'l3' }
+      };
+
+      const shell = document.getElementById('shell');
+      const themeBtn = document.getElementById('themeBtn');
+      const grid = document.getElementById('spotsGrid');
+      const emptyState = document.getElementById('emptyState');
+      const searchInput = document.getElementById('spotSearch');
+      const statSpots = document.getElementById('statSpots');
+      const statQs = document.getElementById('statQs');
+
+      const dd = document.getElementById('lvlDd');
+      const ddBtn = document.getElementById('lvlDdBtn');
+      const ddOpts = Array.from(document.querySelectorAll('.dd-opt'));
+      const lvlLabel = document.getElementById('lvlLabel');
+      const lvlDot = document.getElementById('lvlDot');
+
+      const toast = document.getElementById('toast');
+      let toastTimer = null;
+      let activeLevel = 'all';
+
+      function showToast(msg) {
+        toast.textContent = msg;
+        toast.classList.add('is-show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove('is-show'), 2200);
+      }
+
+      document.querySelectorAll('[data-toast]').forEach((b) => {
+        b.addEventListener('click', () => showToast(b.dataset.toast));
+      });
+
+      themeBtn.addEventListener('click', () => {
+        const isDark = shell.getAttribute('data-theme') === 'dark';
+        shell.setAttribute('data-theme', isDark ? 'light' : 'dark');
+        themeBtn.setAttribute('aria-pressed', String(!isDark));
+      });
+
+      /* Modals */
+      function openModal(el) {
+        el.setAttribute('aria-hidden', 'false');
+        el.classList.add('is-open');
+        requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('is-revealed')));
+      }
+
+      function closeModal(el) {
+        el.classList.remove('is-revealed');
+        setTimeout(() => {
+          el.classList.remove('is-open');
+          el.setAttribute('aria-hidden', 'true');
+        }, 340);
+      }
+
+      const riddleModal = document.getElementById('riddleModal');
+      const rmSheet = document.getElementById('rmSheet');
+      const rmInner = document.getElementById('rmInner');
+      const rmLvlDot = document.getElementById('rmLvlDot');
+      const rmLvl = document.getElementById('rmLvl');
+      const rmCp = document.getElementById('rmCp');
+      const rmTitle = document.getElementById('rmTitle');
+      const rmBody = document.getElementById('rmBody');
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+      let activeEnvBtn = null;
+      let activeSheetAnim = null;
+      let activeInnerAnim = null;
+      let isClosingRiddle = false;
+
+      function stopRiddleAnims() {
+        if (activeSheetAnim) { activeSheetAnim.cancel(); activeSheetAnim = null; }
+        if (activeInnerAnim) { activeInnerAnim.cancel(); activeInnerAnim = null; }
+      }
+
+      function computeEnvelopeOrigin(envBtn) {
+        if (!envBtn || !envBtn.isConnected) return null;
+        const paper = envBtn.querySelector('.se-paper') || envBtn;
+        const paperRect = paper.getBoundingClientRect();
+        const targetRect = rmSheet.getBoundingClientRect();
+        if (!targetRect.width || !targetRect.height) return null;
+
+        const dx = (paperRect.left + paperRect.width / 2) - (targetRect.left + targetRect.width / 2);
+        const dy = (paperRect.top + paperRect.height / 2) - (targetRect.top + targetRect.height / 2);
+        const sx = Math.max(0.24, Math.min(0.85, paperRect.width / targetRect.width));
+        const sy = Math.max(0.16, Math.min(0.6, paperRect.height / targetRect.height));
+        const pullUp = Math.max(54, Math.min(96, paperRect.height * 0.95));
+        return { dx, dy, sx, sy, pullUp };
+      }
+
+      function openRiddle(s, envBtn) {
+        stopRiddleAnims();
+        isClosingRiddle = false;
+        riddleModal.classList.remove('is-closing');
+
+        if (activeEnvBtn && activeEnvBtn !== envBtn) {
+          activeEnvBtn.classList.remove('is-extracted');
+        }
+        activeEnvBtn = envBtn || null;
+
+        const lm = levelMeta[s.level];
+        rmSheet.className = 'letter-sheet' + (lm.cls ? ' ' + lm.cls : '');
+        rmLvlDot.className = 'lvl-dot ' + lm.cls;
+        rmLvl.textContent = lm.label;
+        rmCp.textContent = s.cp;
+        rmTitle.textContent = s.name;
+        rmBody.textContent = '\u201C' + s.riddle + '\u201D';
+
+        /* Measure origin BEFORE hiding the card's peeking paper */
+        const paperBefore = activeEnvBtn ? (activeEnvBtn.querySelector('.se-paper') || activeEnvBtn).getBoundingClientRect() : null;
+
+        riddleModal.setAttribute('aria-hidden', 'false');
+        riddleModal.classList.add('is-open');
+
+        if (reduceMotion.matches || !paperBefore || typeof rmSheet.animate !== 'function') {
+          rmSheet.style.transform = '';
+          rmInner.style.opacity = '1';
+          if (activeEnvBtn) activeEnvBtn.classList.add('is-extracted');
+          return;
+        }
+
+        const targetRect = rmSheet.getBoundingClientRect();
+        const dx = (paperBefore.left + paperBefore.width / 2) - (targetRect.left + targetRect.width / 2);
+        const dy = (paperBefore.top + paperBefore.height / 2) - (targetRect.top + targetRect.height / 2);
+        const sx = Math.max(0.24, Math.min(0.85, paperBefore.width / targetRect.width));
+        const sy = Math.max(0.16, Math.min(0.6, paperBefore.height / targetRect.height));
+        const pullUp = Math.max(54, Math.min(96, paperBefore.height * 0.95));
+
+        if (activeEnvBtn) activeEnvBtn.classList.add('is-extracted');
+
+        /* Stage 1: pull straight up out of THAT envelope pocket. Stage 2: expand & glide to center */
+        activeSheetAnim = rmSheet.animate([
+          {
+            transform: 'translate3d(' + dx + 'px, ' + dy + 'px, 0) scale(' + sx + ', ' + sy + ') rotate(0deg)',
+            opacity: 0.96,
+            offset: 0
+          },
+          {
+            transform: 'translate3d(' + dx + 'px, ' + (dy - pullUp) + 'px, 0) scale(' + (sx * 1.06) + ', ' + (sy * 1.18) + ') rotate(-1.5deg)',
+            opacity: 1,
+            offset: 0.34
+          },
+          {
+            transform: 'translate3d(0px, 0px, 0) scale(1, 1) rotate(0deg)',
+            opacity: 1,
+            offset: 1
+          }
+        ], {
+          duration: 580,
+          easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+          fill: 'forwards'
+        });
+
+        activeInnerAnim = rmInner.animate([
+          { opacity: 0, offset: 0 },
+          { opacity: 0, offset: 0.28 },
+          { opacity: 1, offset: 0.85 },
+          { opacity: 1, offset: 1 }
+        ], {
+          duration: 580,
+          easing: 'ease-out',
+          fill: 'forwards'
+        });
+      }
+
+      function closeRiddle() {
+        if (!riddleModal.classList.contains('is-open') || isClosingRiddle) return;
+        isClosingRiddle = true;
+        stopRiddleAnims();
+
+        const targetBtn = activeEnvBtn;
+        const origin = computeEnvelopeOrigin(targetBtn);
+
+        if (reduceMotion.matches || !origin || typeof rmSheet.animate !== 'function') {
+          riddleModal.classList.remove('is-open', 'is-closing');
+          riddleModal.setAttribute('aria-hidden', 'true');
+          if (targetBtn) targetBtn.classList.remove('is-extracted');
+          activeEnvBtn = null;
+          isClosingRiddle = false;
+          return;
+        }
+
+        /* Fade only backdrop color so the letter stays 100% visible flying back into that pocket */
+        riddleModal.classList.add('is-closing');
+        activeInnerAnim = rmInner.animate([
+          { opacity: 1, offset: 0 },
+          { opacity: 0, offset: 0.32 },
+          { opacity: 0, offset: 1 }
+        ], {
+          duration: 460,
+          easing: 'ease-in',
+          fill: 'forwards'
+        });
+
+        activeSheetAnim = rmSheet.animate([
+          {
+            transform: 'translate3d(0px, 0px, 0) scale(1, 1) rotate(0deg)',
+            opacity: 1,
+            offset: 0
+          },
+          {
+            transform: 'translate3d(' + origin.dx + 'px, ' + (origin.dy - origin.pullUp * 0.8) + 'px, 0) scale(' + (origin.sx * 1.05) + ', ' + (origin.sy * 1.15) + ') rotate(1.2deg)',
+            opacity: 1,
+            offset: 0.68
+          },
+          {
+            transform: 'translate3d(' + origin.dx + 'px, ' + origin.dy + 'px, 0) scale(' + origin.sx + ', ' + origin.sy + ') rotate(0deg)',
+            opacity: 0.92,
+            offset: 1
+          }
+        ], {
+          duration: 460,
+          easing: 'cubic-bezier(0.32, 0, 0.22, 1)',
+          fill: 'forwards'
+        });
+
+        activeSheetAnim.onfinish = () => {
+          stopRiddleAnims();
+          rmSheet.style.transform = '';
+          rmInner.style.opacity = '';
+          riddleModal.classList.remove('is-open', 'is-closing');
+          riddleModal.setAttribute('aria-hidden', 'true');
+          if (targetBtn) targetBtn.classList.remove('is-extracted');
+          if (activeEnvBtn === targetBtn) activeEnvBtn = null;
+          isClosingRiddle = false;
+        };
+      }
+
+      document.getElementById('rmX').addEventListener('click', closeRiddle);
+      document.getElementById('rmClose').addEventListener('click', closeRiddle);
+      riddleModal.addEventListener('click', (e) => { if (e.target === riddleModal) closeRiddle(); });
+
+      const qrModal = document.getElementById('qrModal');
+      const qmSvg = document.getElementById('qmSvg');
+
+      function buildMockQr(seedText) {
+        let seed = 0;
+        for (let i = 0; i < seedText.length; i++) seed = (seed * 31 + seedText.charCodeAt(i)) >>> 0;
+        function rand() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }
+        let rects = '<rect width="21" height="21" fill="#ffffff"/>';
+        function finder(x, y) {
+          rects += '<rect x="' + x + '" y="' + y + '" width="7" height="7" fill="#111111"/>';
+          rects += '<rect x="' + (x + 1) + '" y="' + (y + 1) + '" width="5" height="5" fill="#ffffff"/>';
+          rects += '<rect x="' + (x + 2) + '" y="' + (y + 2) + '" width="3" height="3" fill="#111111"/>';
+        }
+        finder(0, 0); finder(14, 0); finder(0, 14);
+        for (let y = 0; y < 21; y++) {
+          for (let x = 0; x < 21; x++) {
+            const inF = (x < 8 && y < 8) || (x > 12 && y < 8) || (x < 8 && y > 12);
+            if (!inF && rand() > 0.48) rects += '<rect x="' + x + '" y="' + y + '" width="1" height="1" fill="#111111"/>';
+          }
+        }
+        qmSvg.innerHTML = rects;
+      }
+
+      function openQr(s) {
+        document.getElementById('qmCp').textContent = s.cp;
+        document.getElementById('qmTitle').textContent = s.name;
+        document.getElementById('qmLabel').textContent = s.cp;
+        buildMockQr(s.cp);
+        openModal(qrModal);
+      }
+
+      document.getElementById('qmX').addEventListener('click', () => closeModal(qrModal));
+      document.getElementById('qmPrint').addEventListener('click', () => {
+        showToast('Sent ' + document.getElementById('qmCp').textContent + ' placard to print');
+        closeModal(qrModal);
+      });
+      qrModal.addEventListener('click', (e) => { if (e.target === qrModal) closeModal(qrModal); });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closeDd();
+          if (riddleModal.classList.contains('is-open')) closeRiddle();
+          if (qrModal.classList.contains('is-open')) closeModal(qrModal);
+        }
+      });
+
+      /* Level dropdown */
+      function closeDd() { dd.classList.remove('is-open'); ddBtn.setAttribute('aria-expanded', 'false'); }
+      ddBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const open = dd.classList.toggle('is-open');
+        ddBtn.setAttribute('aria-expanded', String(open));
+      });
+      document.addEventListener('click', (e) => { if (!dd.contains(e.target)) closeDd(); });
+
+      ddOpts.forEach((opt) => {
+        opt.addEventListener('click', () => {
+          ddOpts.forEach((o) => { o.classList.remove('is-selected'); o.setAttribute('aria-selected', 'false'); });
+          opt.classList.add('is-selected');
+          opt.setAttribute('aria-selected', 'true');
+          activeLevel = opt.dataset.lvl;
+          lvlLabel.textContent = opt.dataset.label;
+          lvlDot.className = 'lvl-dot' + (opt.dataset.dot ? ' ' + opt.dataset.dot : '');
+          closeDd();
+          renderSpots();
+        });
+      });
+
+      searchInput.addEventListener('input', renderSpots);
+
+      function renderSpots() {
+        const q = searchInput.value.trim().toLowerCase();
+        const filtered = spots.filter((s) => {
+          const lvlOk = activeLevel === 'all' || String(s.level) === activeLevel;
+          const qOk = !q || (s.cp + ' ' + s.name + ' ' + s.riddle).toLowerCase().includes(q);
+          return lvlOk && qOk;
+        });
+
+        statSpots.textContent = String(filtered.length);
+        statQs.textContent = String(filtered.reduce((sum, s) => sum + s.qCount, 0));
+        emptyState.hidden = filtered.length > 0;
+
+        grid.innerHTML = '';
+        filtered.forEach((s) => {
+          const lm = levelMeta[s.level];
+          const card = document.createElement('article');
+          card.className = 'spot-card' + (lm.cls ? ' ' + lm.cls : '');
+          card.innerHTML =
+            '<div class="spot-head">' +
+              '<h2 class="spot-name">' + s.name + '</h2>' +
+              '<div class="spot-sub-meta">' +
+                '<span class="spot-cp">' + s.cp + '</span>' +
+                '<span class="spot-level"><span class="lvl-dot ' + lm.cls + '" style="width:6px;height:6px;"></span>' + lm.label + '</span>' +
+              '</div>' +
+            '</div>' +
+            '<button type="button" class="spot-env" aria-label="Open riddle envelope for ' + s.name + '">' +
+              '<span class="se-back" aria-hidden="true"></span>' +
+              '<span class="se-paper" aria-hidden="true">' +
+                '<span class="se-paper-top">' +
+                  '<span class="se-paper-tag">Clue</span>' +
+                  '<span class="se-paper-open">Open →</span>' +
+                '</span>' +
+                '<p class="se-excerpt">\u201C' + s.riddle + '\u201D</p>' +
+              '</span>' +
+              '<span class="se-front" aria-hidden="true"></span>' +
+              '<span class="se-seal" aria-hidden="true">' +
+                '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><polygon points="15.5 8.5 13.4 13.4 8.5 15.5 10.6 10.6 15.5 8.5" fill="currentColor" stroke="none"></polygon></svg>' +
+              '</span>' +
+            '</button>' +
+            '<div class="spot-foot" style="margin-top:0.75rem; border-top:1px solid var(--divider);">' +
+              '<div class="spot-btns-left">' +
+                '<button type="button" class="s-btn js-edit">' +
+                  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>' +
+                  '<span>Edit</span>' +
+                '</button>' +
+                '<button type="button" class="s-btn js-addq">+ Question</button>' +
+              '</div>' +
+              '<div class="spot-btns-right">' +
+                '<button type="button" class="s-icon-btn qr-chip" title="Preview QR" aria-label="Preview QR for ' + s.cp + '" style="border:0;background:transparent;padding:0;width:30px;height:30px;">' +
+                  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect><path d="M14 14h3v3h-3zM19 14h2v2h-2zM14 19h2v2h-2zM19 19h2v2h-2z"></path></svg>' +
+                '</button>' +
+                '<button type="button" class="s-icon-btn js-print" title="Print QR" aria-label="Print QR for ' + s.cp + '">' +
+                  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>' +
+                '</button>' +
+                '<button type="button" class="s-icon-btn is-del js-del" title="Delete spot" aria-label="Delete ' + s.cp + '">' +
+                  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>' +
+                '</button>' +
+              '</div>' +
+            '</div>';
+
+          const envBtn = card.querySelector('.spot-env');
+          envBtn.addEventListener('click', () => openRiddle(s, envBtn));
+          card.querySelector('.qr-chip').addEventListener('click', () => openQr(s));
+          card.querySelector('.js-edit').addEventListener('click', () => showToast('Editing ' + s.cp + ' (' + s.name + ')'));
+          card.querySelector('.js-addq').addEventListener('click', () => showToast('Add question to ' + s.cp));
+          card.querySelector('.js-print').addEventListener('click', () => openQr(s));
+          card.querySelector('.js-del').addEventListener('click', () => showToast('Delete confirmation for ' + s.cp));
+          grid.appendChild(card);
+        });
+      }
+
+      renderSpots();
+    })();
+  </script>
+</body>
+</html>

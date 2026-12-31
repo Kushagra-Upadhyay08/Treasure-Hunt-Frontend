@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Live Leaderboard — Red Hat Treasure Hunt</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;600;700&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html { scrollbar-gutter: stable; }
+
+    :root {
+      --font-ui: 'Inter', system-ui, -apple-system, sans-serif;
+      --font-alt: 'DM Sans', system-ui, -apple-system, sans-serif;
+      --red: #ee0000;
+      --canvas: #f5f5f7;
+      --surface: #ffffff;
+      --surface-subtle: #fafafa;
+      --ink: #111111;
+      --ink-secondary: #52525b;
+      --muted: #71717a;
+      --border: #e4e4e7;
+      --border-strong: #d4d4d8;
+      --divider: #f0f0f2;
+      --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.04);
+      --shadow-menu: 0 14px 36px -12px rgba(0, 0, 0, 0.14), 0 2px 6px rgba(0, 0, 0, 0.05);
+      --gold: #f5b301;
+      --silver: #c7d2de;
+      --bronze: #e0955a;
+    }
+
+    .shell[data-theme="dark"] {
+      --canvas: #09090b;
+      --surface: #111115;
+      --surface-subtle: #17171d;
+      --ink: #f4f4f5;
+      --ink-secondary: #c4c4cc;
+      --muted: #8b8b96;
+      --border: #26262e;
+      --border-strong: #34343f;
+      --divider: #1f1f26;
+      --shadow-card: 0 10px 30px -16px rgba(0, 0, 0, 0.7);
+      --shadow-menu: 0 18px 40px -12px rgba(0, 0, 0, 0.65);
+    }
+
+    html, body {
+      margin: 0; padding: 0; min-height: 100%;
+      background: var(--canvas); color: var(--ink);
+      font-family: var(--font-ui); -webkit-font-smoothing: antialiased;
+    }
+
+    .shell { min-height: 100vh; background: var(--canvas); padding: 2rem 1.5rem 5.5rem; transition: background 180ms ease; }
+    .wrap { max-width: 1360px; margin: 0 auto; }
+    .main-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow-card); overflow: visible; }
+
+    /* ---------- Hero Band (matches finalized admin pages) ---------- */
+    .hero-band {
+      position: relative; overflow: hidden; border-radius: 13px 13px 0 0; border-bottom: 1px solid var(--border);
+      background: linear-gradient(115deg, rgba(238, 0, 0, 0.03) 0%, transparent 42%), var(--surface);
+    }
+    .shell[data-theme="dark"] .hero-band {
+      background: linear-gradient(115deg, rgba(238, 0, 0, 0.09) 0%, transparent 44%), var(--surface);
+    }
+    .accent-rule { height: 3px; background: linear-gradient(90deg, #ee0000 0%, #ee0000 22%, #18181b 22%, #18181b 100%); }
+    .shell[data-theme="dark"] .accent-rule { background: linear-gradient(90deg, #ee0000 0%, #ee0000 22%, #2c2c35 22%, #2c2c35 100%); }
+    .hero-art { position: absolute; inset: 3px 0 0; width: 100%; height: calc(100% - 3px); pointer-events: none; }
+
+    .top-utility { position: relative; z-index: 2; display: flex; justify-content: flex-end; padding: 0.82rem 1.6rem 0; }
+    .theme-seg {
+      position: relative; appearance: none; border: 1.5px solid #a1a1aa; background: #e4e4e7;
+      border-radius: 999px; padding: 0; display: inline-grid; grid-template-columns: 1fr 1fr;
+      align-items: center; cursor: pointer; width: 62px; height: 30px;
+    }
+    .shell[data-theme="dark"] .theme-seg { background: #272730; border-color: #71717a; }
+    .theme-seg-thumb {
+      position: absolute; top: 2px; left: 3px; width: 23px; height: 23px; border-radius: 999px;
+      background: #fff; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.22);
+      transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .shell[data-theme="dark"] .theme-seg-thumb { transform: translateX(30px); background: #f4f4f5; }
+    .theme-seg-icon { position: relative; z-index: 1; width: 13px; height: 13px; justify-self: center; color: var(--red); transition: opacity 160ms ease; }
+    .shell[data-theme="light"] .icon-sun, .shell[data-theme="dark"] .icon-moon { opacity: 1; }
+    .shell[data-theme="light"] .icon-moon, .shell[data-theme="dark"] .icon-sun { opacity: 0; }
+
+    .header-row {
+      position: relative; z-index: 2; padding: 0.35rem 1.6rem 1.3rem;
+      display: flex; align-items: center; justify-content: space-between; gap: 1.25rem; flex-wrap: wrap;
+    }
+    .title-lockup { padding-left: 0.95rem; border-left: 3.5px solid var(--red); display: flex; align-items: center; }
+    .page-title { margin: 0; font-size: clamp(1.65rem, 2.5vw, 2.12rem); font-weight: 800; letter-spacing: -0.04em; line-height: 1.05; }
+    .page-title .dot { color: var(--red); }
+
+    .header-actions { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+    .btn {
+      appearance: none; display: inline-flex; align-items: center; gap: 0.38rem;
+      font-family: var(--font-ui); font-size: 0.8rem; font-weight: 700; line-height: 1;
+      padding: 0.66rem 0.96rem; border-radius: 9px; cursor: pointer; white-space: nowrap;
+      border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink);
+      transition: transform 130ms ease, background 140ms ease, border-color 140ms ease;
+    }
+    .btn:hover { border-color: var(--ink); background: var(--surface-subtle); }
+    .btn.blue { border-color: #bfdbfe; background: #eff6ff; color: #1d4ed8; }
+    .btn.blue:hover { background: #dbeafe; }
+    .btn.red {
+      border-color: #c40000; background: linear-gradient(180deg, #f31414 0%, #dc0000 100%); color: #fff;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 4px 12px -4px rgba(238, 0, 0, 0.42);
+    }
+    .btn.red:hover { transform: translateY(-1px); filter: brightness(1.04); }
+    .shell[data-theme="dark"] .btn.blue { background: rgba(37, 99, 235, 0.18); border-color: rgba(96, 165, 250, 0.45); color: #93c5fd; }
+
+    .pane { padding: 1.4rem 1.5rem 1.85rem; display: flex; flex-direction: column; gap: 1.9rem; }
+
+    .sec-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 0.85rem; }
+    .sec-title {
+      margin: 0; font-family: var(--font-ui); font-size: 1.08rem; font-weight: 800;
+      letter-spacing: -0.025em; color: var(--ink); padding-left: 0.72rem; border-left: 3.5px solid var(--red); line-height: 1.2;
+    }
+    .sec-sub { margin: 0.25rem 0 0; font-family: var(--font-alt); font-size: 0.8rem; color: var(--muted); }
+
+    /* ---------- Segmented 15-Checkpoint Bar ---------- */
+    .seg { display: grid; grid-template-columns: repeat(15, minmax(0, 1fr)); gap: 3px; min-width: 0; }
+    .seg i { height: 7px; border-radius: 1.5px; background: rgba(255, 255, 255, 0.14); transform: skewX(-22deg); display: block; }
+    .seg i.on { background: #ffffff; }
+    .pod.p1 .seg i.on { background: var(--gold); }
+
+    /* ---------- TOP 3 PODIUM (kept close to attached stepped dark card UI, Inter + DM Sans) ---------- */
+    .podium-stage {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.28fr) minmax(0, 1fr);
+      gap: 14px;
+      align-items: end;
+      padding: 0.5rem 0.2rem 0;
+    }
+    .pod {
+      display: flex; flex-direction: column; text-align: center; color: #f4f4f5; min-width: 0;
+      --m: var(--gold);
+    }
+    .pod.p1 { grid-column: 2; grid-row: 1; --m: var(--gold); }
+    .pod.p2 { grid-column: 1; grid-row: 1; --m: var(--silver); }
+    .pod.p3 { grid-column: 3; grid-row: 1; --m: var(--bronze); }
+
+    .pod-art {
+      position: relative; display: flex; justify-content: center; align-items: flex-end;
+      height: 68px; z-index: 2; margin-bottom: -14px;
+    }
+    .pod.p1 .pod-art { height: 158px; margin-bottom: -18px; }
+    .pod-rays {
+      position: absolute; left: 50%; top: 52%; width: 290px; height: 290px; margin: -145px 0 0 -145px;
+      border-radius: 50%; pointer-events: none;
+      background: repeating-conic-gradient(rgba(245, 179, 1, 0.15) 0 8deg, transparent 8deg 20deg);
+      -webkit-mask: radial-gradient(#000, transparent 68%);
+      mask: radial-gradient(#000, transparent 68%);
+      animation: raysTurn 44s linear infinite;
+    }
+    @keyframes raysTurn { to { transform: rotate(360deg); } }
+    .pod-cup { position: relative; width: 146px; height: auto; filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.36)); }
+    .glint { animation: cupGlint 3.6s ease-in-out infinite; }
+    @keyframes cupGlint { 0%, 55% { transform: translateX(-90px) skewX(-20deg); } 90%, 100% { transform: translateX(150px) skewX(-20deg); } }
+    .pod-medal { position: relative; width: 52px; height: auto; filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.35)); }
+    .pod-wait {
+      font-family: var(--font-ui); font-size: 3rem; font-weight: 900; line-height: 1;
+      color: var(--m); opacity: 0.78; padding-bottom: 10px;
+    }
+
+    .pod-card {
+      position: relative;
+      background: linear-gradient(180deg, #1a1a22 0%, #101014 100%);
+      border: 1px solid #2d2d37; border-top: 3.5px solid var(--m);
+      border-radius: 13px 13px 0 0;
+      padding: 24px 16px 16px;
+      min-width: 0;
+    }
+    .pod.p1 .pod-card {
+      border-color: rgba(245, 179, 1, 0.85);
+      border-top-width: 4px;
+      padding: 28px 20px 18px;
+      box-shadow: 0 0 36px rgba(245, 179, 1, 0.16), 0 18px 36px -22px rgba(0, 0, 0, 0.65);
+    }
+
+    .pod-id {
+      font-family: var(--font-alt); font-size: 0.68rem; font-weight: 700;
+      letter-spacing: 0.08em; color: var(--m); display: block;
+    }
+    .pod-name {
+      margin: 6px 0 8px;
+      font-family: var(--font-ui); font-size: clamp(1rem, 1.8vw, 1.28rem); font-weight: 800;
+      letter-spacing: -0.025em; line-height: 1.15; color: #ffffff;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .pod.p1 .pod-name { font-size: clamp(1.22rem, 2.3vw, 1.65rem); }
+
+    .pod-score {
+      display: flex; align-items: baseline; justify-content: center; gap: 0.42rem;
+      margin-bottom: 12px; font-family: var(--font-ui); font-size: clamp(2.1rem, 3.4vw, 2.8rem);
+      font-weight: 900; letter-spacing: -0.04em; line-height: 1; color: #ffffff;
+    }
+    .pod.p1 .pod-score { font-size: clamp(2.7rem, 4.4vw, 3.7rem); color: var(--gold); }
+    .pod-score small {
+      font-family: var(--font-alt); font-size: 0.78rem; font-weight: 600;
+      letter-spacing: 0; color: #a1a1aa;
+    }
+    .pod-cleared { display: block; margin-top: 8px; font-family: var(--font-alt); font-size: 0.72rem; font-weight: 600; color: #a1a1aa; }
+
+    .pod-plinth {
+      height: 50px; line-height: 50px;
+      background: linear-gradient(var(--m), transparent 2.5px), linear-gradient(180deg, #22222a 0%, #0d0d11 100%);
+      border: 1px solid #262630; border-top: 0;
+      border-radius: 0 0 9px 9px;
+      color: var(--m); font-family: var(--font-ui); font-size: 1.65rem; font-weight: 900; letter-spacing: -0.03em;
+    }
+    .pod.p2 .pod-plinth { height: 64px; line-height: 64px; font-size: 2rem; }
+    .pod.p1 .pod-plinth {
+      height: 82px; line-height: 82px; font-size: 2.65rem;
+      border-color: rgba(245, 179, 1, 0.35);
+    }
+
+    /* ---------- TREASURE RADAR (crisp inline vector Red Hat logo — ZERO blur!) ---------- */
+    .radar-card {
+      display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: 24px; background: #0d0d10; color: #f4f4f5;
+      border: 1px solid #25252d; border-radius: 13px; padding: 20px 22px;
+      align-items: start;
+    }
+    .dish { position: relative; aspect-ratio: 1; max-width: 560px; width: 100%; margin: 0 auto; overflow: visible; }
+    .dish svg { position: relative; z-index: 2; width: 100%; height: 100%; display: block; overflow: visible; }
+    .radar-sweep {
+      position: absolute; left: 50%; top: 50%; width: 72%; height: 72%; margin: -36% 0 0 -36%;
+      border-radius: 50%; pointer-events: none; z-index: 1;
+      background: conic-gradient(from 0deg, transparent 305deg, rgba(238, 0, 0, 0.22) 360deg);
+      animation: raysTurn 9s linear infinite;
+    }
+    .ring { fill: none; stroke: #25252d; stroke-width: 1.2; }
+    .ring.faint { stroke-dasharray: 2 6; stroke: #2c2c36; }
+    .ticks { stroke: #3f3f4a; stroke-width: 1.3; fill: none; }
+    .route { fill: none; stroke: #30303a; stroke-width: 6; stroke-linejoin: round; }
+    .walked { fill: none; stroke: #ee0000; stroke-width: 6; stroke-linejoin: round; stroke-linecap: round; }
+
+    .node { cursor: pointer; outline: none; }
+    .node > circle.base { fill: #121217; stroke: #71717a; stroke-width: 2; transition: stroke 140ms ease, fill 140ms ease; }
+    .node:hover > circle.base { stroke: #e4e4e7; }
+    .node.lit > circle.base { fill: #ee0000; stroke: #ffffff; }
+    .node.goal > circle.base { stroke: var(--gold); stroke-width: 3.5; }
+    .node.sel > circle.base { stroke: #ffffff; stroke-width: 4.5; }
+    .node .no { text-anchor: middle; fill: #f4f4f5; font-family: var(--font-ui); font-size: 15px; font-weight: 800; pointer-events: none; }
+    .node > circle.pill { fill: #f4f4f5; stroke: #0d0d10; stroke-width: 2; pointer-events: none; }
+    .node .count { text-anchor: middle; fill: #111111; font-family: var(--font-ui); font-size: 11px; font-weight: 800; pointer-events: none; }
+    .node .who { font-family: var(--font-alt); font-size: 12.5px; font-weight: 700; fill: #f4f4f5; paint-order: stroke; stroke: #0d0d10; stroke-width: 5px; pointer-events: none; }
+    .node .who.you { fill: #ff6b6b; }
+
+    /* Radar Sidebar: Closest to Treasure + Vertical Checkpoint Team List */
+    .radar-side { display: flex; flex-direction: column; gap: 18px; min-width: 0; padding-top: 6px; }
+    .side-box {
+      background: #141419; border: 1px solid #262630; border-radius: 11px; overflow: hidden;
+    }
+    .side-head {
+      padding: 0.7rem 0.9rem; border-bottom: 1px solid #23232c; background: #191920;
+      display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+    }
+    .side-label { font-family: var(--font-ui); font-size: 0.74rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: #f4f4f5; }
+    .side-count {
+      font-family: var(--font-alt); font-size: 0.7rem; font-weight: 700; color: #fca5a5;
+      background: rgba(238, 0, 0, 0.16); border: 1px solid rgba(238, 0, 0, 0.35);
+      padding: 0.14rem 0.48rem; border-radius: 999px; white-space: nowrap;
+    }
+    .side-clear {
+      appearance: none; border: 1px solid #34343f; background: transparent; color: #a1a1aa;
+      border-radius: 6px; width: 24px; height: 24px; font-size: 1rem; line-height: 1; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .side-clear:hover { border-color: #f4f4f5; color: #fff; }
+
+    .close-list { list-style: none; padding: 0; margin: 0; }
+    .close-list li {
+      display: flex; align-items: center; justify-content: space-between; gap: 0.65rem;
+      padding: 0.7rem 0.9rem; border-bottom: 1px solid #22222b; cursor: pointer;
+      transition: background 130ms ease;
+    }
+    .close-list li:last-child { border-bottom: 0; }
+    .close-list li:hover { background: #1c1c24; }
+    .close-list b { font-family: var(--font-ui); font-size: 0.84rem; font-weight: 700; color: #f4f4f5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .close-list span { font-family: var(--font-alt); font-size: 0.72rem; font-weight: 600; color: #9a9aa6; white-space: nowrap; }
+
+    /* Vertical Checkpoint Team List (replaces comma-separated x,y,z array output!) */
+    .cp-empty-hint {
+      padding: 0.95rem 0.9rem; font-family: var(--font-alt); font-size: 0.8rem; color: #8b8b96; margin: 0;
+    }
+    .cp-team-list { list-style: none; padding: 0; margin: 0; max-height: 310px; overflow-y: auto; overscroll-behavior: contain; }
+    .cp-team-row {
+      display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: 0.6rem;
+      padding: 0.56rem 0.9rem; border-bottom: 1px solid #22222b; cursor: pointer;
+      transition: background 130ms ease;
+    }
+    .cp-team-row:last-child { border-bottom: 0; }
+    .cp-team-row:hover { background: #1d1d26; }
+    .cp-team-row.is-mine { background: rgba(238, 0, 0, 0.14); }
+    .cp-idx {
+      width: 24px; height: 24px; border-radius: 6px; background: #22222b; color: #c4c4cc;
+      font-family: var(--font-ui); font-size: 0.68rem; font-weight: 800;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .cp-team-meta { min-width: 0; display: flex; flex-direction: column; gap: 0.08rem; }
+    .cp-team-name { font-family: var(--font-ui); font-size: 0.82rem; font-weight: 700; color: #f4f4f5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cp-team-id { font-family: var(--font-alt); font-size: 0.68rem; font-weight: 600; color: #8b8b96; }
+    .cp-team-pts { font-family: var(--font-ui); font-size: 0.78rem; font-weight: 800; color: var(--gold); white-space: nowrap; }
+    .cp-team-pts.is-zero { color: #71717a; }
+
+    /* ---------- All Teams Toolbar + Custom Dropdown ---------- */
+    .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 0.65rem; flex-wrap: wrap; margin-bottom: 0.85rem; }
+    .filters { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; flex: 1 1 auto; }
+    .text-input {
+      width: 100%; max-width: 310px; height: 38px; padding: 0 0.78rem; border: 1px solid var(--border-strong);
+      border-radius: 8px; background: var(--surface); color: var(--ink);
+      font-family: var(--font-alt); font-size: 0.83rem; font-weight: 500; outline: none;
+    }
+    .text-input:focus { border-color: var(--ink); }
+
+    .dd { position: relative; font-family: var(--font-alt); }
+    .dd-trigger {
+      height: 38px; min-width: 152px; width: 100%; appearance: none;
+      display: inline-flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+      padding: 0 0.78rem; border: 1px solid var(--border-strong); border-radius: 8px;
+      background: var(--surface); color: var(--ink); font-family: var(--font-alt);
+      font-size: 0.81rem; font-weight: 600; cursor: pointer; white-space: nowrap;
+    }
+    .dd-trigger:hover { border-color: var(--ink); }
+    .dd.is-open .dd-trigger { border-color: var(--red); box-shadow: 0 0 0 3px rgba(238, 0, 0, 0.08); }
+    .dd-caret { width: 13px; height: 13px; color: var(--muted); transition: transform 180ms ease; flex-shrink: 0; }
+    .dd.is-open .dd-caret { transform: rotate(180deg); color: var(--red); }
+    .dd-menu {
+      position: absolute; left: 0; top: calc(100% + 6px); min-width: 100%; width: max-content;
+      padding: 0.35rem; border: 1px solid var(--border); border-radius: 10px;
+      background: var(--surface); box-shadow: var(--shadow-menu);
+      opacity: 0; transform: translateY(-5px) scale(0.98); pointer-events: none;
+      transition: opacity 140ms ease, transform 160ms ease; z-index: 70;
+    }
+    .dd.is-open .dd-menu { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
+    .dd-opt {
+      width: 100%; appearance: none; border: 0; background: transparent; border-radius: 7px;
+      padding: 0.5rem 0.72rem; display: flex; align-items: center; justify-content: space-between; gap: 0.7rem;
+      cursor: pointer; font-family: var(--font-alt); font-size: 0.8rem; font-weight: 600;
+      color: var(--ink-secondary); text-align: left;
+    }
+    .dd-opt:hover { background: var(--surface-subtle); color: var(--ink); }
+    .dd-opt.is-selected { background: rgba(238, 0, 0, 0.08); color: var(--red); font-weight: 700; }
+
+    .shown-count { font-family: var(--font-alt); font-size: 0.8rem; font-weight: 600; color: var(--muted); }
+
+    /* ---------- All Teams Ranked Table ---------- */
+    .board-box { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--surface); }
+    .board-head, .board-list li {
+      display: grid; grid-template-columns: 68px 128px minmax(190px, 250px) minmax(260px, 1fr) 92px;
+      gap: 14px; align-items: center; padding: 0.78rem 1.05rem;
+    }
+    .board-head {
+      background: #111115; color: #f4f4f5;
+      font-family: var(--font-ui); font-size: 0.72rem; font-weight: 700;
+      letter-spacing: 0.06em; text-transform: uppercase; border-bottom: 2.5px solid var(--red);
+    }
+    .board-list { list-style: none; padding: 0; margin: 0; }
+    .board-list li {
+      border-bottom: 1px solid var(--divider); cursor: pointer;
+      transition: background 120ms ease, box-shadow 120ms ease;
+    }
+    .board-list li:last-child { border-bottom: 0; }
+    .board-list li:hover { background: var(--surface-subtle); box-shadow: inset 3px 0 0 var(--red); }
+    .board-list li.is-mine { background: rgba(238, 0, 0, 0.05); box-shadow: inset 3px 0 0 var(--red); }
+    .board-list li.flash { animation: rowFlash 1.4s ease; }
+    @keyframes rowFlash { 30% { background: rgba(238, 0, 0, 0.16); } }
+
+    .rank-cell { font-family: var(--font-ui); font-size: 0.96rem; font-weight: 800; color: var(--muted); display: flex; align-items: center; gap: 0.35rem; }
+    .board-list li.g1 .rank-cell { color: #d49400; }
+    .board-list li.g2 .rank-cell { color: #64748b; }
+    .board-list li.g3 .rank-cell { color: #b46930; }
+    .move-tag { font-size: 0.66rem; font-weight: 800; }
+    .move-tag.up { color: #16a34a; }
+    .move-tag.down { color: var(--red); }
+
+    .id-cell { font-family: var(--font-alt); font-size: 0.75rem; font-weight: 700; color: var(--muted); }
+    .name-cell { font-family: var(--font-ui); font-size: 0.88rem; font-weight: 700; color: var(--ink); overflow-wrap: anywhere; }
+    .cp-cell { display: flex; flex-direction: column; gap: 0.34rem; min-width: 0; padding: 0 0.45rem; }
+    .cp-cell .seg { gap: 5px; }
+    .cp-cell .seg i { background: var(--border); height: 9px; border-radius: 2px; }
+    .cp-cell .seg i.on { background: var(--red); }
+    .cp-cell span { font-family: var(--font-alt); font-size: 0.71rem; font-weight: 600; color: var(--muted); text-align: center; }
+    .pts-cell { text-align: right; font-family: var(--font-ui); font-size: 1.05rem; font-weight: 800; color: var(--ink); letter-spacing: -0.02em; }
+    .empty-row { padding: 2rem 1rem; text-align: center; font-family: var(--font-alt); font-size: 0.86rem; color: var(--muted); }
+
+    /* ---------- New Leader Banner & Pinned Team Bar ---------- */
+    .take-banner {
+      position: fixed; left: 50%; top: 24%; transform: translateX(-50%); z-index: 95;
+      background: #111115; color: var(--gold); border: 1.5px solid var(--gold); border-radius: 12px;
+      padding: 0.9rem 1.6rem; font-family: var(--font-ui); font-size: clamp(1rem, 2.2vw, 1.45rem); font-weight: 800;
+      box-shadow: 0 22px 48px -18px rgba(0, 0, 0, 0.7); pointer-events: none;
+      animation: takePop 2.6s ease forwards;
+    }
+    @keyframes takePop { 0% { opacity: 0; transform: translate(-50%, -14px); } 12%, 82% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, -10px); } }
+
+    .me-bar {
+      position: fixed; left: 50%; bottom: 1.1rem; transform: translateX(-50%); z-index: 85;
+      width: min(760px, calc(100% - 1.5rem));
+      background: #111115; color: #f4f4f5; border: 1px solid #2d2d37; border-left: 3.5px solid var(--red);
+      border-radius: 12px; padding: 0.72rem 1rem; display: flex; align-items: center; gap: 1rem;
+      box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.65);
+    }
+    .me-bar p { margin: 0; font-family: var(--font-alt); font-size: 0.8rem; line-height: 1.35; color: #c4c4cc; }
+    .me-bar p strong { font-family: var(--font-ui); color: #ffffff; }
+    .me-bar button {
+      margin-left: auto; appearance: none; border: 1px solid #3f3f4a; background: #1d1d24; color: #fff;
+      border-radius: 7px; padding: 0.42rem 0.78rem; font-family: var(--font-ui); font-size: 0.74rem; font-weight: 700;
+      cursor: pointer; white-space: nowrap;
+    }
+    .me-bar button:hover { border-color: var(--red); color: #fca5a5; }
+
+    :fullscreen { background: var(--canvas); overflow: auto; }
+
+    @media (max-width: 960px) {
+      .radar-card { grid-template-columns: 1fr; }
+      .dish { max-width: 440px; }
+    }
+    @media (max-width: 760px) {
+      .shell { padding: 1rem 0.75rem 5.5rem; }
+      .top-utility, .header-row, .pane { padding-left: 1rem; padding-right: 1rem; }
+      .podium-stage { grid-template-columns: 1fr 1fr; gap: 10px; }
+      .pod.p1 { grid-column: 1 / 3; grid-row: 1; }
+      .pod.p2 { grid-column: 1; grid-row: 2; }
+      .pod.p3 { grid-column: 2; grid-row: 2; }
+      .pod.p1 .pod-art { height: 128px; }
+      .pod-cup { width: 118px; }
+      .pod-plinth, .pod.p2 .pod-plinth, .pod.p1 .pod-plinth { height: 42px; line-height: 42px; font-size: 1.45rem; }
+      .board-head { display: none; }
+      .board-list li {
+        grid-template-columns: 44px minmax(0, 1fr) 68px;
+        grid-template-areas: "r n p" "r c p";
+        gap: 3px 10px; padding: 0.72rem 0.85rem;
+      }
+      .rank-cell { grid-area: r; flex-direction: column; align-items: flex-start; gap: 0.1rem; }
+      .id-cell { display: none; }
+      .name-cell { grid-area: n; }
+      .cp-cell { grid-area: c; padding: 0; }
+      .cp-cell .seg { gap: 2px; }
+      .cp-cell .seg i { height: 6px; }
+      .cp-cell span { text-align: left; }
+      .pts-cell { grid-area: p; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell" id="shell" data-theme="light">
+    <div class="wrap">
+      <section class="main-card" aria-label="Live Leaderboard">
+
+        <!-- Hero Band -->
+        <div class="hero-band">
+          <div class="accent-rule"></div>
+          <svg class="hero-art" viewBox="0 0 1200 120" preserveAspectRatio="xMidYMid slice" fill="none" aria-hidden="true">
+            <!-- Subtle Concentric Radar Rings -->
+            <g stroke="#ee0000" stroke-opacity="0.13" stroke-width="1.3">
+              <circle cx="732" cy="108" r="56" stroke-dasharray="3 6" />
+              <circle cx="732" cy="108" r="92" stroke-dasharray="2 7" />
+            </g>
+            <!-- Stepped Podium Bars (2 - 1 - 3) -->
+            <g stroke="#ee0000" stroke-width="1.8" stroke-linejoin="round" opacity="0.26">
+              <rect x="646" y="64" width="52" height="44" rx="4" fill="#ee0000" fill-opacity="0.03" />
+              <rect x="706" y="42" width="52" height="66" rx="4" fill="#ee0000" fill-opacity="0.07" />
+              <rect x="766" y="74" width="52" height="34" rx="4" fill="#ee0000" fill-opacity="0.02" />
+            </g>
+            <!-- Minimalist Trophy Crown above #1 -->
+            <path d="M718 33 L722 18 L732 27 L742 18 L746 33 Z" stroke="#ee0000" stroke-opacity="0.34" stroke-width="1.8" stroke-linejoin="round" fill="#ee0000" fill-opacity="0.08" />
+            <!-- Rising Sparkline -->
+            <path d="M510 92 L568 74 L612 80" stroke="#ee0000" stroke-opacity="0.18" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 5" />
+            <path d="M846 80 L896 58 L952 44" stroke="#ee0000" stroke-opacity="0.18" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 5" />
+            <circle cx="952" cy="44" r="3.5" fill="#ee0000" fill-opacity="0.32" />
+          </svg>
+          <div class="top-utility">
+            <button type="button" class="theme-seg" id="themeBtn" aria-pressed="false" aria-label="Toggle theme">
+              <span class="theme-seg-thumb"></span>
+              <svg class="theme-seg-icon icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41-1.41"/></svg>
+              <svg class="theme-seg-icon icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            </button>
+          </div>
+          <div class="header-row">
+            <div class="title-lockup">
+              <h1 class="page-title">Live Leaderboard<span class="dot">.</span></h1>
+            </div>
+            <div class="header-actions">
+              <button type="button" class="btn blue" id="fullBtn">Enlarge</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="pane">
+
+          <!-- Stepped Top-3 Podium -->
+          <section aria-label="Top three teams">
+            <div class="podium-stage" id="stage"></div>
+          </section>
+
+          <!-- Treasure Radar -->
+          <section aria-label="Treasure radar">
+            <div class="sec-head">
+              <div>
+                <h2 class="sec-title">Treasure Radar</h2>
+                <p class="sec-sub">Follow the dial clockwise from GO to checkpoint 15. Click any checkpoint to view the teams currently there.</p>
+              </div>
+            </div>
+            <div class="radar-card">
+              <div class="dish">
+                <div class="radar-sweep" aria-hidden="true"></div>
+                <svg id="blips" viewBox="-50 0 700 600" role="group" aria-label="Teams closing in on the treasure"></svg>
+              </div>
+              <div class="radar-side">
+                <div class="side-box">
+                  <div class="side-head">
+                    <span class="side-label">Closest to the Treasure</span>
+                  </div>
+                  <ol class="close-list" id="closeList"></ol>
+                </div>
+
+                <div class="side-box" id="whoBox">
+                  <div class="side-head">
+                    <span class="side-label" id="whoTitle">Checkpoint Teams</span>
+                    <div style="display:flex;align-items:center;gap:0.4rem;">
+                      <span class="side-count" id="whoCount" hidden>0</span>
+                      <button type="button" class="side-clear" id="whoClearBtn" aria-label="Clear selected checkpoint" hidden>&times;</button>
+                    </div>
+                  </div>
+                  <div id="whoBody" aria-live="polite">
+                    <p class="cp-empty-hint">Click any node on the radar dial to see the list of teams at that checkpoint.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- All Teams Table -->
+          <section aria-label="All teams ranking">
+            <div class="sec-head">
+              <div>
+                <h2 class="sec-title">All Teams</h2>
+                <p class="sec-sub">Click any team row to pin it and track points needed to move up.</p>
+              </div>
+            </div>
+            <div class="toolbar">
+              <div class="filters">
+                <input type="search" id="teamQuery" class="text-input" placeholder="Search team name or ID..." aria-label="Search team" />
+                <div class="dd" id="statusFilterDd">
+                  <button type="button" class="dd-trigger"><span>All Teams</span><svg class="dd-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg></button>
+                  <div class="dd-menu">
+                    <button type="button" class="dd-opt is-selected" data-val="all">All Teams</button>
+                    <button type="button" class="dd-opt" data-val="scored">Scored</button>
+                    <button type="button" class="dd-opt" data-val="unscored">Not Started</button>
+                  </div>
+                </div>
+              </div>
+              <span class="shown-count" id="shownCount">57 shown</span>
+            </div>
+
+            <div class="board-box">
+              <div class="board-head">
+                <span>Rank</span>
+                <span>Team ID</span>
+                <span>Team</span>
+                <span style="text-align:center;">Checkpoints</span>
+                <span style="text-align:right;">Points</span>
+              </div>
+              <ol class="board-list" id="teamList"></ol>
+            </div>
+          </section>
+
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="take-banner" id="takeBanner" role="status" hidden></div>
+
+  <div class="me-bar" id="meBar" hidden>
+    <p id="meText"></p>
+    <button type="button" id="forgetBtn">Change team</button>
+  </div>
+
+  <script>
+    (function initLeaderboard() {
+      const $ = (id) => document.getElementById(id);
+      const esc = (s) => String(s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
+
+      const START = [
+        { id: "RH-2026-0001", name: "404 founder", done: 1, pts: 150 },
+        { id: "RH-2026-0002", name: "ProTECHtion", done: 0, pts: 0 },
+        { id: "RH-2026-0003", name: "QRX", done: 0, pts: 0 },
+        { id: "RH-2026-0004", name: "Shodhak", done: 0, pts: 0 },
+        { id: "RH-2026-0005", name: "Pathfinders", done: 0, pts: 0 },
+        { id: "RH-2026-0006", name: "The Seekers", done: 0, pts: 0 },
+        { id: "RH-2026-0007", name: "The Lost Packets", done: 0, pts: 0 },
+        { id: "RH-2026-0008", name: "Degree Detectives", done: 0, pts: 0 },
+        { id: "RH-2026-0009", name: "HackNext", done: 0, pts: 0 },
+        { id: "RH-2026-0010", name: "Strivers", done: 0, pts: 0 },
+        { id: "RH-2026-0011", name: "Tech Titans", done: 0, pts: 0 },
+        { id: "RH-2026-0012", name: "Xtreme", done: 0, pts: 0 },
+        { id: "RH-2026-0013", name: "Cysec", done: 0, pts: 0 },
+        { id: "RH-2026-0014", name: "Secret Seekers", done: 0, pts: 0 },
+        { id: "RH-2026-0015", name: "INCOGNITO AGENTS", done: 0, pts: 0 },
+        { id: "RH-2026-0016", name: "Team ZEVSY", done: 0, pts: 0 },
+        { id: "RH-2026-0017", name: "QuickRead", done: 0, pts: 0 },
+        { id: "RH-2026-0018", name: "Scan & Run", done: 0, pts: 0 },
+        { id: "RH-2026-0019", name: "Dhurandhar", done: 0, pts: 0 },
+        { id: "RH-2026-0020", name: "Treasure Titan's", done: 0, pts: 0 },
+        { id: "RH-2026-0021", name: "Clue hunters", done: 0, pts: 0 },
+        { id: "RH-2026-0022", name: "Puzzle Pirates", done: 0, pts: 0 },
+        { id: "RH-2026-0023", name: "APEX TITANS", done: 0, pts: 0 },
+        { id: "RH-2026-0024", name: "Flag Hunters", done: 0, pts: 0 },
+        { id: "RH-2026-0025", name: "Secret Warriors", done: 0, pts: 0 },
+        { id: "RH-2026-0026", name: "The Musketeers", done: 0, pts: 0 },
+        { id: "RH-2026-0027", name: "Sudo seek", done: 0, pts: 0 },
+        { id: "RH-2026-0028", name: "Team vitality", done: 0, pts: 0 },
+        { id: "RH-2026-0029", name: "VedaX", done: 0, pts: 0 },
+        { id: "RH-2026-0030", name: "cd finders", done: 0, pts: 0 },
+        { id: "RH-2026-0031", name: "ScanVerse", done: 0, pts: 0 },
+        { id: "RH-2026-0032", name: "VOIDX", done: 0, pts: 0 },
+        { id: "RH-2026-0033", name: "Clueless Legends", done: 0, pts: 0 },
+        { id: "RH-2026-0034", name: "Dare Devils", done: 0, pts: 0 },
+        { id: "RH-2026-0035", name: "DRIFT", done: 0, pts: 0 },
+        { id: "RH-2026-0036", name: "Red Vortex", done: 0, pts: 0 },
+        { id: "RH-2026-0037", name: "Team Paradox", done: 0, pts: 0 },
+        { id: "RH-2026-0038", name: "The Unlockers", done: 0, pts: 0 },
+        { id: "RH-2026-0039", name: "The Seekers", done: 0, pts: 0 },
+        { id: "RH-2026-0040", name: "QRchitects", done: 0, pts: 0 },
+        { id: "RH-2026-0041", name: "PC Pirates", done: 0, pts: 0 },
+        { id: "RH-2026-0042", name: "Cipher decrypters", done: 0, pts: 0 },
+        { id: "RH-2026-0043", name: "Dark Seekers", done: 0, pts: 0 },
+        { id: "RH-2026-0044", name: "Mystery Minds", done: 0, pts: 0 },
+        { id: "RH-2026-0045", name: "Red Mavericks", done: 0, pts: 0 },
+        { id: "RH-2026-0046", name: "RedOps", done: 0, pts: 0 },
+        { id: "RH-2026-0047", name: "Red Rebels", done: 0, pts: 0 },
+        { id: "RH-2026-0048", name: "Bounty_Hunterz", done: 0, pts: 0 },
+        { id: "RH-2026-0049", name: "The Huntresses", done: 0, pts: 0 },
+        { id: "RH-2026-0050", name: "Binary Knights", done: 0, pts: 0 },
+        { id: "RH-2026-0051", name: "The Seekers", done: 0, pts: 0 },
+        { id: "RH-2026-0052", name: "The Final Clue", done: 0, pts: 0 },
+        { id: "RH-2026-0053", name: "QR hunters", done: 0, pts: 0 },
+        { id: "RH-2026-0054", name: "Champ delighted", done: 0, pts: 0 },
+        { id: "RH-2026-0055", name: "Warriors", done: 0, pts: 0 },
+        { id: "RH-2026-0056", name: "Team Doom", done: 0, pts: 0 },
+        { id: "RH-2026-0057", name: "404 found", done: 0, pts: 0 }
+      ];
+
+      const KEY = 'rhth-board';
+      const readStore = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+      const readBoard = () => { try { const d = JSON.parse(readStore(KEY)); return Array.isArray(d) ? d : null; } catch (e) { return null; } };
+
+      let teams = readBoard() || START;
+      let mine = readStore('rhth-mine');
+      let statusFilter = 'all';
+      let selectedStop = null;
+      let ranks = {};
+      let seen = {};
+      const rowNodes = {};
+      let trailData = null;
+      let leader = null;
+      let takeTimer = 0;
+
+      const shell = $('shell');
+      const order = (a, b) => b.pts - a.pts || b.done - a.done || a.name.localeCompare(b.name);
+      const seg = (t) => '<div class="seg" aria-hidden="true">' + Array.from({ length: 15 }, (_, i) => '<i class="' + (i < t.done ? 'on' : '') + '"></i>').join('') + '</div>';
+
+      const CUP =
+        '<div class="pod-rays" aria-hidden="true"></div>' +
+        '<svg class="pod-cup" viewBox="0 0 200 220" role="img" aria-label="First place trophy">' +
+          '<defs>' +
+            '<linearGradient id="lbGold" x1="0" x2="1">' +
+              '<stop offset="0" stop-color="#b97a00"/><stop offset=".35" stop-color="#ffe58a"/>' +
+              '<stop offset=".6" stop-color="#f5b301"/><stop offset="1" stop-color="#8f5b00"/>' +
+            '</linearGradient>' +
+            '<clipPath id="lbBowl"><path d="M48 18H152V70C152 108 130 132 100 132S48 108 48 70Z"/></clipPath>' +
+          '</defs>' +
+          '<path d="M50 34H20C18 76 36 96 62 98M150 34H180C182 76 164 96 138 98" fill="none" stroke="url(#lbGold)" stroke-width="12" stroke-linecap="round"/>' +
+          '<path d="M48 18H152V70C152 108 130 132 100 132S48 108 48 70Z" fill="url(#lbGold)"/>' +
+          '<rect x="42" y="12" width="116" height="12" rx="3" fill="url(#lbGold)"/>' +
+          '<g clip-path="url(#lbBowl)"><rect class="glint" x="60" y="0" width="22" height="150" fill="#ffffff" opacity=".52"/></g>' +
+          '<path d="M90 130H110L116 170H84Z" fill="url(#lbGold)"/>' +
+          '<rect x="66" y="168" width="68" height="16" rx="3" fill="url(#lbGold)"/>' +
+          '<rect x="52" y="184" width="96" height="30" rx="4" fill="#0d0d10" stroke="#f5b301" stroke-width="2"/>' +
+          '<text x="100" y="205" text-anchor="middle" fill="#ffe58a" font-family="Inter, system-ui, sans-serif" font-weight="800" font-size="16" letter-spacing="1.2">WINNER</text>' +
+          '<text x="100" y="86" text-anchor="middle" fill="#7a4d00" font-family="Inter, system-ui, sans-serif" font-weight="900" font-size="52">1</text>' +
+        '</svg>';
+
+      const medal = (n, color) =>
+        '<svg class="pod-medal" viewBox="0 0 48 60" aria-hidden="true">' +
+          '<path d="M8 0H20L28 24H16ZM40 0H28L20 24H32Z" fill="#ee0000"/>' +
+          '<circle cx="24" cy="39" r="19" fill="' + color + '"/>' +
+          '<circle cx="24" cy="39" r="13.5" fill="none" stroke="#ffffff" opacity=".7" stroke-width="2"/>' +
+          '<text x="24" y="45.5" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="18" font-weight="900" fill="#111111">' + n + '</text>' +
+        '</svg>';
+
+      /* Crisp inline vector Red Hat Fedora centered directly in the Radar SVG (ZERO blur!) */
+      const CENTER_HAT_SVG =
+        '<g transform="translate(300,300)" aria-hidden="true">' +
+          '<circle r="110" fill="#131318" stroke="#2c2c38" stroke-width="1.5"/>' +
+          '<g transform="translate(-88,-62) scale(0.55)">' +
+            '<path d="M87 79 C56 80, 30 88, 26 102 C20 136, 82 174, 174 180 C248 185, 298 160, 294 130 C290 108, 260 100, 240 98 L87 79 Z" fill="#EE0000"/>' +
+            '<path d="M80 100 L99 46 C104 32, 118 26, 134 31 C144 34, 150 40, 158 35 C168 28, 180 26, 198 32 C216 38, 228 47, 232 62 L244 118 C166 142, 100 128, 80 100 Z" fill="#EE0000"/>' +
+            '<path d="M87 80 C106 106, 168 122, 240 99 L244 118 C166 142, 100 128, 80 100 Z" fill="#111115"/>' +
+          '</g>' +
+        '</g>';
+
+      /* Custom Status Filter Dropdown */
+      (function wireStatusDd() {
+        const dd = $('statusFilterDd');
+        const btn = dd.querySelector('.dd-trigger');
+        const lbl = btn.querySelector('span');
+        const opts = Array.from(dd.querySelectorAll('.dd-opt'));
+        btn.addEventListener('click', (e) => { e.stopPropagation(); dd.classList.toggle('is-open'); });
+        opts.forEach((o) => o.addEventListener('click', () => {
+          opts.forEach((x) => x.classList.remove('is-selected'));
+          o.classList.add('is-selected');
+          lbl.textContent = o.textContent.trim();
+          dd.classList.remove('is-open');
+          statusFilter = o.dataset.val;
+          draw();
+        }));
+        document.addEventListener('click', () => dd.classList.remove('is-open'));
+      })();
+
+      function renderCheckpointPanel(all) {
+        const titleEl = $('whoTitle');
+        const countEl = $('whoCount');
+        const clearBtn = $('whoClearBtn');
+        const bodyEl = $('whoBody');
+
+        if (selectedStop === null) {
+          titleEl.textContent = 'Checkpoint Teams';
+          countEl.hidden = true;
+          clearBtn.hidden = true;
+          bodyEl.innerHTML = '<p class="cp-empty-hint">Click any node on the radar dial to see the list of teams at that checkpoint.</p>';
+          return;
+        }
+
+        const atStop = all.filter((t) => Math.min(15, t.done) === selectedStop);
+        titleEl.textContent = selectedStop ? ('Checkpoint ' + selectedStop) : 'Start (GO)';
+        countEl.textContent = atStop.length + (atStop.length === 1 ? ' team' : ' teams');
+        countEl.hidden = false;
+        clearBtn.hidden = false;
+
+        if (!atStop.length) {
+          bodyEl.innerHTML = '<p class="cp-empty-hint">No team is at this checkpoint right now.</p>';
+          return;
+        }
+
+        /* Vertical list — one team per row (replaces comma-separated x,y,z output) */
+        bodyEl.innerHTML = '<ol class="cp-team-list">' + atStop.map((t, i) => (
+          '<li class="cp-team-row' + (t.id === mine ? ' is-mine' : '') + '" data-team-id="' + esc(t.id) + '" tabindex="0">' +
+            '<span class="cp-idx">' + (i + 1) + '</span>' +
+            '<span class="cp-team-meta">' +
+              '<span class="cp-team-name">' + esc(t.name) + '</span>' +
+              '<span class="cp-team-id">' + esc(t.id) + '</span>' +
+            '</span>' +
+            '<span class="cp-team-pts' + (t.pts ? '' : ' is-zero') + '">' + t.pts + ' pts</span>' +
+          '</li>'
+        )).join('') + '</ol>';
+      }
+
+      function renderTrail() {
+        if (!trailData) return;
+        const { all, rank } = trailData;
+        const svg = $('blips');
+        const R = 224;
+        const isSmall = matchMedia('(max-width: 760px)').matches;
+        svg.setAttribute('viewBox', isSmall ? '-10 -10 620 620' : '-60 -10 720 620');
+
+        const at = (r, deg) => [
+          +(300 + Math.cos((deg - 90) * Math.PI / 180) * r).toFixed(1),
+          +(300 + Math.sin((deg - 90) * Math.PI / 180) * r).toFixed(1)
+        ];
+
+        const best = Math.min(15, Math.max(0, ...all.map((t) => t.done)));
+        const end = at(R, best * 22.5);
+        let ticks = '';
+        for (let i = 0; i < 96; i++) {
+          const [a, b] = at(258, i * 3.75);
+          const [c, d] = at(i % 6 ? 265 : 272, i * 3.75);
+          ticks += 'M' + a + ' ' + b + 'L' + c + ' ' + d;
+        }
+
+        const nodesSvg = Array.from({ length: 16 }, (_, n) => {
+          const here = all.filter((t) => Math.min(15, t.done) === n);
+          const isYou = here.some((t) => t.id === mine);
+          const front = here.filter((t) => n && rank[t.id] <= 3 && t.id !== mine);
+          const [x, y] = at(R, n * 22.5);
+          const [bx, by] = at(R - 42, n * 22.5);
+          const [tx, ty] = at(286, n * 22.5);
+          const side = tx > 330 ? 'start' : tx < 270 ? 'end' : 'middle';
+          const cls = 'node' + (n && n <= best ? ' lit' : '') + (n === 15 ? ' goal' : '') + (selectedStop === n ? ' sel' : '');
+          return (
+            '<g class="' + cls + '" data-n="' + n + '" tabindex="0" role="button" aria-label="' + (n ? 'Checkpoint ' + n : 'Start') + ', ' + here.length + ' teams">' +
+              '<circle class="base" cx="' + x + '" cy="' + y + '" r="' + (n === 15 ? 25 : 20) + '"/>' +
+              '<text x="' + x + '" y="' + (y + 5.5) + '" class="no">' + (n || 'GO') + '</text>' +
+              (here.length ? '<circle cx="' + bx + '" cy="' + by + '" r="11.5" class="pill"/><text x="' + bx + '" y="' + (by + 4) + '" class="count">' + here.length + '</text>' : '') +
+              (isYou ? '<text x="' + tx + '" y="' + (ty + 4.5) + '" class="who you" style="text-anchor:' + side + '">YOU</text>'
+                : front.length ? '<text x="' + tx + '" y="' + (ty + 4.5) + '" class="who" style="text-anchor:' + side + '">' + esc(front[0].name.slice(0, 14)) + (front.length > 1 ? ' +' + (front.length - 1) : '') + '</text>' : '') +
+            '</g>'
+          );
+        }).join('');
+
+        svg.innerHTML =
+          '<path d="' + ticks + '" class="ticks"/>' +
+          '<circle cx="300" cy="300" r="258" class="ring"/>' +
+          '<circle cx="300" cy="300" r="' + R + '" class="route"/>' +
+          '<circle cx="300" cy="300" r="160" class="ring"/>' +
+          '<circle cx="300" cy="300" r="134" class="ring faint"/>' +
+          CENTER_HAT_SVG +
+          (best ? '<path d="M300 ' + (300 - R) + 'A' + R + ' ' + R + ' 0 ' + (best * 22.5 > 180 ? 1 : 0) + ' 1 ' + end[0] + ' ' + end[1] + '" class="walked"/>' : '') +
+          nodesSvg;
+
+        const lead = [...all].filter((t) => t.done > 0).sort((p, q) => q.done - p.done || q.pts - p.pts).slice(0, 5);
+        $('closeList').innerHTML = lead.length
+          ? lead.map((t) => '<li data-n="' + Math.min(15, t.done) + '"><b>' + esc(t.name) + '</b><span>Checkpoint ' + t.done + ' of 15</span></li>').join('')
+          : '<li data-n="0"><b>No team has cleared a checkpoint yet.</b><span>GO</span></li>';
+
+        renderCheckpointPanel(all);
+      }
+
+      function draw() {
+        const all = [...teams].sort(order);
+        const q = $('teamQuery').value.trim().toLowerCase();
+        const listEl = $('teamList');
+        const rank = {};
+        all.forEach((t, i) => {
+          const prev = all[i - 1];
+          rank[t.id] = prev && prev.pts === t.pts && prev.done === t.done ? rank[prev.id] : i + 1;
+        });
+
+        /* Snapshot row Y for FLIP reordering animation */
+        const oldTop = {};
+        Object.entries(rowNodes).forEach(([k, n]) => { if (n.isConnected) oldTop[k] = n.getBoundingClientRect().top; });
+
+        const filtered = all.filter((t) => {
+          const scored = t.pts > 0 || t.done > 0;
+          if (statusFilter === 'scored' && !scored) return false;
+          if (statusFilter === 'unscored' && scored) return false;
+          if (q && !(t.name + ' ' + t.id).toLowerCase().includes(q)) return false;
+          return true;
+        });
+
+        $('shownCount').textContent = filtered.length + ' shown';
+        listEl.textContent = '';
+
+        if (!filtered.length) {
+          const empty = document.createElement('li');
+          empty.className = 'empty-row';
+          empty.style.display = 'block';
+          empty.style.cursor = 'default';
+          empty.textContent = 'No teams match your search or filter.';
+          listEl.appendChild(empty);
+        } else {
+          for (const t of filtered) {
+            const node = rowNodes[t.id] || (rowNodes[t.id] = document.createElement('li'));
+            const played = t.pts > 0 || t.done > 0;
+            const r = rank[t.id];
+            const move = ranks[t.id] ? ranks[t.id] - r : 0;
+            const sig = t.pts + '/' + t.done;
+
+            node.dataset.id = t.id;
+            node.tabIndex = 0;
+            node.className =
+              (played && r <= 3 ? 'g' + r + ' ' : '') +
+              (t.id === mine ? 'is-mine ' : '') +
+              (seen[t.id] && seen[t.id] !== sig ? 'flash' : '');
+
+            node.innerHTML =
+              '<span class="rank-cell">' +
+                (played ? r : '–') +
+                (move && played ? '<small class="move-tag ' + (move > 0 ? 'up' : 'down') + '">' + (move > 0 ? '▲' : '▼') + Math.abs(move) + '</small>' : '') +
+              '</span>' +
+              '<span class="id-cell">' + esc(t.id) + '</span>' +
+              '<span class="name-cell">' + esc(t.name) + '</span>' +
+              '<span class="cp-cell">' + seg(t) + '<span>' + t.done + ' of 15 cleared</span></span>' +
+              '<span class="pts-cell">' + t.pts + '</span>';
+
+            listEl.appendChild(node);
+          }
+
+          if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            for (const n of listEl.children) {
+              const prevY = oldTop[n.dataset.id];
+              if (prevY !== undefined) {
+                const dy = prevY - n.getBoundingClientRect().top;
+                if (dy) n.animate([{ transform: 'translateY(' + dy + 'px)' }, { transform: 'none' }], { duration: 520, easing: 'ease-out' });
+              }
+            }
+          }
+        }
+
+        /* Stepped Top-3 Podium */
+        const podiumColors = ['#f5b301', '#c7d2de', '#e0955a'];
+        $('stage').innerHTML = all.slice(0, 3).map((t, i) => {
+          const on = t.pts > 0 || t.done > 0;
+          const r = rank[t.id];
+          const place = i + 1;
+          const art = !on ? '<span class="pod-wait">?</span>' : (r === 1 && i === 0 ? CUP : medal(r, podiumColors[r - 1] || '#c7d2de'));
+          return (
+            '<article class="pod p' + place + '">' +
+              '<div class="pod-art">' + art + '</div>' +
+              '<div class="pod-card">' +
+                '<span class="pod-id">' + esc(t.id) + '</span>' +
+                '<div class="pod-name" title="' + esc(t.name) + '">' + esc(t.name) + '</div>' +
+                '<div class="pod-score">' + t.pts + '<small>points</small></div>' +
+                seg(t) +
+                '<span class="pod-cleared">' + t.done + ' of 15 checkpoints</span>' +
+              '</div>' +
+              '<div class="pod-plinth" aria-label="' + (on ? 'Rank ' + r : 'Not ranked yet') + '">' + (on ? r : '–') + '</div>' +
+            '</article>'
+          );
+        }).join('');
+
+        trailData = { all, rank };
+        renderTrail();
+
+        const a = all[0];
+        const b = all[1];
+        const playing = all.filter((t) => t.pts > 0 || t.done > 0).length;
+        const top = a && (a.pts > 0 || a.done > 0) && (!b || a.pts > b.pts || a.done > b.done) ? a : null;
+        if (top) {
+          if (leader && leader !== top.id) {
+            const k = $('takeBanner');
+            k.textContent = 'New leader: ' + top.name;
+            k.hidden = true;
+            void k.offsetWidth;
+            k.hidden = false;
+            clearTimeout(takeTimer);
+            takeTimer = setTimeout(() => { k.hidden = true; }, 2600);
+          }
+          leader = top.id;
+        }
+
+        all.forEach((t) => { ranks[t.id] = rank[t.id]; seen[t.id] = t.pts + '/' + t.done; });
+
+        const meIdx = all.findIndex((t) => t.id === mine);
+        const meTeam = all[meIdx];
+        $('meBar').hidden = !meTeam;
+        if (meTeam) {
+          const up = all.slice(0, meIdx).reverse().find((t) => t.pts > meTeam.pts);
+          $('meText').innerHTML =
+            '<strong>' + esc(meTeam.name) + '</strong> &middot; ' +
+            (meTeam.pts || meTeam.done ? 'Rank ' + rank[meTeam.id] : 'Not ranked yet') +
+            '<br>' +
+            (up ? (up.pts - meTeam.pts + 1) + ' more points to pass ' + esc(up.name)
+              : meTeam.pts ? 'Currently holding the top score' : 'Clear the first stop to enter the rankings');
+        }
+      }
+
+      function changed() {
+        draw();
+      }
+
+      /* Live server hook (sample-score preview removed as requested) */
+      window.Leaderboard = {
+        update(list) {
+          if (!Array.isArray(list)) return;
+          teams = list;
+          changed();
+        }
+      };
+
+      addEventListener('storage', (e) => {
+        if (e.key === KEY) { teams = readBoard() || START; changed(); }
+      });
+
+      function pickTeamId(id) {
+        if (!id) return;
+        mine = id;
+        try { localStorage.setItem('rhth-mine', mine); } catch (e) {}
+        $('teamQuery').value = '';
+        draw();
+      }
+
+      $('teamList').addEventListener('click', (e) => {
+        const li = e.target.closest('li[data-id]');
+        if (li) pickTeamId(li.dataset.id);
+      });
+      $('teamList').addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter') return;
+        const li = e.target.closest('li[data-id]');
+        if (li) pickTeamId(li.dataset.id);
+      });
+
+      $('whoBody').addEventListener('click', (e) => {
+        const row = e.target.closest('[data-team-id]');
+        if (row) pickTeamId(row.dataset.teamId);
+      });
+      $('whoBody').addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter') return;
+        const row = e.target.closest('[data-team-id]');
+        if (row) pickTeamId(row.dataset.teamId);
+      });
+
+      $('whoClearBtn').addEventListener('click', () => {
+        selectedStop = null;
+        renderTrail();
+      });
+
+      $('forgetBtn').addEventListener('click', () => {
+        mine = null;
+        try { localStorage.removeItem('rhth-mine'); } catch (e) {}
+        draw();
+        $('teamQuery').focus();
+      });
+
+      const selectStop = (e) => {
+        const node = e.target.closest('[data-n]');
+        if (!node) return;
+        selectedStop = Number(node.dataset.n);
+        renderTrail();
+      };
+      $('blips').addEventListener('click', selectStop);
+      $('blips').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectStop(e); } });
+      $('closeList').addEventListener('click', selectStop);
+
+      $('fullBtn').addEventListener('click', () => {
+        if (document.fullscreenElement) document.exitFullscreen();
+        else document.documentElement.requestFullscreen?.();
+      });
+      $('themeBtn').addEventListener('click', (e) => {
+        const dark = shell.getAttribute('data-theme') === 'dark';
+        shell.setAttribute('data-theme', dark ? 'light' : 'dark');
+        e.currentTarget.setAttribute('aria-pressed', String(!dark));
+      });
+      $('teamQuery').addEventListener('input', draw);
+
+      matchMedia('(max-width: 760px)').addEventListener?.('change', renderTrail);
+      draw();
+    })();
+  </script>
+</body>
+</html>

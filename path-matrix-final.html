@@ -1,0 +1,4441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Who's Where — Path Matrix Preview</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+
+    :root {
+      --font-ui: 'Inter', system-ui, -apple-system, sans-serif;
+      --font-alt: 'DM Sans', system-ui, -apple-system, sans-serif;
+      --red: #ee0000;
+      --red-dark: #c40000;
+      --canvas: #f5f5f7;
+      --surface: #ffffff;
+      --surface-subtle: #fafafa;
+      --ink: #111111;
+      --ink-secondary: #52525b;
+      --muted: #71717a;
+      --border: #e4e4e7;
+      --border-strong: #d4d4d8;
+      --divider: #f0f0f2;
+      --p1: #16a34a;
+      --p2: #2563eb;
+      --p3: #dc2626;
+      --p1-soft: #f0fdf4;
+      --p1-border: #bbf7d0;
+      --p2-soft: #eff6ff;
+      --p2-border: #bfdbfe;
+      --p3-soft: #fef2f2;
+      --p3-border: #fecaca;
+      --active-amber: #d97706;
+      --active-bg: #fffbeb;
+      --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.04);
+      --shadow-menu: 0 14px 36px -12px rgba(0, 0, 0, 0.14), 0 2px 6px rgba(0, 0, 0, 0.05);
+    }
+
+    .pm-shell[data-theme="dark"] {
+      --canvas: #09090b;
+      --surface: #111115;
+      --surface-subtle: #17171d;
+      --ink: #f4f4f5;
+      --ink-secondary: #c4c4cc;
+      --muted: #8b8b96;
+      --border: #26262e;
+      --border-strong: #34343f;
+      --divider: #1f1f26;
+      --p1-soft: rgba(22, 163, 74, 0.12);
+      --p1-border: rgba(34, 197, 94, 0.3);
+      --p2-soft: rgba(37, 99, 235, 0.12);
+      --p2-border: rgba(96, 165, 250, 0.3);
+      --p3-soft: rgba(220, 38, 38, 0.12);
+      --p3-border: rgba(248, 113, 113, 0.3);
+      --active-bg: rgba(217, 119, 6, 0.14);
+      --shadow-card: 0 10px 30px -16px rgba(0, 0, 0, 0.7);
+      --shadow-menu: 0 18px 40px -12px rgba(0, 0, 0, 0.65);
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--canvas);
+      color: var(--ink);
+      font-family: var(--font-ui);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .pm-shell {
+      min-height: 100vh;
+      background: var(--canvas);
+      padding: 2rem 1.5rem 3.5rem;
+      transition: background 180ms ease;
+    }
+
+    .pm-wrap {
+      max-width: 1360px;
+      margin: 0 auto;
+    }
+
+    /* Main Card — clean architectural edges, NO red corner brackets */
+    .pm-card {
+      position: relative;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: var(--shadow-card);
+      overflow: visible;
+      transition: background 180ms ease, border-color 180ms ease;
+    }
+
+    /* ---------- Crafted Hero Header Band (List Part Untouched) ---------- */
+    .pm-hero-band {
+      position: relative;
+      overflow: hidden;
+      border-radius: 13px 13px 0 0;
+      background:
+        linear-gradient(115deg, rgba(238, 0, 0, 0.03) 0%, rgba(255, 255, 255, 0) 42%),
+        var(--surface);
+    }
+
+    .pm-shell[data-theme="dark"] .pm-hero-band {
+      background:
+        linear-gradient(115deg, rgba(238, 0, 0, 0.09) 0%, rgba(17, 17, 21, 0) 44%),
+        var(--surface);
+    }
+
+    .pm-accent-rule {
+      height: 3px;
+      width: 100%;
+      background: linear-gradient(90deg, #ee0000 0%, #ee0000 22%, #18181b 22%, #18181b 100%);
+    }
+
+    .pm-shell[data-theme="dark"] .pm-accent-rule {
+      background: linear-gradient(90deg, #ee0000 0%, #ee0000 22%, #2c2c35 22%, #2c2c35 100%);
+    }
+
+    /* Subtle route-trail vector drifting across the middle of the header */
+    .pm-hero-trail {
+      position: absolute;
+      inset: 3px 0 0;
+      width: 100%;
+      height: calc(100% - 3px);
+      pointer-events: none;
+      opacity: 0.9;
+    }
+
+    /* Upper-right segmented Sun/Moon theme switch */
+    .pm-top-utility {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      justify-content: flex-end;
+      padding: 0.85rem 1.65rem 0;
+    }
+
+    .theme-seg {
+      position: relative;
+      appearance: none;
+      border: 1.5px solid #a1a1aa;
+      background: #e4e4e7;
+      border-radius: 999px;
+      padding: 0;
+      display: inline-grid;
+      grid-template-columns: 1fr 1fr;
+      align-items: center;
+      cursor: pointer;
+      width: 62px;
+      height: 30px;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.1);
+      transition: border-color 160ms ease, background 180ms ease;
+    }
+
+    .pm-shell[data-theme="dark"] .theme-seg {
+      background: #272730;
+      border-color: #71717a;
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.45);
+    }
+
+    .theme-seg:hover {
+      border-color: var(--ink);
+    }
+
+    .theme-seg-thumb {
+      position: absolute;
+      top: 2px;
+      left: 3px;
+      width: 23px;
+      height: 23px;
+      border-radius: 999px;
+      background: #ffffff;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.22);
+      transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), background 180ms ease;
+    }
+
+    .pm-shell[data-theme="dark"] .theme-seg-thumb {
+      transform: translateX(30px);
+      background: #f4f4f5;
+      border-color: #ffffff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
+    }
+
+    .theme-seg-icon {
+      position: relative;
+      z-index: 1;
+      width: 13px;
+      height: 13px;
+      justify-self: center;
+      color: var(--red);
+      transition: opacity 160ms ease, transform 180ms ease;
+    }
+
+    /* LHS (light): show only Sun inside left thumb; hide Moon */
+    .pm-shell[data-theme="light"] .theme-seg-icon--sun {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .pm-shell[data-theme="light"] .theme-seg-icon--moon {
+      opacity: 0;
+      transform: scale(0.5);
+    }
+
+    /* RHS (dark): slide thumb right, hide Sun, show Moon inside right thumb */
+    .pm-shell[data-theme="dark"] .theme-seg-icon--sun {
+      opacity: 0;
+      transform: scale(0.5);
+    }
+
+    .pm-shell[data-theme="dark"] .theme-seg-icon--moon {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    /* Main Title Lockup + Separate Right Action Buttons */
+    .pm-header-row {
+      position: relative;
+      z-index: 2;
+      padding: 0.45rem 1.65rem 1.55rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1.5rem;
+      flex-wrap: wrap;
+    }
+
+    .pm-title-lockup {
+      display: flex;
+      align-items: center;
+      padding-left: 0.95rem;
+      border-left: 3.5px solid var(--red);
+    }
+
+    .pm-title {
+      margin: 0;
+      font-family: var(--font-ui);
+      font-size: clamp(1.75rem, 2.7vw, 2.28rem);
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      line-height: 1.05;
+      color: var(--ink);
+    }
+
+    .pm-qmark {
+      color: var(--red);
+    }
+
+    .pm-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.58rem;
+      flex-wrap: wrap;
+    }
+
+    /* Separate standalone secondary buttons with refined phase-matched tints */
+    .btn-group-item {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      border-radius: 9px;
+      background: var(--surface);
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.42rem;
+      font-family: var(--font-ui);
+      font-size: 0.82rem;
+      font-weight: 600;
+      line-height: 1;
+      padding: 0.72rem 1rem;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+      transition: background 150ms ease, color 150ms ease, border-color 150ms ease, transform 120ms ease;
+    }
+
+    .btn-group-item.is-loc {
+      background: #fffbeb;
+      border-color: #f59e0b;
+      color: #b45309;
+    }
+
+    .btn-group-item.is-loc:hover {
+      background: #fef3c7;
+      border-color: #d97706;
+      color: #92400e;
+    }
+
+    .pm-shell[data-theme="dark"] .btn-group-item.is-loc {
+      background: rgba(245, 158, 11, 0.14);
+      border-color: rgba(251, 191, 36, 0.48);
+      color: #fcd34d;
+    }
+
+    .pm-shell[data-theme="dark"] .btn-group-item.is-loc:hover {
+      background: rgba(245, 158, 11, 0.24);
+      border-color: #fbbf24;
+      color: #fef3c7;
+    }
+
+    .btn-group-item.is-csv {
+      background: #18181b;
+      border-color: #18181b;
+      color: #ffffff;
+    }
+
+    .btn-group-item.is-csv:hover {
+      background: #27272a;
+      border-color: #27272a;
+      color: #ffffff;
+    }
+
+    .pm-shell[data-theme="dark"] .btn-group-item.is-csv {
+      background: #f4f4f5;
+      border-color: #f4f4f5;
+      color: #111111;
+    }
+
+    .pm-shell[data-theme="dark"] .btn-group-item.is-csv:hover {
+      background: #ffffff;
+      border-color: #ffffff;
+      color: #111111;
+    }
+
+    .btn-group-item svg {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+      transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .btn-group-item.is-loc:hover svg {
+      transform: translateX(2.5px);
+    }
+
+    .btn-group-item.is-csv:hover svg {
+      transform: translateY(2px);
+    }
+
+    /* Distinct Primary Red CTA with crisp bevel and bolt nudge */
+    .btn-primary {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.46rem;
+      font-family: var(--font-ui);
+      font-size: 0.83rem;
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: -0.005em;
+      padding: 0.74rem 1.2rem;
+      border-radius: 9px;
+      cursor: pointer;
+      white-space: nowrap;
+      background: linear-gradient(180deg, #f31414 0%, #dc0000 100%);
+      color: #ffffff;
+      border: 1px solid #c40000;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.22),
+        0 4px 12px -4px rgba(238, 0, 0, 0.42);
+      transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease, filter 150ms ease;
+    }
+
+    .btn-primary svg {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+      transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.04);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.26),
+        0 8px 20px -6px rgba(238, 0, 0, 0.52);
+    }
+
+    .btn-primary:hover svg {
+      transform: rotate(-10deg) scale(1.1);
+    }
+
+    .btn-primary:active,
+    .btn-group-item:active {
+      transform: scale(0.98);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .theme-seg-thumb,
+      .btn-group-item svg,
+      .btn-primary,
+      .btn-primary svg {
+        transition: none;
+      }
+    }
+
+    /* ---------- Clean Toolbar: Search + Stylish Phase Dropdown + Completed Inline ---------- */
+    .pm-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.9rem;
+      padding: 0.95rem 1.5rem;
+      border-top: 1px solid var(--divider);
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-subtle);
+      flex-wrap: wrap;
+    }
+
+    .pm-controls {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      flex: 1 1 auto;
+      min-width: 260px;
+      flex-wrap: wrap;
+    }
+
+    /* Search field */
+    .search-box {
+      position: relative;
+      flex: 0 1 320px;
+      min-width: 210px;
+    }
+
+    .search-box svg {
+      position: absolute;
+      left: 0.78rem;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 15px;
+      height: 15px;
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    .search-input {
+      width: 100%;
+      height: 38px;
+      padding: 0 0.85rem 0 2.3rem;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--font-alt);
+      font-size: 0.84rem;
+      font-weight: 500;
+      outline: none;
+      transition: border-color 150ms ease, box-shadow 150ms ease;
+    }
+
+    .search-input::placeholder {
+      color: var(--muted);
+    }
+
+    .search-input:focus {
+      border-color: var(--ink);
+      box-shadow: 0 0 0 3px rgba(17, 17, 17, 0.06);
+    }
+
+    .pm-shell[data-theme="dark"] .search-input:focus {
+      box-shadow: 0 0 0 3px rgba(244, 244, 245, 0.09);
+    }
+
+    /* Stylish Custom Phase Dropdown */
+    .phase-dd {
+      position: relative;
+      font-family: var(--font-alt);
+    }
+
+    .phase-dd-trigger {
+      height: 38px;
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+      padding: 0 0.82rem;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--font-alt);
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: border-color 150ms ease, box-shadow 150ms ease, background 150ms ease;
+    }
+
+    .phase-dd-trigger:hover {
+      border-color: var(--ink);
+    }
+
+    .phase-dd.is-open .phase-dd-trigger {
+      border-color: var(--red);
+      box-shadow: 0 0 0 3px rgba(238, 0, 0, 0.08);
+    }
+
+    .phase-dd-prefix {
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .phase-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--ink);
+      flex-shrink: 0;
+    }
+
+    .phase-dot.p1 { background: var(--p1); }
+    .phase-dot.p2 { background: var(--p2); }
+    .phase-dot.p3 { background: var(--p3); }
+
+    .phase-dd-caret {
+      width: 13px;
+      height: 13px;
+      color: var(--muted);
+      margin-left: 0.15rem;
+      transition: transform 180ms ease, color 150ms ease;
+    }
+
+    .phase-dd.is-open .phase-dd-caret {
+      transform: rotate(180deg);
+      color: var(--red);
+    }
+
+    .phase-dd-menu {
+      position: absolute;
+      left: 0;
+      top: calc(100% + 7px);
+      min-width: 248px;
+      padding: 0.4rem;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+      box-shadow: var(--shadow-menu);
+      opacity: 0;
+      transform: translateY(-6px) scale(0.98);
+      pointer-events: none;
+      transition: opacity 150ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 40;
+    }
+
+    .phase-dd.is-open .phase-dd-menu {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    .phase-dd-option {
+      width: 100%;
+      appearance: none;
+      border: 0;
+      background: transparent;
+      border-radius: 7px;
+      padding: 0.58rem 0.7rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      cursor: pointer;
+      font-family: var(--font-alt);
+      font-size: 0.83rem;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      text-align: left;
+      transition: background 140ms ease, color 140ms ease;
+    }
+
+    .phase-dd-option:hover {
+      background: var(--surface-subtle);
+      color: var(--ink);
+    }
+
+    .phase-dd-option.is-selected {
+      background: rgba(238, 0, 0, 0.06);
+      color: var(--ink);
+    }
+
+    .pm-shell[data-theme="dark"] .phase-dd-option.is-selected {
+      background: rgba(238, 0, 0, 0.14);
+    }
+
+    .phase-opt-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+    }
+
+    .phase-opt-range {
+      font-size: 0.74rem;
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    .phase-dd-sep {
+      height: 1px;
+      margin: 0.35rem 0.4rem;
+      background: var(--divider);
+    }
+
+    /* Inline "Completed Teams" metric right inside the toolbar field */
+    .completed-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-family: var(--font-ui);
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--muted);
+      white-space: nowrap;
+      padding-left: 0.2rem;
+    }
+
+    .completed-inline svg {
+      width: 15px;
+      height: 15px;
+      color: var(--p1);
+      flex-shrink: 0;
+    }
+
+    .completed-inline strong {
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    /* ---------- Compact Sample Matrix Table (Context Only for Preview) ---------- */
+    .table-scroll {
+      overflow-x: auto;
+    }
+
+    .matrix-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 820px;
+      font-family: var(--font-ui);
+    }
+
+    .matrix-table th {
+      padding: 0.82rem 1rem;
+      font-family: var(--font-alt);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    .matrix-table th.ph-head-1 { color: var(--p1); text-align: center; }
+    .matrix-table th.ph-head-2 { color: var(--p2); text-align: center; }
+    .matrix-table th.ph-head-3 { color: var(--p3); text-align: center; }
+
+    .phase-head-count {
+      display: block;
+      margin-top: 2px;
+      font-family: var(--font-alt);
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0;
+      text-transform: none;
+      color: var(--muted);
+    }
+
+    .matrix-table td.col-p1,
+    .matrix-table td.col-p2,
+    .matrix-table td.col-p3 {
+      text-align: center;
+    }
+
+    .matrix-table td {
+      padding: 0.95rem 1rem;
+      border-bottom: 1px solid var(--divider);
+      vertical-align: middle;
+    }
+
+    .matrix-table tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .team-name {
+      margin: 0;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--ink);
+      letter-spacing: -0.01em;
+    }
+
+    .team-meta {
+      margin: 0.2rem 0 0;
+      font-family: var(--font-alt);
+      font-size: 0.74rem;
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    .progress-col {
+      min-width: 165px;
+    }
+
+    .progress-label {
+      margin: 0;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .progress-label.is-done {
+      color: var(--p1);
+    }
+
+    .progress-sub {
+      margin: 0.18rem 0 0.45rem;
+      font-family: var(--font-alt);
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    .progress-track {
+      --track-w: 120px;
+      height: 6px;
+      width: var(--track-w);
+      border-radius: 999px;
+      background: var(--border);
+      overflow: hidden;
+    }
+
+    /* Smooth 3-phase gradient (green -> teal blend -> blue -> violet blend -> red)
+       locked to the full track width so partial bars match their true phase */
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(
+        90deg,
+        #16a34a 0%,
+        #16a34a 18%,
+        #0d9488 33%,
+        #2563eb 48%,
+        #2563eb 52%,
+        #7c3aed 67%,
+        #dc2626 82%,
+        #dc2626 100%
+      );
+      background-size: var(--track-w) 100%;
+      background-position: left center;
+      background-repeat: no-repeat;
+      transition: width 360ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .phase-group {
+      display: inline-flex;
+      gap: 0.55rem;
+      padding: 0.65rem 0.55rem 0.45rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+    }
+
+    .phase-group.g1 { border-color: var(--p1-border); background: var(--p1-soft); }
+    .phase-group.g2 { border-color: var(--p2-border); background: var(--p2-soft); }
+    .phase-group.g3 { border-color: var(--p3-border); background: var(--p3-soft); }
+
+    /* ---------- Miniature Hardcover Clue Book ---------- */
+    .clue-book {
+      --bk-cover-bg: #e7e9ef;
+      --bk-cover-border: #cbd5e1;
+      --bk-spine: #64748b;
+      --bk-code-ink: #1e293b;
+      --bk-step-ink: #475569;
+      --bk-step-bg: rgba(100, 116, 139, 0.14);
+      --bk-edge: #f8fafc;
+      --bk-edge-line: #cbd5e1;
+      --bk-ribbon: #94a3b8;
+      position: relative;
+      appearance: none;
+      border: 0;
+      background: transparent;
+      padding: 0;
+      width: 62px;
+      height: 54px;
+      cursor: pointer;
+      display: inline-block;
+      vertical-align: middle;
+      outline: none;
+      perspective: 360px;
+      transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .pm-shell[data-theme="dark"] .clue-book {
+      --bk-cover-bg: #20202a;
+      --bk-cover-border: #3a3a4a;
+      --bk-spine: #5b5b70;
+      --bk-code-ink: #f1f5f9;
+      --bk-step-ink: #b4b4c4;
+      --bk-step-bg: rgba(255, 255, 255, 0.08);
+      --bk-edge: #15151c;
+      --bk-edge-line: #343444;
+      --bk-ribbon: #6b7280;
+    }
+
+    .clue-book.is-solved {
+      --bk-cover-bg: #dcfce7;
+      --bk-cover-border: #86efac;
+      --bk-spine: #16a34a;
+      --bk-code-ink: #14532d;
+      --bk-step-ink: #15803d;
+      --bk-step-bg: rgba(22, 163, 74, 0.16);
+      --bk-ribbon: #16a34a;
+    }
+
+    .pm-shell[data-theme="dark"] .clue-book.is-solved {
+      --bk-cover-bg: #12291c;
+      --bk-cover-border: rgba(34, 197, 94, 0.45);
+      --bk-spine: #22c55e;
+      --bk-code-ink: #bbf7d0;
+      --bk-step-ink: #86efac;
+      --bk-step-bg: rgba(34, 197, 94, 0.18);
+      --bk-ribbon: #22c55e;
+    }
+
+    .clue-book.is-active {
+      --bk-cover-bg: #fef3c7;
+      --bk-cover-border: #f59e0b;
+      --bk-spine: #ee0000;
+      --bk-code-ink: #111111;
+      --bk-step-ink: #b91c1c;
+      --bk-step-bg: rgba(238, 0, 0, 0.12);
+      --bk-ribbon: #ee0000;
+    }
+
+    .pm-shell[data-theme="dark"] .clue-book.is-active {
+      --bk-cover-bg: #2e220f;
+      --bk-cover-border: rgba(245, 158, 11, 0.72);
+      --bk-spine: #ee0000;
+      --bk-code-ink: #f4f4f5;
+      --bk-step-ink: #fca5a5;
+      --bk-step-bg: rgba(238, 0, 0, 0.22);
+      --bk-ribbon: #ee0000;
+    }
+
+    /* Thick stacked paper edge peeking right + bottom of the book */
+    .bk-pages {
+      position: absolute;
+      left: 5px;
+      right: 1px;
+      top: 4px;
+      bottom: 2px;
+      border-radius: 2px 5px 5px 3px;
+      background:
+        repeating-linear-gradient(180deg, transparent 0 3px, var(--bk-edge-line) 3px 4px),
+        var(--bk-edge);
+      border: 1px solid var(--bk-cover-border);
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* Cream ruled inner sheet exposed slightly as cover swings open on hover */
+    .bk-inner {
+      position: absolute;
+      left: 3px;
+      right: 4px;
+      top: 2px;
+      bottom: 5px;
+      border-radius: 2px 4px 4px 2px;
+      background:
+        repeating-linear-gradient(180deg, transparent 0 6px, rgba(148, 163, 184, 0.28) 6px 7px),
+        #fffefa;
+      border: 1px solid var(--bk-cover-border);
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .pm-shell[data-theme="dark"] .bk-inner {
+      background:
+        repeating-linear-gradient(180deg, transparent 0 6px, rgba(148, 163, 184, 0.16) 6px 7px),
+        #181820;
+    }
+
+    /* Bookmark ribbon tail peeking under active books */
+    .bk-ribbon {
+      position: absolute;
+      right: 12px;
+      bottom: 0;
+      width: 6px;
+      height: 11px;
+      background: var(--bk-ribbon);
+      clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 70%, 0 100%);
+      z-index: 1;
+      opacity: 0;
+      transform: translateY(-2px);
+      transition: opacity 180ms ease, transform 200ms ease;
+      pointer-events: none;
+    }
+
+    .clue-book.is-active .bk-ribbon,
+    .clue-book:hover .bk-ribbon {
+      opacity: 1;
+      transform: translateY(2px);
+    }
+
+    /* Hinged hardcover front page displaying CP-XX and SX */
+    .bk-cover {
+      position: absolute;
+      left: 1px;
+      right: 4px;
+      top: 2px;
+      bottom: 5px;
+      border-radius: 2px 5px 5px 2px;
+      background: var(--bk-cover-bg);
+      border: 1px solid var(--bk-cover-border);
+      border-left: 6px solid var(--bk-spine);
+      padding: 6px 3px 5px 5px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      z-index: 3;
+      transform-origin: left center;
+      transform: rotateY(0deg);
+      box-shadow: 0 3px 8px -4px rgba(0, 0, 0, 0.24);
+      transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease;
+    }
+
+    /* Embossed hinge groove right beside the spine */
+    .bk-cover::before {
+      content: '';
+      position: absolute;
+      left: 2px;
+      top: 2px;
+      bottom: 2px;
+      width: 1px;
+      background: rgba(0, 0, 0, 0.14);
+      pointer-events: none;
+    }
+
+    .pm-shell[data-theme="dark"] .bk-cover::before {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .bk-code {
+      display: block;
+      font-family: var(--font-ui);
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.05;
+      color: var(--bk-code-ink);
+    }
+
+    .bk-rule {
+      display: block;
+      width: 24px;
+      height: 1px;
+      background: var(--bk-spine);
+      opacity: 0.45;
+    }
+
+    .bk-step {
+      display: inline-block;
+      font-family: var(--font-alt);
+      font-size: 0.56rem;
+      font-weight: 700;
+      line-height: 1.15;
+      padding: 1px 5px;
+      border-radius: 999px;
+      background: var(--bk-step-bg);
+      color: var(--bk-step-ink);
+    }
+
+    .clue-book:hover,
+    .clue-book:focus-visible {
+      transform: translateY(-2px);
+    }
+
+    .clue-book:hover .bk-cover,
+    .clue-book:focus-visible .bk-cover {
+      transform: rotateY(-36deg);
+      box-shadow: 6px 6px 14px -6px rgba(0, 0, 0, 0.28);
+    }
+
+    .clue-book.is-opening .bk-cover {
+      transform: rotateY(-86deg);
+      box-shadow: 8px 8px 18px -6px rgba(0, 0, 0, 0.34);
+    }
+
+    .clue-book:focus-visible {
+      border-radius: 6px;
+      box-shadow: 0 0 0 2px rgba(238, 0, 0, 0.35);
+    }
+
+    /* ---------- 3D Hardcover Book-Opening Modal (2-Page Spread) ---------- */
+    .clue-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem 1rem;
+      background: rgba(8, 8, 10, 0.68);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 240ms ease;
+    }
+
+    .clue-modal.is-open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .book-stage {
+      position: relative;
+      width: 100%;
+      max-width: 760px;
+      perspective: 1850px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .book-spread {
+      --bs-spine: #16a34a;
+      --bs-spine-dark: #117a37;
+      position: relative;
+      width: 100%;
+      min-height: 416px;
+      transform-style: preserve-3d;
+      transform: translateX(-25%) scale(0.92);
+      transition: transform 640ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .book-spread.p2 {
+      --bs-spine: #2563eb;
+      --bs-spine-dark: #1d4ed8;
+    }
+
+    .book-spread.p3 {
+      --bs-spine: #ee0000;
+      --bs-spine-dark: #b91c1c;
+    }
+
+    .clue-modal.is-revealed .book-spread {
+      transform: translateX(0%) scale(1);
+    }
+
+    /* Right static page holding the field riddle */
+    .book-right-page {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 50%;
+      background: #fffefa;
+      color: #111111;
+      border: 1px solid #d4d4d8;
+      border-left: 0;
+      border-radius: 0 14px 14px 0;
+      padding: 1.55rem 1.55rem 1.35rem 1.75rem;
+      display: flex;
+      flex-direction: column;
+      z-index: 2;
+      box-shadow:
+        4px 0 0 #eceae2,
+        5px 0 0 #d4d4d8,
+        8px 0 0 #f4f2eb,
+        9px 0 0 #cbd5e1,
+        18px 26px 52px -18px rgba(0, 0, 0, 0.55);
+    }
+
+    .pm-shell[data-theme="dark"] .book-right-page {
+      background: #15151d;
+      color: #f4f4f5;
+      border-color: #2e2e3a;
+      box-shadow:
+        4px 0 0 #1f1f2a,
+        5px 0 0 #2e2e3a,
+        8px 0 0 #191922,
+        9px 0 0 #383847,
+        18px 26px 54px -16px rgba(0, 0, 0, 0.78);
+    }
+
+    /* Spine gutter depth shadow along left edge of right page */
+    .book-right-page::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: 28px;
+      background: linear-gradient(90deg, rgba(0, 0, 0, 0.14) 0%, rgba(0, 0, 0, 0.04) 48%, rgba(0, 0, 0, 0) 100%);
+      pointer-events: none;
+    }
+
+    .pm-shell[data-theme="dark"] .book-right-page::before {
+      background: linear-gradient(90deg, rgba(0, 0, 0, 0.45) 0%, rgba(0, 0, 0, 0.12) 50%, rgba(0, 0, 0, 0) 100%);
+    }
+
+    /* Red silk ribbon bookmark hanging inside top-right corner */
+    .book-silk-ribbon {
+      position: absolute;
+      top: -1px;
+      right: 52px;
+      width: 14px;
+      height: 36px;
+      background: linear-gradient(180deg, #b90000 0%, #ee0000 65%, #d60000 100%);
+      clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%);
+      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.24);
+      pointer-events: none;
+    }
+
+    /* Thin cream flyleaf sheet that flips across 110ms behind the cover */
+    .book-flip-sheet {
+      position: absolute;
+      top: 3px;
+      bottom: 3px;
+      left: 50%;
+      width: calc(50% - 4px);
+      border-radius: 0 10px 10px 0;
+      background: linear-gradient(90deg, #e8e5db 0%, #fffef9 16%, #faf7ee 100%);
+      border: 1px solid #d4d4d8;
+      border-left: 0;
+      transform-origin: left center;
+      transform: rotateY(0deg);
+      opacity: 0;
+      z-index: 4;
+      pointer-events: none;
+    }
+
+    .pm-shell[data-theme="dark"] .book-flip-sheet {
+      background: linear-gradient(90deg, #1b1b24 0%, #242430 22%, #1d1d27 100%);
+      border-color: #343444;
+    }
+
+    @keyframes bookLeafSweep {
+      0% {
+        opacity: 0;
+        transform: rotateY(-6deg);
+      }
+      12% {
+        opacity: 0.96;
+        transform: rotateY(-20deg);
+      }
+      85% {
+        opacity: 0.92;
+        transform: rotateY(-168deg);
+      }
+      100% {
+        opacity: 0;
+        transform: rotateY(-180deg);
+      }
+    }
+
+    .clue-modal.is-revealed .book-flip-sheet {
+      animation: bookLeafSweep 560ms cubic-bezier(0.24, 0.88, 0.3, 1) 120ms both;
+    }
+
+    /* Hinged front hardcover leaf: Cover on front face, Title Page on back face */
+    .book-front-leaf {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 50%;
+      transform-origin: left center;
+      transform-style: preserve-3d;
+      transform: rotateY(0deg);
+      z-index: 6;
+      transition: transform 680ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .clue-modal.is-revealed .book-front-leaf {
+      transform: rotateY(-180deg);
+    }
+
+    .leaf-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+
+    /* Front Hardcover Face (visible before swing opens) */
+    .leaf-cover {
+      border-radius: 3px 14px 14px 3px;
+      background:
+        radial-gradient(circle at 82% 18%, rgba(238, 0, 0, 0.12) 0%, transparent 46%),
+        #121216;
+      color: #f4f4f5;
+      border: 1px solid #2b2b36;
+      border-left: 16px solid var(--bs-spine);
+      padding: 1.85rem 1.75rem 1.65rem 1.65rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow:
+        inset 3px 0 6px rgba(0, 0, 0, 0.35),
+        14px 24px 48px -16px rgba(0, 0, 0, 0.65);
+    }
+
+    .leaf-cover::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 3px;
+      background: rgba(255, 255, 255, 0.18);
+      pointer-events: none;
+    }
+
+    .leaf-cover::after {
+      content: '';
+      position: absolute;
+      inset: 14px 14px 14px 12px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 2px 9px 9px 2px;
+      pointer-events: none;
+    }
+
+    .cover-kicker {
+      font-family: var(--font-alt);
+      font-size: 0.64rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #a1a1aa;
+    }
+
+    .cover-center {
+      text-align: center;
+      padding: 0 0.5rem;
+    }
+
+    .cover-cp {
+      margin: 0;
+      font-family: var(--font-ui);
+      font-size: 3.1rem;
+      font-weight: 800;
+      letter-spacing: -0.045em;
+      line-height: 1;
+      color: #ffffff;
+    }
+
+    .cover-step-pill {
+      display: inline-block;
+      margin-top: 0.75rem;
+      font-family: var(--font-ui);
+      font-size: 0.82rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      padding: 0.28rem 0.82rem;
+      border-radius: 999px;
+      background: rgba(238, 0, 0, 0.18);
+      border: 1px solid rgba(238, 0, 0, 0.58);
+      color: #ffffff;
+    }
+
+    .cover-divider {
+      width: 52px;
+      height: 2px;
+      margin: 1.05rem auto 0.85rem;
+      background: var(--bs-spine);
+    }
+
+    .cover-loc {
+      margin: 0;
+      font-family: var(--font-alt);
+      font-size: 1rem;
+      font-weight: 600;
+      color: #d4d4d8;
+    }
+
+    .cover-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-alt);
+      font-size: 0.68rem;
+      font-weight: 600;
+      color: #8b8b96;
+      letter-spacing: 0.04em;
+    }
+
+    /* Back Face of Hardcover = Open Left Title Page */
+    .leaf-inside {
+      transform: rotateY(180deg);
+      border-radius: 14px 0 0 14px;
+      background: #faf8f2;
+      color: #111111;
+      border: 1px solid #d4d4d8;
+      border-right: 1px solid #d8d5cc;
+      padding: 1.55rem 1.75rem 1.35rem 1.6rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow:
+        -4px 0 0 #eceae2,
+        -5px 0 0 #d4d4d8,
+        -8px 0 0 #f4f2eb,
+        -9px 0 0 #cbd5e1,
+        -18px 26px 52px -18px rgba(0, 0, 0, 0.55);
+    }
+
+    .pm-shell[data-theme="dark"] .leaf-inside {
+      background: #181822;
+      color: #f4f4f5;
+      border-color: #2e2e3a;
+      border-right-color: #2b2b36;
+      box-shadow:
+        -4px 0 0 #1f1f2a,
+        -5px 0 0 #2e2e3a,
+        -8px 0 0 #191922,
+        -9px 0 0 #383847,
+        -18px 26px 54px -16px rgba(0, 0, 0, 0.78);
+    }
+
+    /* Soft spine crease shadow on right edge of left page */
+    .leaf-inside::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      right: 0;
+      width: 28px;
+      background: linear-gradient(270deg, rgba(0, 0, 0, 0.14) 0%, rgba(0, 0, 0, 0.04) 48%, rgba(0, 0, 0, 0) 100%);
+      pointer-events: none;
+    }
+
+    .pm-shell[data-theme="dark"] .leaf-inside::after {
+      background: linear-gradient(270deg, rgba(0, 0, 0, 0.45) 0%, rgba(0, 0, 0, 0.12) 50%, rgba(0, 0, 0, 0) 100%);
+    }
+
+    .letter-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.6rem;
+      padding-bottom: 0.9rem;
+      border-bottom: 1px solid rgba(113, 113, 122, 0.22);
+    }
+
+    .letter-badges {
+      display: flex;
+      align-items: center;
+      gap: 0.42rem;
+      flex-wrap: wrap;
+    }
+
+    .letter-cp-pill {
+      font-family: var(--font-ui);
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: var(--red);
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      border-radius: 6px;
+      padding: 0.22rem 0.56rem;
+    }
+
+    .pm-shell[data-theme="dark"] .letter-cp-pill {
+      background: rgba(238, 0, 0, 0.14);
+      border-color: rgba(238, 0, 0, 0.4);
+      color: #ff6b6b;
+    }
+
+    .letter-step-pill {
+      font-family: var(--font-ui);
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: var(--ink);
+      background: rgba(113, 113, 122, 0.12);
+      border: 1px solid rgba(113, 113, 122, 0.26);
+      border-radius: 6px;
+      padding: 0.22rem 0.54rem;
+    }
+
+    .inside-hero {
+      padding: 1.25rem 0;
+    }
+
+    .letter-title {
+      margin: 0 0 0.42rem;
+      font-family: var(--font-ui);
+      font-size: 1.82rem;
+      font-weight: 800;
+      letter-spacing: -0.035em;
+      line-height: 1.1;
+      color: var(--ink);
+    }
+
+    .letter-desc {
+      margin: 0;
+      font-family: var(--font-alt);
+      font-size: 0.88rem;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+
+    .page-folio {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-alt);
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      padding-top: 0.75rem;
+      border-top: 1px solid rgba(113, 113, 122, 0.18);
+    }
+
+    .right-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding-bottom: 0.78rem;
+      border-bottom: 1px solid rgba(113, 113, 122, 0.2);
+    }
+
+    .riddle-head {
+      display: flex;
+      align-items: center;
+      gap: 0.44rem;
+      margin: 0;
+      font-family: var(--font-ui);
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--red);
+    }
+
+    .riddle-head svg {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+    }
+
+    .letter-x {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: #71717a;
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 1.35rem;
+      line-height: 1;
+      position: relative;
+      z-index: 3;
+      transition: background 140ms ease, color 140ms ease;
+    }
+
+    .letter-x:hover {
+      background: rgba(0, 0, 0, 0.06);
+      color: #111111;
+    }
+
+    .pm-shell[data-theme="dark"] .letter-x:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: #f4f4f5;
+    }
+
+    .mob-book-meta {
+      display: none;
+      margin-top: 0.75rem;
+      align-items: center;
+      gap: 0.42rem;
+      flex-wrap: wrap;
+    }
+
+    .letter-riddle-box {
+      flex: 1 1 auto;
+      margin: 0.95rem 0 1rem;
+      padding: 0.25rem 0.4rem 0.25rem 0;
+      max-height: 252px;
+      overflow-y: auto;
+    }
+
+    .riddle-body {
+      margin: 0;
+      font-family: var(--font-alt);
+      font-size: 0.94rem;
+      font-style: italic;
+      line-height: 1.72;
+      color: #1f2937;
+      background:
+        repeating-linear-gradient(180deg, transparent 0 27px, rgba(148, 163, 184, 0.16) 27px 28px);
+    }
+
+    .pm-shell[data-theme="dark"] .riddle-body {
+      color: #e4e4e7;
+      background:
+        repeating-linear-gradient(180deg, transparent 0 27px, rgba(148, 163, 184, 0.1) 27px 28px);
+    }
+
+    .right-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.85rem;
+      padding-top: 0.78rem;
+      border-top: 1px solid rgba(113, 113, 122, 0.18);
+    }
+
+    .right-folio {
+      font-family: var(--font-alt);
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .letter-close-btn {
+      appearance: none;
+      border: 0;
+      border-radius: 9px;
+      background: #111111;
+      color: #ffffff;
+      font-family: var(--font-ui);
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 0.66rem 1.25rem;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 150ms ease, transform 120ms ease;
+    }
+
+    .letter-close-btn:hover { background: #27272a; }
+
+    .pm-shell[data-theme="dark"] .letter-close-btn {
+      background: #f4f4f5;
+      color: #111111;
+    }
+
+    .pm-shell[data-theme="dark"] .letter-close-btn:hover { background: #ffffff; }
+    .letter-close-btn:active { transform: scale(0.98); }
+
+    @media (prefers-reduced-motion: reduce) {
+      .clue-book,
+      .clue-book .bk-cover,
+      .clue-modal,
+      .book-spread,
+      .book-front-leaf,
+      .book-flip-sheet {
+        transition: none;
+        animation: none;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .book-stage { max-width: 410px; }
+      .book-spread {
+        min-height: 400px;
+        transform: scale(0.96);
+      }
+      .clue-modal.is-revealed .book-spread {
+        transform: scale(1);
+      }
+      .book-right-page {
+        left: 0;
+        width: 100%;
+        border-left: 1px solid #d4d4d8;
+        border-radius: 12px;
+        padding: 1.35rem 1.25rem 1.2rem;
+      }
+      .book-right-page::before,
+      .book-flip-sheet {
+        display: none;
+      }
+      .book-front-leaf {
+        left: 0;
+        width: 100%;
+        transition: transform 500ms cubic-bezier(0.22, 1, 0.36, 1), opacity 300ms ease 180ms;
+      }
+      .clue-modal.is-revealed .book-front-leaf {
+        transform: rotateY(-120deg);
+        opacity: 0;
+        pointer-events: none;
+      }
+      .leaf-inside { display: none; }
+      .mob-book-meta { display: flex; }
+      .book-silk-ribbon { right: 44px; }
+    }
+
+    /* Phase column filtering */
+    .matrix-table[data-phase="1"] .col-p2,
+    .matrix-table[data-phase="1"] .col-p3,
+    .matrix-table[data-phase="2"] .col-p1,
+    .matrix-table[data-phase="2"] .col-p3,
+    .matrix-table[data-phase="3"] .col-p1,
+    .matrix-table[data-phase="3"] .col-p2 {
+      display: none;
+    }
+
+    .empty-state {
+      padding: 2rem 1rem;
+      text-align: center;
+      font-family: var(--font-alt);
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    /* Subtle footer strip */
+    .pm-foot {
+      padding: 0.85rem 1.5rem;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+      font-family: var(--font-alt);
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .toast {
+      position: fixed;
+      right: 1.25rem;
+      bottom: 1.25rem;
+      background: #111111;
+      color: #ffffff;
+      font-family: var(--font-alt);
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 0.65rem 1rem;
+      border-radius: 8px;
+      border-left: 3px solid var(--red);
+      box-shadow: 0 12px 28px -8px rgba(0, 0, 0, 0.35);
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: opacity 160ms ease, transform 180ms ease;
+      z-index: 60;
+    }
+
+    .toast.is-show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ---------- Actions Column + Redesigned Step Override Popover ---------- */
+    .matrix-table th.col-actions,
+    .matrix-table td.col-actions {
+      text-align: right;
+      white-space: nowrap;
+      padding-right: 1.25rem;
+    }
+
+    .row-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .step-override-btn {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      height: 32px;
+      padding: 0 0.72rem;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--font-ui);
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: border-color 150ms ease, background 150ms ease, color 150ms ease;
+    }
+
+    .step-override-btn:hover,
+    .step-override-btn[aria-expanded="true"] {
+      border-color: var(--ink);
+      background: var(--surface-subtle);
+    }
+
+    .step-override-btn svg {
+      width: 13px;
+      height: 13px;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .step-override-btn.is-done {
+      border-color: var(--p1-border);
+      background: var(--p1-soft);
+      color: var(--p1);
+    }
+
+    .step-override-btn.is-done svg {
+      color: var(--p1);
+    }
+
+    .row-regen-btn {
+      appearance: none;
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      border: 1px solid #c40000;
+      background: var(--red);
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 150ms ease, transform 160ms ease;
+    }
+
+    .row-regen-btn:hover {
+      background: var(--red-dark);
+    }
+
+    .row-regen-btn svg {
+      width: 14px;
+      height: 14px;
+      transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .row-regen-btn:hover svg {
+      transform: rotate(180deg);
+    }
+
+    .step-popover {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 268px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: var(--shadow-menu);
+      padding: 0.8rem;
+      z-index: 70;
+      opacity: 0;
+      transform: translateY(-4px) scale(0.97);
+      pointer-events: none;
+      transition: opacity 150ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .step-popover.is-open {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    .sp-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      padding-bottom: 0.6rem;
+      margin-bottom: 0.65rem;
+      border-bottom: 1px solid var(--divider);
+    }
+
+    .sp-title {
+      margin: 0;
+      font-family: var(--font-ui);
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .sp-meta {
+      font-family: var(--font-alt);
+      font-size: 0.7rem;
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    .sp-phase {
+      margin-bottom: 0.6rem;
+    }
+
+    .sp-phase:last-of-type {
+      margin-bottom: 0.25rem;
+    }
+
+    .sp-phase-label {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      margin-bottom: 0.35rem;
+      font-family: var(--font-alt);
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: 0.02em;
+    }
+
+    .sp-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--p1);
+    }
+
+    .sp-dot.p2 { background: var(--p2); }
+    .sp-dot.p3 { background: var(--p3); }
+
+    .sp-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.35rem;
+    }
+
+    .sp-step {
+      appearance: none;
+      height: 32px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      color: var(--ink-secondary);
+      font-family: var(--font-ui);
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: border-color 120ms ease, background 120ms ease, color 120ms ease;
+    }
+
+    /* Solved steps up to current */
+    .sp-step.is-solved {
+      background: var(--p1-soft);
+      border-color: var(--p1-border);
+      color: var(--p1);
+    }
+
+    /* Current active step chip */
+    .sp-step.is-current {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: var(--surface);
+      box-shadow: inset 0 -2px 0 var(--red);
+    }
+
+    /* Hover preview: marks steps <= hovered as solved preview */
+    .sp-step.is-preview-solved {
+      background: var(--p1-soft);
+      border-color: var(--p1);
+      color: var(--p1);
+    }
+
+    .sp-step.is-preview-target {
+      border-color: var(--red);
+      color: var(--red);
+    }
+
+    .sp-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-top: 0.7rem;
+      padding-top: 0.65rem;
+      border-top: 1px solid var(--divider);
+    }
+
+    .sp-foot-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      font-family: var(--font-alt);
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 0.34rem 0.55rem;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 130ms ease, color 130ms ease;
+    }
+
+    .sp-foot-btn.is-adv {
+      color: var(--ink);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+    }
+
+    .sp-foot-btn.is-adv:hover {
+      border-color: var(--ink);
+      background: var(--surface-subtle);
+    }
+
+    .sp-foot-btn.is-done-btn {
+      color: var(--p1);
+    }
+
+    .sp-foot-btn.is-done-btn:hover {
+      background: var(--p1-soft);
+    }
+
+    .sp-foot-btn.is-reset {
+      color: var(--red);
+    }
+
+    .sp-foot-btn.is-reset:hover {
+      background: rgba(238, 0, 0, 0.08);
+    }
+
+    /* ---------- Expandable Interactive Linked-List Bulk Route Editor ---------- */
+    .ll-card {
+      margin-top: 1.25rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+      transition: background 180ms ease, border-color 180ms ease;
+    }
+
+    /* Option 04: Centered Floating Capsule Header */
+    .ll-capsule-head {
+      padding: 1.35rem 1.5rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.9rem;
+      background: var(--surface);
+    }
+
+    .ll-toggle-title {
+      margin: 0;
+      font-family: var(--font-ui);
+      font-size: 1.06rem;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      color: var(--ink);
+    }
+
+    .ll-capsule {
+      width: min(460px, 100%);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      padding: 4px;
+      border-radius: 999px;
+      background: #f1f1f4;
+      border: 1px solid var(--border);
+      gap: 4px;
+    }
+
+    .pm-shell[data-theme="dark"] .ll-capsule {
+      background: #1a1a22;
+      border-color: #2f2f3b;
+    }
+
+    .ll-split-btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-ui);
+      font-size: 0.86rem;
+      font-weight: 700;
+      padding: 0.62rem 1rem;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      cursor: pointer;
+      transition: background 180ms ease, color 160ms ease, border-color 160ms ease, box-shadow 180ms ease;
+    }
+
+    .ll-split-btn:hover {
+      color: var(--ink);
+    }
+
+    .ll-split-btn.is-active {
+      background: var(--surface);
+      border-color: var(--red);
+      color: var(--red);
+      box-shadow: 0 2px 8px -2px rgba(238, 0, 0, 0.24);
+    }
+
+    .pm-shell[data-theme="dark"] .ll-split-btn.is-active {
+      background: #14141b;
+    }
+
+    .ll-split-caret {
+      width: 15px;
+      height: 15px;
+      color: currentColor;
+      transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .ll-split-btn.is-active .ll-split-caret {
+      transform: rotate(180deg);
+    }
+
+    .ll-body {
+      display: none;
+      border-top: 1px solid var(--border);
+    }
+
+    .ll-card.is-open .ll-body {
+      display: block;
+    }
+
+    .ll-section {
+      padding: 1.1rem 1.5rem;
+      border-bottom: 1px solid var(--divider);
+    }
+
+    .ll-row-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.85rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.7rem;
+    }
+
+    .ll-label {
+      margin: 0;
+      font-family: var(--font-ui);
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .ll-label span {
+      color: var(--muted);
+      font-weight: 500;
+      font-family: var(--font-alt);
+    }
+
+    .ll-mini-btns {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .ll-mini-btn {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink-secondary);
+      font-family: var(--font-alt);
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 0.34rem 0.7rem;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: border-color 140ms ease, color 140ms ease, background 140ms ease;
+    }
+
+    .ll-mini-btn:hover {
+      border-color: var(--ink);
+      color: var(--ink);
+      background: var(--surface-subtle);
+    }
+
+    .ll-team-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    /* Mode Switcher (Bulk vs Individual) inside Route Editor */
+    .ll-mode-tabs {
+      display: inline-flex;
+      padding: 3px;
+      border-radius: 9px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      gap: 2px;
+    }
+
+    .ll-mode-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-alt);
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 0.36rem 0.85rem;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 140ms ease, color 140ms ease, box-shadow 140ms ease;
+    }
+
+    .ll-mode-btn:hover {
+      color: var(--ink);
+    }
+
+    .ll-mode-btn.is-active {
+      background: var(--surface);
+      color: var(--red);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    }
+
+    .ll-team-controls {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      flex-wrap: wrap;
+    }
+
+    .ll-team-search {
+      height: 30px;
+      width: 190px;
+      padding: 0 0.68rem;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--font-alt);
+      font-size: 0.76rem;
+      font-weight: 500;
+      outline: none;
+      transition: border-color 140ms ease;
+    }
+
+    .ll-team-search::placeholder {
+      color: var(--muted);
+    }
+
+    .ll-team-search:focus {
+      border-color: var(--ink);
+    }
+
+    .ll-team-pill {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-subtle);
+      color: var(--ink-secondary);
+      font-family: var(--font-alt);
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 0.44rem 0.85rem;
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      transition: border-color 140ms ease, background 140ms ease, color 140ms ease;
+    }
+
+    .ll-team-pill .pill-id {
+      font-size: 0.71rem;
+      font-weight: 500;
+      opacity: 0.72;
+    }
+
+    .ll-team-pill:hover {
+      border-color: var(--ink);
+      color: var(--ink);
+    }
+
+    .ll-team-pill.is-selected {
+      background: var(--red);
+      border-color: var(--red);
+      color: #ffffff;
+    }
+
+    .ll-team-pill.is-selected .pill-id {
+      opacity: 0.88;
+    }
+
+    .ll-team-empty {
+      font-family: var(--font-alt);
+      font-size: 0.76rem;
+      color: var(--muted);
+      padding: 0.35rem 0;
+    }
+
+    /* Strategy strip — clean outline with stylish red border on active */
+    .ll-strategy-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .ll-seg {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+
+    .ll-strat-btn {
+      appearance: none;
+      border: 1.5px solid var(--border-strong);
+      background: transparent;
+      color: var(--ink-secondary);
+      font-family: var(--font-alt);
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 0.46rem 0.9rem;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: border-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+    }
+
+    .ll-strat-btn:hover {
+      border-color: rgba(238, 0, 0, 0.55);
+      color: var(--ink);
+    }
+
+    .ll-strat-btn.is-active {
+      background: transparent;
+      border: 1.5px solid var(--red);
+      color: var(--red);
+      font-weight: 700;
+      box-shadow: 0 0 0 3px rgba(238, 0, 0, 0.08), inset 0 -2px 0 var(--red);
+    }
+
+    .btn-primary:disabled {
+      background: var(--border);
+      border-color: var(--border-strong);
+      color: var(--muted);
+      box-shadow: none;
+      cursor: not-allowed;
+      transform: none;
+      filter: none;
+    }
+
+    .btn-primary:disabled:hover {
+      transform: none;
+      filter: none;
+      box-shadow: none;
+    }
+
+    .ll-index-select {
+      height: 34px;
+      padding: 0 0.7rem;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--font-alt);
+      font-size: 0.78rem;
+      font-weight: 600;
+      outline: none;
+      cursor: pointer;
+    }
+
+    /* Interactive Linked-List Canvas */
+    .ll-canvas-wrap {
+      padding: 1.25rem 1.5rem 1.35rem;
+      background: var(--surface-subtle);
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+    }
+
+    .ll-hint-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.85rem;
+      flex-wrap: wrap;
+      margin-bottom: 1rem;
+    }
+
+    .ll-status {
+      margin: 0;
+      font-family: var(--font-alt);
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .ll-status.is-live {
+      color: var(--p1);
+    }
+
+    .ll-status.is-break {
+      color: var(--red);
+    }
+
+    .ll-board {
+      position: relative;
+      width: 1120px;
+      height: 292px;
+      margin: 0 auto;
+      user-select: none;
+      touch-action: pan-y;
+    }
+
+    .ll-chain-row {
+      position: absolute;
+      left: 92px;
+      display: flex;
+      align-items: center;
+      height: 60px;
+    }
+
+    .ll-chain-row.row-0 { top: 6px; }
+    .ll-chain-row.row-1 { top: 116px; }
+    .ll-chain-row.row-2 { top: 226px; }
+
+    .ll-head-wrap {
+      position: absolute;
+      left: 0;
+      top: 6px;
+      width: 92px;
+      height: 60px;
+      display: flex;
+      align-items: center;
+    }
+
+    .ll-head-badge {
+      padding: 0.24rem 0.48rem;
+      border-radius: 6px;
+      background: var(--ink);
+      color: var(--surface);
+      font-family: var(--font-ui);
+      font-size: 0.62rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      flex-shrink: 0;
+    }
+
+    .ll-tail-wrap {
+      position: absolute;
+      left: 1020px;
+      top: 226px;
+      width: 100px;
+      height: 60px;
+      display: flex;
+      align-items: center;
+    }
+
+    /* Spacious Drop Channel connecting two linked-list nodes (fixed width keeps snake locked) */
+    .ll-channel {
+      position: relative;
+      width: 48px;
+      height: 60px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .ll-channel.is-head-ch {
+      width: 42px;
+      flex: 1 1 auto;
+    }
+
+    .ll-channel.is-tail-ch {
+      width: 42px;
+    }
+
+    .ll-channel-line {
+      position: relative;
+      width: 100%;
+      height: 3px;
+      background: #000000;
+      opacity: 1;
+      border-radius: 2px;
+      transform-origin: left center;
+      transition: opacity 180ms ease;
+    }
+
+    .pm-shell[data-theme="dark"] .ll-channel-line {
+      background: #f4f4f5;
+    }
+
+    .ll-channel.is-rtl .ll-channel-line {
+      transform-origin: right center;
+    }
+
+    .ll-channel-arrow {
+      position: absolute;
+      right: 0;
+      top: 50%;
+      width: 0;
+      height: 0;
+      border-top: 6px solid transparent;
+      border-bottom: 6px solid transparent;
+      border-left: 9px solid #000000;
+      transform: translateY(-50%);
+      transition: transform 200ms ease, opacity 180ms ease;
+    }
+
+    .pm-shell[data-theme="dark"] .ll-channel-arrow {
+      border-left-color: #f4f4f5;
+    }
+
+    .ll-channel.is-rtl .ll-channel-arrow {
+      right: auto;
+      left: 0;
+      border-left: 0;
+      border-right: 9px solid #000000;
+    }
+
+    .pm-shell[data-theme="dark"] .ll-channel.is-rtl .ll-channel-arrow {
+      border-right-color: #f4f4f5;
+    }
+
+    /* Continuous U-turn Snake Bends — bold black in every situation */
+    .ll-bend {
+      position: absolute;
+      width: 60px;
+      height: 112px;
+      box-sizing: border-box;
+      pointer-events: none;
+    }
+
+    .ll-bend-right {
+      left: 1020px;
+      top: 35px;
+      border: 3px solid #000000;
+      border-left: 0;
+      border-radius: 0 32px 32px 0;
+      opacity: 1;
+    }
+
+    .pm-shell[data-theme="dark"] .ll-bend-right {
+      border-color: #f4f4f5;
+    }
+
+    .ll-bend-right::after {
+      content: "";
+      position: absolute;
+      left: -1px;
+      bottom: -7.5px;
+      width: 0;
+      height: 0;
+      border-top: 6px solid transparent;
+      border-bottom: 6px solid transparent;
+      border-right: 9px solid #000000;
+    }
+
+    .pm-shell[data-theme="dark"] .ll-bend-right::after {
+      border-right-color: #f4f4f5;
+    }
+
+    .ll-bend-left {
+      left: 32px;
+      top: 145px;
+      border: 3px solid #000000;
+      border-right: 0;
+      border-radius: 32px 0 0 32px;
+      opacity: 1;
+    }
+
+    .pm-shell[data-theme="dark"] .ll-bend-left {
+      border-color: #f4f4f5;
+    }
+
+    .ll-bend-left::after {
+      content: "";
+      position: absolute;
+      right: -1px;
+      bottom: -7.5px;
+      width: 0;
+      height: 0;
+      border-top: 6px solid transparent;
+      border-bottom: 6px solid transparent;
+      border-left: 9px solid #000000;
+    }
+
+    .pm-shell[data-theme="dark"] .ll-bend-left::after {
+      border-left-color: #f4f4f5;
+    }
+
+    .ll-bend.is-breaking {
+      border-style: dashed;
+      opacity: 1;
+      animation: bendBreak 420ms ease forwards;
+    }
+
+    .ll-bend.is-making {
+      opacity: 1;
+      animation: bendMake 460ms ease var(--ll-delay, 0ms) both;
+    }
+
+    @keyframes bendBreak {
+      0% { opacity: 1; }
+      50% { opacity: 0.35; }
+      100% { opacity: 0.6; }
+    }
+
+    @keyframes bendMake {
+      0% { opacity: 0.25; }
+      60% { opacity: 1; }
+      100% { opacity: 0.78; }
+    }
+
+    /* Drop zone cue overlaid cleanly without shifting the snake alignment */
+    .ll-drop-pill {
+      position: absolute;
+      inset: 9px -6px;
+      border-radius: 8px;
+      border: 1.5px dashed var(--red);
+      background: var(--surface);
+      box-shadow: 0 4px 14px -4px rgba(238, 0, 0, 0.28);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-alt);
+      font-size: 0.62rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      color: var(--red);
+      opacity: 0;
+      transform: scale(0.84);
+      pointer-events: none;
+      z-index: 8;
+      transition: opacity 150ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .ll-bend .ll-drop-pill {
+      inset: 34px 4px;
+      width: 52px;
+      height: 40px;
+    }
+
+    .ll-bend-right .ll-drop-pill {
+      left: 30px;
+    }
+
+    .ll-bend-left .ll-drop-pill {
+      left: -24px;
+    }
+
+    .ll-channel.is-drop-target .ll-channel-line,
+    .ll-channel.is-drop-target .ll-channel-arrow {
+      opacity: 0;
+    }
+
+    .ll-channel.is-drop-target .ll-drop-pill,
+    .ll-bend.is-drop-target .ll-drop-pill {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .ll-bend.is-drop-target {
+      border-color: var(--red);
+      border-style: dashed;
+      opacity: 1;
+    }
+
+    /* Channel BREAKING animation — stays bold black in every situation */
+    .ll-channel.is-breaking .ll-channel-line {
+      opacity: 1;
+      animation: channelBreakFlash 420ms ease forwards;
+    }
+
+    .ll-channel.is-breaking .ll-channel-arrow {
+      opacity: 0;
+      transform: translateY(-50%) translateX(8px) scale(0.5);
+    }
+
+    .ll-channel.is-breaking::after {
+      content: "×";
+      position: absolute;
+      font-family: var(--font-ui);
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: #000000;
+      animation: cutPop 420ms ease forwards;
+    }
+
+    .pm-shell[data-theme="dark"] .ll-channel.is-breaking::after {
+      color: #f4f4f5;
+    }
+
+    /* Channel MAKING animation — stays bold black in every situation */
+    .ll-channel.is-making .ll-channel-line {
+      opacity: 1;
+      animation: channelDraw 420ms cubic-bezier(0.22, 1, 0.36, 1) var(--ll-delay, 0ms) both;
+    }
+
+    .ll-channel.is-making .ll-channel-arrow {
+      animation: arrowArrive 420ms cubic-bezier(0.22, 1, 0.36, 1) var(--ll-delay, 0ms) both;
+    }
+
+    .ll-channel.is-making.is-rtl .ll-channel-arrow {
+      animation: arrowArriveRtl 420ms cubic-bezier(0.22, 1, 0.36, 1) var(--ll-delay, 0ms) both;
+    }
+
+    @keyframes arrowArriveRtl {
+      0% { opacity: 0; transform: translateY(-50%) translateX(14px); }
+      70% { opacity: 1; transform: translateY(-50%) translateX(-2px); }
+      100% { opacity: 1; transform: translateY(-50%) translateX(0); }
+    }
+
+    @keyframes channelBreakFlash {
+      0% { transform: scaleX(1); opacity: 1; }
+      45% { transform: scaleX(0.45); opacity: 0.85; }
+      100% { transform: scaleX(0.18); opacity: 0.25; }
+    }
+
+    @keyframes cutPop {
+      0% { opacity: 0; transform: scale(0.5); }
+      35% { opacity: 1; transform: scale(1.2); }
+      100% { opacity: 0; transform: scale(0.8); }
+    }
+
+    @keyframes channelDraw {
+      0% { transform: scaleX(0); opacity: 1; }
+      75% { transform: scaleX(1); opacity: 1; }
+      100% { transform: scaleX(1); opacity: 1; }
+    }
+
+    @keyframes arrowArrive {
+      0% { opacity: 0; transform: translateY(-50%) translateX(-14px); }
+      70% { opacity: 1; transform: translateY(-50%) translateX(2px); }
+      100% { opacity: 1; transform: translateY(-50%) translateX(0); }
+    }
+
+    @keyframes nodeDropPop {
+      0% { transform: scale(0.92); }
+      60% { transform: scale(1.03); }
+      100% { transform: scale(1); }
+    }
+
+    /* Spring parting impulse for stationary neighbor making room along snake flow */
+    @keyframes nodePartFwdLtr {
+      0% { transform: translateX(0); }
+      38% { transform: translateX(16px); }
+      100% { transform: translateX(0); }
+    }
+
+    @keyframes nodePartFwdRtl {
+      0% { transform: translateX(0); }
+      38% { transform: translateX(-16px); }
+      100% { transform: translateX(0); }
+    }
+
+    .ll-node.is-part-ltr { transform: translateX(-11px); }
+    .ll-node.is-part-rtl { transform: translateX(11px); }
+    .ll-node.is-nudge-fwd-ltr { animation: nodePartFwdLtr 440ms cubic-bezier(0.22, 1, 0.36, 1); }
+    .ll-node.is-nudge-fwd-rtl { animation: nodePartFwdRtl 440ms cubic-bezier(0.22, 1, 0.36, 1); }
+
+    /* Linked-List Node Card [DATA | NEXT] */
+    .ll-node {
+      position: relative;
+      width: 196px;
+      height: 60px;
+      flex-shrink: 0;
+      display: grid;
+      grid-template-columns: 1fr 64px;
+      background: var(--surface);
+      border: 1.5px solid var(--border-strong);
+      border-radius: 10px;
+      cursor: grab;
+      box-shadow: 0 2px 6px -2px rgba(0, 0, 0, 0.08);
+      transition: border-color 160ms ease, box-shadow 180ms ease, opacity 180ms ease, transform 180ms ease;
+    }
+
+    .ll-node:hover {
+      border-color: var(--ink);
+      box-shadow: 0 6px 14px -6px rgba(0, 0, 0, 0.16);
+    }
+
+    .ll-node:active {
+      cursor: grabbing;
+    }
+
+    .ll-node.p1 { border-left: 3.5px solid var(--p1); }
+    .ll-node.p2 { border-left: 3.5px solid var(--p2); }
+    .ll-node.p3 { border-left: 3.5px solid var(--p3); }
+
+    .ll-node.is-drag-source {
+      opacity: 0.28;
+      border-style: dashed;
+      border-color: var(--red);
+      transform: scale(0.95);
+    }
+
+    .ll-node.is-just-dropped {
+      border-color: #16a34a;
+      box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.18);
+    }
+
+    .ll-node-idx {
+      position: absolute;
+      top: -9px;
+      left: 8px;
+      padding: 0 5px;
+      border-radius: 4px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      font-family: var(--font-alt);
+      font-size: 0.6rem;
+      font-weight: 700;
+      color: var(--muted);
+      line-height: 15px;
+    }
+
+    .ll-node-data {
+      padding: 0.55rem 0.6rem 0.45rem 0.72rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-width: 0;
+    }
+
+    .ll-node-cp {
+      font-family: var(--font-ui);
+      font-size: 0.84rem;
+      font-weight: 800;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+      line-height: 1.1;
+    }
+
+    .ll-node-name {
+      margin-top: 2px;
+      font-family: var(--font-alt);
+      font-size: 0.68rem;
+      font-weight: 500;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .ll-node-next {
+      border-left: 1px solid var(--divider);
+      background: var(--surface-subtle);
+      border-radius: 0 9px 9px 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 0 4px;
+      text-align: center;
+    }
+
+    .ll-next-lbl {
+      font-family: var(--font-alt);
+      font-size: 0.52rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .ll-next-val {
+      margin-top: 1px;
+      font-family: var(--font-ui);
+      font-size: 0.66rem;
+      font-weight: 700;
+      color: var(--ink-secondary);
+    }
+
+    .ll-next-val.is-null {
+      color: var(--red);
+    }
+
+    /* Floating ghost card during pointer drag */
+    .ll-drag-ghost {
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 120;
+      pointer-events: none;
+      margin: 0;
+      box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.36);
+      border-color: var(--red) !important;
+      transform: scale(1.05) rotate(-1.5deg);
+    }
+
+    .ll-null-end {
+      padding: 0.22rem 0.5rem;
+      border-radius: 6px;
+      border: 1px dashed var(--border-strong);
+      font-family: var(--font-ui);
+      font-size: 0.64rem;
+      font-weight: 800;
+      color: var(--red);
+      letter-spacing: 0.05em;
+      flex-shrink: 0;
+    }
+
+    .ll-foot-bar {
+      padding: 1rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .ll-foot-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .ll-channel,
+      .ll-channel-line,
+      .ll-channel-arrow,
+      .ll-node,
+      .ll-drop-pill {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .pm-shell { padding: 1rem 0.75rem 2.5rem; }
+      .pm-top-utility, .pm-header-row, .pm-toolbar, .pm-foot {
+        padding-left: 1rem;
+        padding-right: 1rem;
+      }
+      .pm-header-row { gap: 1rem; }
+      .search-box { flex: 1 1 100%; }
+      .completed-inline { width: 100%; padding-left: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="pm-shell" id="pmShell" data-theme="light">
+    <div class="pm-wrap">
+      <section class="pm-card" aria-label="Who's Where path overview">
+
+        <div class="pm-hero-band">
+          <div class="pm-accent-rule" aria-hidden="true"></div>
+
+          <!-- Subtle campus route-trail artwork drifting across the open middle band -->
+          <svg class="pm-hero-trail" viewBox="0 0 1200 132" preserveAspectRatio="xMidYMid slice" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M290 126 C380 126, 405 40, 505 44 C605 48, 615 104, 725 88 C805 76, 835 30, 915 34"
+                  stroke="#ee0000" stroke-opacity="0.22" stroke-width="1.6" stroke-dasharray="5 5" stroke-linecap="round" />
+            <path d="M355 18 C430 18, 455 98, 560 94 C665 90, 690 22, 790 24"
+                  stroke="#71717a" stroke-opacity="0.16" stroke-width="1.2" stroke-linecap="round" />
+            <!-- Waypoint rings -->
+            <circle cx="505" cy="44" r="7" stroke="#ee0000" stroke-opacity="0.28" stroke-width="1.4" />
+            <circle cx="505" cy="44" r="2.8" fill="#ee0000" fill-opacity="0.55" />
+            <circle cx="725" cy="88" r="6" stroke="#ee0000" stroke-opacity="0.24" stroke-width="1.3" />
+            <circle cx="725" cy="88" r="2.4" fill="#ee0000" fill-opacity="0.45" />
+            <circle cx="560" cy="94" r="4" fill="#71717a" fill-opacity="0.22" />
+            <circle cx="790" cy="24" r="4.5" stroke="#71717a" stroke-opacity="0.24" stroke-width="1.2" />
+            <!-- Tiny subtle compass crosshair -->
+            <g stroke="#71717a" stroke-opacity="0.14" stroke-width="1">
+              <circle cx="636" cy="52" r="22" />
+              <line x1="636" y1="24" x2="636" y2="80" />
+              <line x1="608" y1="52" x2="664" y2="52" />
+            </g>
+          </svg>
+
+          <!-- Upper-right corner segmented Light / Dark switch -->
+          <div class="pm-top-utility">
+            <button type="button" class="theme-seg" id="themeBtn" aria-pressed="false" aria-label="Toggle light and dark theme" title="Toggle theme">
+              <span class="theme-seg-thumb" aria-hidden="true"></span>
+              <svg class="theme-seg-icon theme-seg-icon--sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="4"></circle>
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+              </svg>
+              <svg class="theme-seg-icon theme-seg-icon--moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+              </svg>
+            </button>
+          </div>
+
+          <!-- Title Lockup + Separate Secondary Actions + Primary CTA -->
+          <div class="pm-header-row">
+            <div class="pm-title-lockup">
+              <h1 class="pm-title">Who's Where<span class="pm-qmark">?</span></h1>
+            </div>
+
+            <div class="pm-actions">
+              <button type="button" class="btn-group-item is-loc" data-toast="Opens Manage Locations">
+                <span>Manage Locations</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M9 18l6-6-6-6"></path>
+                </svg>
+              </button>
+              <button type="button" class="btn-group-item is-csv" data-toast="Exports all routes to CSV">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="7 10 12 15 17 10"></polyline>
+                  <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                <span>Export CSV</span>
+              </button>
+              <button type="button" class="btn-primary" data-toast="Generates unique routes for all teams">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+                </svg>
+                <span>Generate All Paths</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Single Clean Toolbar: Search + Stylish Phase Dropdown + Completed Teams Inline -->
+        <div class="pm-toolbar">
+          <div class="pm-controls">
+            <div class="search-box">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input type="search" id="teamSearch" class="search-input" placeholder="Search team by name or ID..." aria-label="Search team by name or ID" />
+            </div>
+
+            <div class="phase-dd" id="phaseDd">
+              <button type="button" class="phase-dd-trigger" id="phaseDdBtn" aria-haspopup="listbox" aria-expanded="false">
+                <span class="phase-dot" id="phaseActiveDot" aria-hidden="true"></span>
+                <span class="phase-dd-prefix">Phase:</span>
+                <span id="phaseActiveLabel">All Phases</span>
+                <svg class="phase-dd-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+              </button>
+
+              <div class="phase-dd-menu" role="listbox" aria-label="Filter by phase">
+                <button type="button" class="phase-dd-option is-selected" role="option" aria-selected="true" data-phase="all" data-label="All Phases" data-dot="">
+                  <span class="phase-opt-left"><span class="phase-dot" aria-hidden="true"></span><span>All Phases</span></span>
+                  <span class="phase-opt-range">S1–S12</span>
+                </button>
+                <div class="phase-dd-sep" aria-hidden="true"></div>
+                <button type="button" class="phase-dd-option" role="option" aria-selected="false" data-phase="1" data-label="Phase 1" data-dot="p1">
+                  <span class="phase-opt-left"><span class="phase-dot p1" aria-hidden="true"></span><span>Phase 1 · Level 1</span></span>
+                  <span class="phase-opt-range">S1–S4</span>
+                </button>
+                <button type="button" class="phase-dd-option" role="option" aria-selected="false" data-phase="2" data-label="Phase 2" data-dot="p2">
+                  <span class="phase-opt-left"><span class="phase-dot p2" aria-hidden="true"></span><span>Phase 2 · Level 2</span></span>
+                  <span class="phase-opt-range">S5–S8</span>
+                </button>
+                <button type="button" class="phase-dd-option" role="option" aria-selected="false" data-phase="3" data-label="Phase 3" data-dot="p3">
+                  <span class="phase-opt-left"><span class="phase-dot p3" aria-hidden="true"></span><span>Phase 3 · Level 3</span></span>
+                  <span class="phase-opt-range">S9–S12</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="completed-inline" aria-label="Completed teams">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"></circle>
+              <path d="M9 12l2 2 4-4"></path>
+            </svg>
+            <span>Completed Teams: <strong>1</strong> / 57</span>
+          </div>
+        </div>
+
+        <!-- Sample Matrix Rows (kept light until we redesign images 2–4 next) -->
+        <div class="table-scroll">
+          <table class="matrix-table" id="matrixTable" data-phase="all">
+            <thead>
+              <tr>
+                <th>Team</th>
+                <th>Progress</th>
+                <th class="col-p1 ph-head-1">
+                  <span>Phase 1</span>
+                  <span class="phase-head-count">(Teams : 56)</span>
+                </th>
+                <th class="col-p2 ph-head-2">
+                  <span>Phase 2</span>
+                  <span class="phase-head-count">(Teams : 0)</span>
+                </th>
+                <th class="col-p3 ph-head-3">
+                  <span>Phase 3</span>
+                  <span class="phase-head-count">(Teams : 0)</span>
+                </th>
+                <th class="col-actions">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="matrixBody">
+              <tr data-search="404 founder 20260001">
+                <td>
+                  <p class="team-name">404 founder</p>
+                  <p class="team-meta">#20260001</p>
+                </td>
+                <td class="progress-col">
+                  <p class="progress-label is-done">Completed</p>
+                  <p class="progress-sub">12 / 12 checkpoints</p>
+                  <div class="progress-track"><div class="progress-fill" style="width:100%;"></div></div>
+                </td>
+                <td class="col-p1">
+                  <div class="phase-group g1">
+                    <div class="step-chip is-solved"><small>S1</small>CP-01</div>
+                    <div class="step-chip is-solved"><small>S2</small>CP-04</div>
+                    <div class="step-chip is-solved"><small>S3</small>CP-02</div>
+                    <div class="step-chip is-solved"><small>S4</small>CP-05</div>
+                  </div>
+                </td>
+                <td class="col-p2">
+                  <div class="phase-group g2">
+                    <div class="step-chip is-solved"><small>S5</small>CP-08</div>
+                    <div class="step-chip is-solved"><small>S6</small>CP-06</div>
+                    <div class="step-chip is-solved"><small>S7</small>CP-09</div>
+                    <div class="step-chip is-solved"><small>S8</small>CP-07</div>
+                  </div>
+                </td>
+                <td class="col-p3">
+                  <div class="phase-group g3">
+                    <div class="step-chip is-solved"><small>S9</small>CP-11</div>
+                    <div class="step-chip is-solved"><small>S10</small>CP-13</div>
+                    <div class="step-chip is-solved"><small>S11</small>CP-12</div>
+                    <div class="step-chip is-solved"><small>S12</small>CP-15</div>
+                  </div>
+                </td>
+              </tr>
+
+              <tr data-search="protechtion 20260002">
+                <td>
+                  <p class="team-name">ProTECHtion</p>
+                  <p class="team-meta">#20260002</p>
+                </td>
+                <td class="progress-col">
+                  <p class="progress-label">Phase 1</p>
+                  <p class="progress-sub">2 / 12 checkpoints</p>
+                  <div class="progress-track"><div class="progress-fill" style="width:17%;"></div></div>
+                </td>
+                <td class="col-p1">
+                  <div class="phase-group g1">
+                    <div class="step-chip is-solved"><small>S1</small>CP-03</div>
+                    <div class="step-chip is-solved"><small>S2</small>CP-01</div>
+                    <div class="step-chip is-active"><small>S3</small>CP-02</div>
+                    <div class="step-chip is-locked"><small>S4</small>CP-05</div>
+                  </div>
+                </td>
+                <td class="col-p2">
+                  <div class="phase-group g2">
+                    <div class="step-chip is-locked"><small>S5</small>CP-10</div>
+                    <div class="step-chip is-locked"><small>S6</small>CP-07</div>
+                    <div class="step-chip is-locked"><small>S7</small>CP-08</div>
+                    <div class="step-chip is-locked"><small>S8</small>CP-09</div>
+                  </div>
+                </td>
+                <td class="col-p3">
+                  <div class="phase-group g3">
+                    <div class="step-chip is-locked"><small>S9</small>CP-12</div>
+                    <div class="step-chip is-locked"><small>S10</small>CP-14</div>
+                    <div class="step-chip is-locked"><small>S11</small>CP-11</div>
+                    <div class="step-chip is-locked"><small>S12</small>CP-13</div>
+                  </div>
+                </td>
+              </tr>
+
+              <tr data-search="qrx 20260003">
+                <td>
+                  <p class="team-name">QRX</p>
+                  <p class="team-meta">#20260003</p>
+                </td>
+                <td class="progress-col">
+                  <p class="progress-label">Phase 1</p>
+                  <p class="progress-sub">0 / 12 checkpoints</p>
+                  <div class="progress-track"><div class="progress-fill" style="width:0%;"></div></div>
+                </td>
+                <td class="col-p1">
+                  <div class="phase-group g1">
+                    <div class="step-chip is-active"><small>S1</small>CP-04</div>
+                    <div class="step-chip is-locked"><small>S2</small>CP-01</div>
+                    <div class="step-chip is-locked"><small>S3</small>CP-02</div>
+                    <div class="step-chip is-locked"><small>S4</small>CP-03</div>
+                  </div>
+                </td>
+                <td class="col-p2">
+                  <div class="phase-group g2">
+                    <div class="step-chip is-locked"><small>S5</small>CP-06</div>
+                    <div class="step-chip is-locked"><small>S6</small>CP-08</div>
+                    <div class="step-chip is-locked"><small>S7</small>CP-09</div>
+                    <div class="step-chip is-locked"><small>S8</small>CP-10</div>
+                  </div>
+                </td>
+                <td class="col-p3">
+                  <div class="phase-group g3">
+                    <div class="step-chip is-locked"><small>S9</small>CP-14</div>
+                    <div class="step-chip is-locked"><small>S10</small>CP-11</div>
+                    <div class="step-chip is-locked"><small>S11</small>CP-13</div>
+                    <div class="step-chip is-locked"><small>S12</small>CP-15</div>
+                  </div>
+                </td>
+              </tr>
+
+              <tr data-search="shodhak 20260004">
+                <td>
+                  <p class="team-name">Shodhak</p>
+                  <p class="team-meta">#20260004</p>
+                </td>
+                <td class="progress-col">
+                  <p class="progress-label">Phase 1</p>
+                  <p class="progress-sub">0 / 12 checkpoints</p>
+                  <div class="progress-track"><div class="progress-fill" style="width:0%;"></div></div>
+                </td>
+                <td class="col-p1">
+                  <div class="phase-group g1">
+                    <div class="step-chip is-active"><small>S1</small>CP-05</div>
+                    <div class="step-chip is-locked"><small>S2</small>CP-02</div>
+                    <div class="step-chip is-locked"><small>S3</small>CP-03</div>
+                    <div class="step-chip is-locked"><small>S4</small>CP-04</div>
+                  </div>
+                </td>
+                <td class="col-p2">
+                  <div class="phase-group g2">
+                    <div class="step-chip is-locked"><small>S5</small>CP-07</div>
+                    <div class="step-chip is-locked"><small>S6</small>CP-06</div>
+                    <div class="step-chip is-locked"><small>S7</small>CP-09</div>
+                    <div class="step-chip is-locked"><small>S8</small>CP-10</div>
+                  </div>
+                </td>
+                <td class="col-p3">
+                  <div class="phase-group g3">
+                    <div class="step-chip is-locked"><small>S9</small>CP-11</div>
+                    <div class="step-chip is-locked"><small>S10</small>CP-15</div>
+                    <div class="step-chip is-locked"><small>S11</small>CP-12</div>
+                    <div class="step-chip is-locked"><small>S12</small>CP-14</div>
+                  </div>
+                </td>
+              </tr>
+
+              <tr data-search="pathfinders 20260005">
+                <td>
+                  <p class="team-name">Pathfinders</p>
+                  <p class="team-meta">#20260005</p>
+                </td>
+                <td class="progress-col">
+                  <p class="progress-label">Phase 1</p>
+                  <p class="progress-sub">0 / 12 checkpoints</p>
+                  <div class="progress-track"><div class="progress-fill" style="width:0%;"></div></div>
+                </td>
+                <td class="col-p1">
+                  <div class="phase-group g1">
+                    <div class="step-chip is-active"><small>S1</small>CP-01</div>
+                    <div class="step-chip is-locked"><small>S2</small>CP-02</div>
+                    <div class="step-chip is-locked"><small>S3</small>CP-04</div>
+                    <div class="step-chip is-locked"><small>S4</small>CP-05</div>
+                  </div>
+                </td>
+                <td class="col-p2">
+                  <div class="phase-group g2">
+                    <div class="step-chip is-locked"><small>S5</small>CP-08</div>
+                    <div class="step-chip is-locked"><small>S6</small>CP-06</div>
+                    <div class="step-chip is-locked"><small>S7</small>CP-07</div>
+                    <div class="step-chip is-locked"><small>S8</small>CP-09</div>
+                  </div>
+                </td>
+                <td class="col-p3">
+                  <div class="phase-group g3">
+                    <div class="step-chip is-locked"><small>S9</small>CP-13</div>
+                    <div class="step-chip is-locked"><small>S10</small>CP-11</div>
+                    <div class="step-chip is-locked"><small>S11</small>CP-14</div>
+                    <div class="step-chip is-locked"><small>S12</small>CP-12</div>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="empty-state" id="emptyState" hidden>No matching teams found in this preview.</div>
+        </div>
+
+        <div class="pm-foot">
+          <span id="rowCountText">Showing 5 sample teams of 57 (top section preview)</span>
+          <span>Expand Route Editor below to edit individual or bulk paths</span>
+        </div>
+
+      </section>
+
+      <!-- Expandable Unified Route Editor (Option 04: Centered Capsule Switcher) -->
+      <section class="ll-card" id="llCard" aria-label="Route Editor">
+        <div class="ll-capsule-head">
+          <h2 class="ll-toggle-title">Route Editor</h2>
+          <div class="ll-capsule" role="tablist" aria-label="Route Editor sections">
+            <button type="button" role="tab" aria-selected="false" aria-expanded="false" aria-controls="llBody" class="ll-split-btn" id="modeBulkBtn" data-mode="bulk">
+              <span>Bulk</span>
+              <svg class="ll-split-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </button>
+            <button type="button" role="tab" aria-selected="false" aria-expanded="false" aria-controls="llBody" class="ll-split-btn" id="modeIndBtn" data-mode="individual">
+              <span>Individual</span>
+              <svg class="ll-split-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="ll-body" id="llBody">
+          <!-- Step 1: Team Search + Team Selector -->
+          <div class="ll-section">
+            <div class="ll-row-head">
+              <p class="ll-label" id="llSelectionLabel"><span id="llTeamCount">0</span> of 5 preview teams selected</p>
+              <div class="ll-team-controls">
+                <input type="search" class="ll-team-search" id="llTeamSearch" placeholder="Search team..." aria-label="Search team in Route Editor" />
+                <div class="ll-mini-btns" id="llBulkBtns">
+                  <button type="button" class="ll-mini-btn" id="llSelectAll">Select All</button>
+                  <button type="button" class="ll-mini-btn" id="llClearAll">Clear</button>
+                </div>
+              </div>
+            </div>
+            <div class="ll-team-pills" id="llTeamPills"></div>
+            <div class="ll-team-empty" id="llTeamEmpty" hidden>No teams match your search.</div>
+          </div>
+
+          <!-- Step 2: Strategy (outline with stylish red active border) -->
+          <div class="ll-section">
+            <div class="ll-strategy-bar">
+              <div class="ll-seg" role="group" aria-label="Route strategy">
+                <button type="button" class="ll-strat-btn is-active" data-strat="custom">Custom Linked List</button>
+                <button type="button" class="ll-strat-btn" data-strat="stagger">Stagger Start (+1)</button>
+                <button type="button" class="ll-strat-btn" data-strat="reverse">Reverse Links</button>
+                <button type="button" class="ll-strat-btn" data-strat="cyclic">Cyclic Interleave</button>
+              </div>
+              <select class="ll-index-select" id="llResetMode" aria-label="Checkpoint index behavior">
+                <option value="keep">Keep current step</option>
+                <option value="reset">Reset to Step 1</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Step 3: Interactive Snake Linked-List Canvas -->
+          <div class="ll-canvas-wrap">
+            <div class="ll-hint-row">
+              <p class="ll-status" id="llStatus">Drag any node and drop it into a gap between two nodes to break and re-link the channel.</p>
+              <button type="button" class="ll-mini-btn" id="llResetOrder">Reset Default Order</button>
+            </div>
+            <div class="ll-board" id="llBoard" aria-label="Linked list route editor"></div>
+          </div>
+
+          <!-- Step 4: Apply (right-aligned, disabled until a team is selected) -->
+          <div class="ll-foot-bar" style="justify-content: flex-end;">
+            <div class="ll-foot-actions">
+              <button type="button" class="btn-primary" id="llApplyBtn" disabled>Apply Route</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Reusable Floating Step Override Popover (never clipped by table scroll) -->
+    <div class="step-popover" id="stepPopover" role="dialog" aria-label="Jump team to step" aria-hidden="true">
+      <div class="sp-head">
+        <p class="sp-title">Jump to Step</p>
+        <span class="sp-meta" id="spTeamName">12 steps</span>
+      </div>
+      <div class="sp-phase">
+        <div class="sp-phase-label"><span class="sp-dot" aria-hidden="true"></span><span>Phase 1</span></div>
+        <div class="sp-grid">
+          <button type="button" class="sp-step" data-step-val="1">S1</button>
+          <button type="button" class="sp-step" data-step-val="2">S2</button>
+          <button type="button" class="sp-step" data-step-val="3">S3</button>
+          <button type="button" class="sp-step" data-step-val="4">S4</button>
+        </div>
+      </div>
+      <div class="sp-phase">
+        <div class="sp-phase-label"><span class="sp-dot p2" aria-hidden="true"></span><span>Phase 2</span></div>
+        <div class="sp-grid">
+          <button type="button" class="sp-step" data-step-val="5">S5</button>
+          <button type="button" class="sp-step" data-step-val="6">S6</button>
+          <button type="button" class="sp-step" data-step-val="7">S7</button>
+          <button type="button" class="sp-step" data-step-val="8">S8</button>
+        </div>
+      </div>
+      <div class="sp-phase">
+        <div class="sp-phase-label"><span class="sp-dot p3" aria-hidden="true"></span><span>Phase 3</span></div>
+        <div class="sp-grid">
+          <button type="button" class="sp-step" data-step-val="9">S9</button>
+          <button type="button" class="sp-step" data-step-val="10">S10</button>
+          <button type="button" class="sp-step" data-step-val="11">S11</button>
+          <button type="button" class="sp-step" data-step-val="12">S12</button>
+        </div>
+      </div>
+      <div class="sp-foot">
+        <button type="button" class="sp-foot-btn is-adv" id="spAdvanceBtn">+1 Step</button>
+        <button type="button" class="sp-foot-btn is-done-btn" id="spCompleteBtn">Finish</button>
+        <button type="button" class="sp-foot-btn is-reset" id="spResetBtn">Reset</button>
+      </div>
+    </div>
+
+    <!-- 3D Hardcover Book Opening Spread Modal -->
+    <div class="clue-modal" id="clueModal" role="dialog" aria-modal="true" aria-labelledby="letterTitle" aria-hidden="true">
+      <div class="book-stage" id="clueStage">
+        <div class="book-spread" id="bookSpread">
+
+          <!-- Static Right Page: Field Riddle -->
+          <article class="book-right-page">
+            <span class="book-silk-ribbon" aria-hidden="true"></span>
+            <div class="right-top">
+              <p class="riddle-head">
+                <span>Riddle</span>
+              </p>
+              <button type="button" class="letter-x" id="letterXBtn" aria-label="Close clue book">&times;</button>
+            </div>
+            <div class="mob-book-meta">
+              <span class="letter-cp-pill" id="mobCpPill">CP-03</span>
+              <span class="letter-step-pill" id="mobStepPill">S1</span>
+            </div>
+            <div class="letter-riddle-box">
+              <p class="riddle-body" id="letterRiddleBody"></p>
+            </div>
+            <div class="right-foot">
+              <span class="right-folio" id="rightFolio">Page 02</span>
+              <button type="button" class="letter-close-btn" id="letterCloseBtn">Close Book</button>
+            </div>
+          </article>
+
+          <!-- Animated Thin Cream Page Sweeping Across Spine -->
+          <div class="book-flip-sheet" aria-hidden="true"></div>
+
+          <!-- Hinged Hardcover Leaf: Cover (front) + Title Page (back) -->
+          <div class="book-front-leaf">
+            <div class="leaf-face leaf-cover" aria-hidden="true">
+              <span class="cover-kicker">CHARUSAT &middot; Red Hat Day</span>
+              <div class="cover-center">
+                <p class="cover-cp" id="coverCp">CP-03</p>
+                <span class="cover-step-pill" id="coverStep">S1</span>
+                <div class="cover-divider"></div>
+                <p class="cover-loc" id="coverTitle">Location - 3</p>
+              </div>
+              <div class="cover-foot">
+                <span>Field Clue Dossier</span>
+                <span id="coverPhaseLabel">Phase 1</span>
+              </div>
+            </div>
+
+            <div class="leaf-face leaf-inside">
+              <div class="letter-top">
+                <div class="letter-badges">
+                  <span class="letter-cp-pill" id="letterCpPill">CP-03</span>
+                  <span class="letter-step-pill" id="letterStepPill">S1</span>
+                </div>
+              </div>
+              <div class="inside-hero">
+                <h2 class="letter-title" id="letterTitle">Location - 3</h2>
+                <p class="letter-desc">Campus physical checkpoint zone.</p>
+              </div>
+              <div class="page-folio">
+                <span>Treasure Hunt &rsquo;26</span>
+                <span id="leftFolio">Page 01</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function initWhosWherePreview() {
+      const shell = document.getElementById('pmShell');
+      const themeBtn = document.getElementById('themeBtn');
+
+      const dd = document.getElementById('phaseDd');
+      const ddBtn = document.getElementById('phaseDdBtn');
+      const ddOptions = Array.from(document.querySelectorAll('.phase-dd-option'));
+      const activeLabel = document.getElementById('phaseActiveLabel');
+      const activeDot = document.getElementById('phaseActiveDot');
+
+      const table = document.getElementById('matrixTable');
+      const searchInput = document.getElementById('teamSearch');
+      const rows = Array.from(document.querySelectorAll('#matrixBody tr'));
+      const emptyState = document.getElementById('emptyState');
+      const rowCountText = document.getElementById('rowCountText');
+
+      const toast = document.getElementById('toast');
+      let toastTimer = null;
+
+      function showToast(msg) {
+        if (!toast) return;
+        toast.textContent = msg;
+        toast.classList.add('is-show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove('is-show'), 2200);
+      }
+
+      document.querySelectorAll('[data-toast]').forEach((btn) => {
+        btn.addEventListener('click', () => showToast(btn.dataset.toast));
+      });
+
+      /* Segmented Theme toggle */
+      if (themeBtn && shell) {
+        themeBtn.addEventListener('click', () => {
+          const isDark = shell.getAttribute('data-theme') === 'dark';
+          shell.setAttribute('data-theme', isDark ? 'light' : 'dark');
+          themeBtn.setAttribute('aria-pressed', String(!isDark));
+        });
+      }
+
+      /* Stylish Phase Dropdown */
+      function closeDd() {
+        dd.classList.remove('is-open');
+        ddBtn.setAttribute('aria-expanded', 'false');
+      }
+
+      ddBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const open = dd.classList.toggle('is-open');
+        ddBtn.setAttribute('aria-expanded', String(open));
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!dd.contains(e.target)) closeDd();
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeDd();
+      });
+
+      ddOptions.forEach((opt) => {
+        opt.addEventListener('click', () => {
+          ddOptions.forEach((o) => {
+            o.classList.remove('is-selected');
+            o.setAttribute('aria-selected', 'false');
+          });
+          opt.classList.add('is-selected');
+          opt.setAttribute('aria-selected', 'true');
+          activeLabel.textContent = opt.dataset.label;
+          activeDot.className = 'phase-dot' + (opt.dataset.dot ? ' ' + opt.dataset.dot : '');
+          table.setAttribute('data-phase', opt.dataset.phase);
+          closeDd();
+        });
+      });
+
+      /* Live Search filter */
+      searchInput.addEventListener('input', () => {
+        const q = searchInput.value.trim().toLowerCase();
+        let shown = 0;
+        rows.forEach((row) => {
+          const match = !q || row.dataset.search.includes(q);
+          row.style.display = match ? '' : 'none';
+          if (match) shown += 1;
+        });
+        emptyState.hidden = shown > 0;
+        rowCountText.textContent = 'Showing ' + shown + ' sample team' + (shown === 1 ? '' : 's') + ' of 57 (top section preview)';
+      });
+
+      /* ---------- Clue Envelope Cards + Animated Reveal Modal ---------- */
+      const clueData = {
+        'CP-01': {
+          title: 'Location - 1',
+          riddle: "Green is your first clue, But green alone won't see you through. Look beyond the trees and ground, For a place where knowledge is profound. Three letters hold the key, A college name is what you seek. Think of medicine, prescriptions, and care— Then find the garden hiding there."
+        },
+        'CP-02': {
+          title: 'Location - 2',
+          riddle: "Machines that think, and data that flows, In this place, intelligence grows. Don't search below, don't search above, One floor up is where you must shove. Find the place where corridors meet, Where students pause before they leave. A number and letter mark your way, Then find the open space where people stay."
+        },
+        'CP-03': {
+          title: 'Location - 3',
+          riddle: "When lectures end and stomachs call, Students gather, one and all. Find a place where friends unite, For a little break before the next fight. Nearby, something peaceful catches your eye, Reflecting the clouds beneath the sky. Follow that hint and you will find, The next secret waiting close behind."
+        },
+        'CP-04': {
+          title: 'Location - 4',
+          riddle: "A place where moments take the light, Where cheers can echo day or night. Behind the scenes, something stands high, Holding a treasure you can't deny. One brings applause, one brings life, Together they make your next clue right. Find where these two quietly stay, And your hunt continues on its way."
+        },
+        'CP-05': {
+          title: 'Location - 5',
+          riddle: "No students live here, yet it has its own space, With little visitors you won't see in every place. Some walk, some crawl, some may fly, Look around and you might wonder why. Not a zoo, but creatures stay near, Find the place where they are cared for here. Follow the paws, the wings, or the sound, Your next hidden clue can be found around."
+        },
+        'CP-06': {
+          title: 'Location - 6',
+          riddle: "Where ideas turn into lines of code, And digital dreams begin to load. Screens may glow and logic may flow, But the name of this place is what you must know. Look for a name that begins with \u201CC\u201D, A place where technology holds the key. Not every screen will lead you there, Find the place where applications fill the air. Decode the clue, follow the sign, And the next treasure will be yours to find!"
+        },
+        'CP-07': {
+          title: 'Location - 7',
+          riddle: "Not a garden, not a gate, Yet many footsteps meet their fate. Its name carries a story of its own, A familiar name carved into stone. Find the place whose title sounds like a person, And your treasure hunt takes a new version. Look carefully, don't rush past, Your next clue is waiting there at last."
+        },
+        'CP-08': {
+          title: 'Location - 8',
+          riddle: "Where bytes and brains come together, Students chase their dreams in every weather. A place of learning, known by a star, Find the college that isn't very far. Once you've found where the tech minds stay, Look for the spot that can brighten your day. A little corner where cravings may start, Find the place that wins the sweetest heart."
+        },
+        'CP-09': {
+          title: 'Location - 9',
+          riddle: "Every journey on campus has a start, And this is where you play your part. Students arrive, the day begins, And countless footsteps cross within. Look for the place where paths unite, Where coming in feels just right. Not every doorway holds the key, Find the first welcome the campus gives thee. Once you've found where journeys begin, Your next clue is waiting just within."
+        },
+        'CP-10': {
+          title: 'Location - 10',
+          riddle: "I travel without footsteps, yet I carry a voice, I cross a silent distance without making a noise. A pulse may become a message, a signal may become sound, And unseen paths may connect what cannot be found. Seek not the place where such messages are merely read, But where their hidden language is taught instead. Among the numbered homes of engineering minds, I follow five before me, yet leave their names behind. Do not stop where the first footsteps meet the floor; the answer waits where the journey has gone a little more. There, rooms may open on either side of your way, while the path between them gives nothing away. Follow the language of signals, the number that comes after five, and the level reached after one more rise. Three thoughts, one place \u2014 where does the trail arrive?"
+        },
+        'CP-11': {
+          title: 'Location - 11',
+          riddle: "When books are closed and the lessons are done, There's another place where battles are won. No swords are needed, no armies in sight, Just skill, speed, and the will to fight. Where cheers can rise and footsteps race, Where every challenger finds their place. Leave the classrooms, follow the sound, Where energy and competition surround. Your next clue waits where champions train, Find the place where effort beats the strain."
+        },
+        'CP-12': {
+          title: 'Location - 12',
+          riddle: "Many green corners may cross your way, But only one holds what you seek today. A certain building carries your clue, A letter and number will guide you through. Don't climb the stairs, stay close to the ground, Look for the little green space around. When the right building comes into view, The hidden treasure is waiting for you."
+        },
+        'CP-13': {
+          title: 'Location - 13',
+          riddle: "When someone needs a helping hand, There's a place where caring hearts stand. Where knowledge meets a helping soul, And healing is always the goal. Look for the place where patients come, Where caring hands get things done. It's part of the campus, yet serves a greater need, Find the place where health takes the lead. Your next clue waits where care begins, Go find it before someone else wins!"
+        },
+        'CP-14': {
+          title: 'Location - 14',
+          riddle: "Where caring hands are trained with care, And helping others becomes a daily affair. White coats may pass and footsteps may flow, Learning to heal is what they know. Look for the place where compassion is taught, Where knowledge and kindness become one thought. A name from the campus will guide your way, Find this place and your clue won't stay away."
+        },
+        'CP-15': {
+          title: 'Location - 15',
+          riddle: "Where metal meets the hands of skill, And turning wheels obey your will. Sparks may fly, and tools may sound, While curious minds gather around. Not a classroom, yet lessons are made, With gears and machines that never fade. Follow the sound of work in motion, Find the place where machines meet devotion."
+        }
+      };
+
+      const clueModal = document.getElementById('clueModal');
+      const bookSpread = document.getElementById('bookSpread');
+      const coverCp = document.getElementById('coverCp');
+      const coverStep = document.getElementById('coverStep');
+      const coverTitle = document.getElementById('coverTitle');
+      const coverPhaseLabel = document.getElementById('coverPhaseLabel');
+      const letterCpPill = document.getElementById('letterCpPill');
+      const letterStepPill = document.getElementById('letterStepPill');
+      const mobCpPill = document.getElementById('mobCpPill');
+      const mobStepPill = document.getElementById('mobStepPill');
+      const letterTitle = document.getElementById('letterTitle');
+      const letterRiddleBody = document.getElementById('letterRiddleBody');
+      const leftFolio = document.getElementById('leftFolio');
+      const rightFolio = document.getElementById('rightFolio');
+      const letterXBtn = document.getElementById('letterXBtn');
+      const letterCloseBtn = document.getElementById('letterCloseBtn');
+      let closeTimer = null;
+      let activeBookBtn = null;
+
+      function openClueModal(cp, phase, step, triggerBtn) {
+        const entry = clueData[cp];
+        if (!entry || !clueModal) return;
+        clearTimeout(closeTimer);
+
+        if (activeBookBtn) activeBookBtn.classList.remove('is-opening');
+        activeBookBtn = triggerBtn || null;
+        if (activeBookBtn) activeBookBtn.classList.add('is-opening');
+
+        const stepLabel = step || 'S1';
+        const stepNum = parseInt(String(stepLabel).replace(/\D+/g, ''), 10) || 1;
+        const pCls = phase === '2' ? ' p2' : phase === '3' ? ' p3' : '';
+
+        bookSpread.className = 'book-spread' + pCls;
+        coverCp.textContent = cp;
+        coverStep.textContent = stepLabel;
+        coverTitle.textContent = entry.title;
+        coverPhaseLabel.textContent = 'Phase ' + phase;
+
+        letterCpPill.textContent = cp;
+        letterStepPill.textContent = stepLabel;
+
+        mobCpPill.textContent = cp;
+        mobStepPill.textContent = stepLabel;
+
+        letterTitle.textContent = entry.title;
+        letterRiddleBody.textContent = '\u201C' + entry.riddle + '\u201D';
+        leftFolio.textContent = 'Page ' + String(stepNum * 2 - 1).padStart(2, '0');
+        rightFolio.textContent = 'Page ' + String(stepNum * 2).padStart(2, '0');
+
+        clueModal.setAttribute('aria-hidden', 'false');
+        clueModal.classList.add('is-open');
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => clueModal.classList.add('is-revealed'));
+        });
+      }
+
+      function closeClueModal() {
+        if (!clueModal || !clueModal.classList.contains('is-open')) return;
+        clueModal.classList.remove('is-revealed');
+        if (activeBookBtn) {
+          activeBookBtn.classList.remove('is-opening');
+          activeBookBtn = null;
+        }
+        clearTimeout(closeTimer);
+        closeTimer = setTimeout(() => {
+          clueModal.classList.remove('is-open');
+          clueModal.setAttribute('aria-hidden', 'true');
+        }, 560);
+      }
+
+      letterXBtn.addEventListener('click', closeClueModal);
+      letterCloseBtn.addEventListener('click', closeClueModal);
+      clueModal.addEventListener('click', (e) => {
+        if (e.target === clueModal || e.target === document.getElementById('clueStage')) closeClueModal();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeClueModal();
+      });
+
+      /* Upgrade each checkpoint chip into an interactive miniature hardcover book */
+      document.querySelectorAll('.step-chip').forEach((chip) => {
+        const small = chip.querySelector('small');
+        const step = small ? small.textContent.trim() : '';
+        const cp = chip.textContent.replace(step, '').trim();
+        const state = chip.classList.contains('is-solved')
+          ? 'is-solved'
+          : chip.classList.contains('is-active')
+            ? 'is-active'
+            : 'is-locked';
+        const td = chip.closest('td');
+        const phase = td && td.classList.contains('col-p2') ? '2' : td && td.classList.contains('col-p3') ? '3' : '1';
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'clue-book ' + state;
+        btn.setAttribute('aria-label', 'Open clue book ' + cp + ' (' + step + ')');
+        btn.title = 'Open ' + cp + ' (' + step + ') clue book';
+        btn.innerHTML =
+          '<span class="bk-pages" aria-hidden="true"></span>' +
+          '<span class="bk-inner" aria-hidden="true"></span>' +
+          '<span class="bk-ribbon" aria-hidden="true"></span>' +
+          '<span class="bk-cover" aria-hidden="true">' +
+            '<span class="bk-code">' + cp + '</span>' +
+            '<span class="bk-rule"></span>' +
+            '<span class="bk-step">' + step + '</span>' +
+          '</span>';
+
+        btn.onclick = () => openClueModal(cp, phase, step, btn);
+        chip.replaceWith(btn);
+      });
+
+      /* ---------- Row Actions Column + Live Step Override Popover ---------- */
+      const stepPopover = document.getElementById('stepPopover');
+      const spTeamName = document.getElementById('spTeamName');
+      const spSteps = Array.from(stepPopover.querySelectorAll('.sp-step'));
+      const spAdvanceBtn = document.getElementById('spAdvanceBtn');
+      const spCompleteBtn = document.getElementById('spCompleteBtn');
+      const spResetBtn = document.getElementById('spResetBtn');
+      const completedStrong = document.querySelector('.completed-inline strong');
+      const phaseCountsEl = {
+        1: document.querySelector('.col-p1 .phase-head-count'),
+        2: document.querySelector('.col-p2 .phase-head-count'),
+        3: document.querySelector('.col-p3 .phase-head-count')
+      };
+
+      /* Baseline totals matching original event snapshot (56 + 0 + 0 + 1 = 57) */
+      const baseTotals = { 1: 56, 2: 0, 3: 0, done: 1 };
+      const initialRowBucket = new Map();
+      let activeRow = null;
+      let activeTrigger = null;
+
+      function getRowState(row) {
+        const books = Array.from(row.querySelectorAll('.clue-book'));
+        const activeIdx = books.findIndex((b) => b.classList.contains('is-active'));
+        if (activeIdx >= 0) return activeIdx + 1; /* 1..12 */
+        const allSolved = books.every((b) => b.classList.contains('is-solved'));
+        return allSolved ? 13 : 1; /* 13 = Completed */
+      }
+
+      function bucketOf(stepVal) {
+        if (stepVal >= 13) return 'done';
+        if (stepVal <= 4) return 1;
+        if (stepVal <= 8) return 2;
+        return 3;
+      }
+
+      function syncAggregateCounts() {
+        const totals = { 1: baseTotals[1], 2: baseTotals[2], 3: baseTotals[3], done: baseTotals.done };
+        rows.forEach((r) => {
+          const orig = initialRowBucket.get(r);
+          const now = bucketOf(Number(r.dataset.currentStep));
+          if (orig !== now) {
+            totals[orig] -= 1;
+            totals[now] += 1;
+          }
+        });
+        if (completedStrong) completedStrong.textContent = String(totals.done);
+        [1, 2, 3].forEach((p) => {
+          if (phaseCountsEl[p]) phaseCountsEl[p].textContent = '(Teams : ' + totals[p] + ')';
+        });
+      }
+
+      function applyRowStep(row, stepVal) {
+        const clamped = Math.max(1, Math.min(13, stepVal));
+        row.dataset.currentStep = String(clamped);
+
+        const books = Array.from(row.querySelectorAll('.clue-book'));
+        const solvedCount = clamped >= 13 ? 12 : clamped - 1;
+        books.forEach((book, idx) => {
+          const n = idx + 1;
+          book.classList.remove('is-solved', 'is-active', 'is-locked');
+          if (n <= solvedCount) book.classList.add('is-solved');
+          else if (n === clamped) book.classList.add('is-active');
+          else book.classList.add('is-locked');
+        });
+
+        const label = row.querySelector('.progress-label');
+        const sub = row.querySelector('.progress-sub');
+        const fill = row.querySelector('.progress-fill');
+        const pct = Math.round((solvedCount / 12) * 100);
+        if (fill) fill.style.width = pct + '%';
+        if (sub) sub.textContent = solvedCount + ' / 12 checkpoints';
+        if (label) {
+          if (clamped >= 13) {
+            label.textContent = 'Completed';
+            label.classList.add('is-done');
+          } else {
+            const p = clamped <= 4 ? 1 : clamped <= 8 ? 2 : 3;
+            label.textContent = 'Phase ' + p;
+            label.classList.remove('is-done');
+          }
+        }
+
+        const btn = row.querySelector('.step-override-btn');
+        if (btn) {
+          const txt = btn.querySelector('.step-btn-text');
+          if (clamped >= 13) {
+            btn.classList.add('is-done');
+            if (txt) txt.textContent = 'Done';
+          } else {
+            btn.classList.remove('is-done');
+            if (txt) txt.textContent = 'Step ' + clamped;
+          }
+        }
+
+        syncAggregateCounts();
+      }
+
+      function renderPopoverSteps(currentVal) {
+        spSteps.forEach((btn) => {
+          const v = Number(btn.dataset.stepVal);
+          btn.classList.remove('is-solved', 'is-current', 'is-preview-solved', 'is-preview-target');
+          if (currentVal >= 13 || v < currentVal) btn.classList.add('is-solved');
+          else if (v === currentVal) btn.classList.add('is-current');
+        });
+      }
+
+      function closeStepPopover() {
+        stepPopover.classList.remove('is-open');
+        stepPopover.setAttribute('aria-hidden', 'true');
+        if (activeTrigger) activeTrigger.setAttribute('aria-expanded', 'false');
+        activeTrigger = null;
+        activeRow = null;
+      }
+
+      function positionStepPopover(trigger) {
+        const rect = trigger.getBoundingClientRect();
+        const popW = 268;
+        const popH = stepPopover.offsetHeight || 248;
+        let left = rect.right - popW;
+        if (left < 12) left = 12;
+        if (left + popW > window.innerWidth - 12) left = window.innerWidth - popW - 12;
+        let top = rect.bottom + 8;
+        if (top + popH > window.innerHeight - 12 && rect.top - popH - 8 > 12) {
+          top = rect.top - popH - 8;
+        }
+        stepPopover.style.left = left + 'px';
+        stepPopover.style.top = top + 'px';
+      }
+
+      function openStepPopover(row, trigger) {
+        if (activeTrigger === trigger) {
+          closeStepPopover();
+          return;
+        }
+        if (activeTrigger) activeTrigger.setAttribute('aria-expanded', 'false');
+        activeRow = row;
+        activeTrigger = trigger;
+        const team = row.querySelector('.team-name').textContent.trim();
+        spTeamName.textContent = team;
+        renderPopoverSteps(Number(row.dataset.currentStep));
+        positionStepPopover(trigger);
+        trigger.setAttribute('aria-expanded', 'true');
+        stepPopover.setAttribute('aria-hidden', 'false');
+        stepPopover.classList.add('is-open');
+      }
+
+      /* Inject clean Actions column cell into each team row */
+      rows.forEach((row) => {
+        const initStep = getRowState(row);
+        row.dataset.currentStep = String(initStep);
+        initialRowBucket.set(row, bucketOf(initStep));
+        const team = row.querySelector('.team-name').textContent.trim();
+
+        const td = document.createElement('td');
+        td.className = 'col-actions';
+        td.innerHTML =
+          '<div class="row-actions">' +
+            '<button type="button" class="step-override-btn' + (initStep >= 13 ? ' is-done' : '') + '" aria-haspopup="dialog" aria-expanded="false" aria-label="Override step for ' + team + '">' +
+              '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+                '<rect x="3" y="11" width="18" height="11" rx="2"></rect>' +
+                '<path d="M7 11V7a5 5 0 0 1 9.9-1"></path>' +
+              '</svg>' +
+              '<span class="step-btn-text">' + (initStep >= 13 ? 'Done' : 'Step ' + initStep) + '</span>' +
+            '</button>' +
+            '<button type="button" class="row-regen-btn" aria-label="Regenerate route for ' + team + '" title="Regenerate route">' +
+              '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+                '<polyline points="23 4 23 10 17 10"></polyline>' +
+                '<polyline points="1 20 1 14 7 14"></polyline>' +
+                '<path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>' +
+              '</svg>' +
+            '</button>' +
+          '</div>';
+
+        const overrideBtn = td.querySelector('.step-override-btn');
+        const regenBtn = td.querySelector('.row-regen-btn');
+        overrideBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openStepPopover(row, overrideBtn);
+        });
+        regenBtn.addEventListener('click', () => {
+          showToast('Regenerated unique route for ' + team);
+        });
+        row.appendChild(td);
+      });
+
+      /* Hover preview + click to jump (all steps before selected turn Solved) */
+      spSteps.forEach((btn) => {
+        const val = Number(btn.dataset.stepVal);
+        btn.addEventListener('mouseenter', () => {
+          spSteps.forEach((b) => {
+            const bv = Number(b.dataset.stepVal);
+            b.classList.toggle('is-preview-solved', bv < val);
+            b.classList.toggle('is-preview-target', bv === val);
+          });
+        });
+        btn.addEventListener('mouseleave', () => {
+          spSteps.forEach((b) => b.classList.remove('is-preview-solved', 'is-preview-target'));
+        });
+        btn.addEventListener('click', () => {
+          if (!activeRow) return;
+          const team = activeRow.querySelector('.team-name').textContent.trim();
+          applyRowStep(activeRow, val);
+          renderPopoverSteps(val);
+          showToast(val === 1 ? team + ' moved to S1' : team + ' moved to S' + val + ' (S1–S' + (val - 1) + ' solved)');
+          closeStepPopover();
+        });
+      });
+
+      spAdvanceBtn.addEventListener('click', () => {
+        if (!activeRow) return;
+        const next = Math.min(13, Number(activeRow.dataset.currentStep) + 1);
+        applyRowStep(activeRow, next);
+        renderPopoverSteps(next);
+        if (next >= 13) closeStepPopover();
+      });
+
+      spCompleteBtn.addEventListener('click', () => {
+        if (!activeRow) return;
+        const team = activeRow.querySelector('.team-name').textContent.trim();
+        applyRowStep(activeRow, 13);
+        showToast(team + ' marked Completed');
+        closeStepPopover();
+      });
+
+      spResetBtn.addEventListener('click', () => {
+        if (!activeRow) return;
+        const team = activeRow.querySelector('.team-name').textContent.trim();
+        applyRowStep(activeRow, 1);
+        showToast(team + ' reset to Step 1');
+        closeStepPopover();
+      });
+
+      document.addEventListener('click', (e) => {
+        if (stepPopover.classList.contains('is-open') && !stepPopover.contains(e.target) && activeTrigger && !activeTrigger.contains(e.target)) {
+          closeStepPopover();
+        }
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeStepPopover();
+      });
+
+      window.addEventListener('resize', closeStepPopover);
+      window.addEventListener('scroll', () => {
+        if (activeTrigger && stepPopover.classList.contains('is-open')) positionStepPopover(activeTrigger);
+      }, { passive: true });
+
+      /* ---------- Unified Route Editor (Bulk + Individual Snake Linked List) ---------- */
+      const llCard = document.getElementById('llCard');
+      const llTeamPills = document.getElementById('llTeamPills');
+      const llTeamSearch = document.getElementById('llTeamSearch');
+      const llTeamEmpty = document.getElementById('llTeamEmpty');
+      const llBulkBtns = document.getElementById('llBulkBtns');
+      const llSelectionLabel = document.getElementById('llSelectionLabel');
+      const llSelectAll = document.getElementById('llSelectAll');
+      const llClearAll = document.getElementById('llClearAll');
+      const llBoard = document.getElementById('llBoard');
+      const llStatus = document.getElementById('llStatus');
+      const llApplyBtn = document.getElementById('llApplyBtn');
+      const llResetOrder = document.getElementById('llResetOrder');
+      const llResetMode = document.getElementById('llResetMode');
+      const llStratBtns = Array.from(document.querySelectorAll('.ll-strat-btn'));
+      const modeBulkBtn = document.getElementById('modeBulkBtn');
+      const modeIndBtn = document.getElementById('modeIndBtn');
+
+      const defaultRoute = ['CP-01','CP-02','CP-03','CP-04','CP-05','CP-06','CP-07','CP-08','CP-09','CP-10','CP-11','CP-12'];
+      let routeOrder = defaultRoute.slice();
+      let editorMode = 'bulk'; /* 'bulk' | 'individual' */
+      const selectedRows = new Set();
+
+      function readRouteFromRow(row) {
+        return Array.from(row.querySelectorAll('.bk-code')).map((el) => el.textContent.trim());
+      }
+
+      function syncSplitButtons() {
+        const isOpen = llCard.classList.contains('is-open');
+        const bulkActive = isOpen && editorMode === 'bulk';
+        const indActive = isOpen && editorMode === 'individual';
+        modeBulkBtn.classList.toggle('is-active', bulkActive);
+        modeBulkBtn.setAttribute('aria-selected', String(bulkActive));
+        modeBulkBtn.setAttribute('aria-expanded', String(bulkActive));
+        modeIndBtn.classList.toggle('is-active', indActive);
+        modeIndBtn.setAttribute('aria-selected', String(indActive));
+        modeIndBtn.setAttribute('aria-expanded', String(indActive));
+      }
+
+      function toggleEditorSection(mode) {
+        const isOpen = llCard.classList.contains('is-open');
+        if (isOpen && editorMode === mode) {
+          llCard.classList.remove('is-open');
+          syncSplitButtons();
+          return;
+        }
+        llCard.classList.add('is-open');
+        setEditorMode(mode);
+        syncSplitButtons();
+      }
+
+      function updateTeamSelectionUI() {
+        const n = selectedRows.size;
+        llApplyBtn.disabled = n === 0;
+
+        if (editorMode === 'individual') {
+          if (n === 1) {
+            const team = Array.from(selectedRows)[0].querySelector('.team-name').textContent.trim();
+            llSelectionLabel.innerHTML = 'Editing <strong>' + team + '</strong>';
+            llApplyBtn.textContent = 'Apply Route to ' + team;
+          } else {
+            llSelectionLabel.textContent = 'Select a team to load its current path';
+            llApplyBtn.textContent = 'Apply Route';
+          }
+        } else {
+          llSelectionLabel.textContent = n + ' of ' + rows.length + ' preview teams selected';
+          llApplyBtn.textContent = n === 0 ? 'Apply Route' : 'Apply Route to ' + n + ' Team' + (n === 1 ? '' : 's');
+        }
+
+        llTeamPills.querySelectorAll('.ll-team-pill').forEach((pill, i) => {
+          const isSel = selectedRows.has(rows[i]);
+          pill.classList.toggle('is-selected', isSel);
+          pill.setAttribute('aria-pressed', String(isSel));
+        });
+      }
+
+      function setEditorMode(mode) {
+        editorMode = mode;
+        modeBulkBtn.classList.toggle('is-active', mode === 'bulk');
+        modeBulkBtn.setAttribute('aria-selected', String(mode === 'bulk'));
+        modeIndBtn.classList.toggle('is-active', mode === 'individual');
+        modeIndBtn.setAttribute('aria-selected', String(mode === 'individual'));
+        llBulkBtns.style.display = mode === 'bulk' ? '' : 'none';
+
+        if (mode === 'individual' && selectedRows.size > 1) {
+          const first = Array.from(selectedRows)[0];
+          selectedRows.clear();
+          selectedRows.add(first);
+          const firstRects = captureNodeRects();
+          routeOrder = readRouteFromRow(first);
+          renderLinkedList({ waveMake: true });
+          playFlipFrom(firstRects, null, null);
+          setStatus('Loaded current path for ' + first.querySelector('.team-name').textContent.trim() + '.');
+        } else if (mode === 'individual' && selectedRows.size === 1) {
+          const single = Array.from(selectedRows)[0];
+          const firstRects = captureNodeRects();
+          routeOrder = readRouteFromRow(single);
+          renderLinkedList({ waveMake: true });
+          playFlipFrom(firstRects, null, null);
+          setStatus('Loaded current path for ' + single.querySelector('.team-name').textContent.trim() + '.');
+        } else if (mode === 'individual') {
+          setStatus('Click any team above to load and customize its exact route.');
+        } else {
+          setStatus('Bulk mode active — pick multiple teams, edit the snake path, and apply.');
+        }
+
+        updateTeamSelectionUI();
+      }
+
+      modeBulkBtn.addEventListener('click', () => toggleEditorSection('bulk'));
+      modeIndBtn.addEventListener('click', () => toggleEditorSection('individual'));
+
+      rows.forEach((row) => {
+        const team = row.querySelector('.team-name').textContent.trim();
+        const idTxt = row.querySelector('.team-meta').textContent.trim();
+        const pill = document.createElement('button');
+        pill.type = 'button';
+        pill.className = 'll-team-pill';
+        pill.dataset.search = (team + ' ' + idTxt).toLowerCase();
+        pill.setAttribute('aria-pressed', 'false');
+        pill.innerHTML = '<span class="pill-id">' + idTxt + '</span><span>' + team + '</span>';
+        pill.addEventListener('click', () => {
+          if (editorMode === 'individual') {
+            selectedRows.clear();
+            selectedRows.add(row);
+            const firstRects = captureNodeRects();
+            routeOrder = readRouteFromRow(row);
+            llStratBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.strat === 'custom'));
+            renderLinkedList({ waveMake: true });
+            playFlipFrom(firstRects, null, null);
+            setStatus('Loaded current route for ' + team + ' — drag any node to edit.');
+          } else {
+            if (selectedRows.has(row)) selectedRows.delete(row);
+            else selectedRows.add(row);
+          }
+          updateTeamSelectionUI();
+        });
+        llTeamPills.appendChild(pill);
+      });
+
+      /* Live search inside Route Editor team list */
+      llTeamSearch.addEventListener('input', () => {
+        const q = llTeamSearch.value.trim().toLowerCase();
+        let shown = 0;
+        llTeamPills.querySelectorAll('.ll-team-pill').forEach((pill) => {
+          const match = !q || pill.dataset.search.includes(q);
+          pill.style.display = match ? '' : 'none';
+          if (match) shown += 1;
+        });
+        llTeamEmpty.hidden = shown > 0;
+      });
+
+      llSelectAll.addEventListener('click', () => {
+        rows.forEach((r) => selectedRows.add(r));
+        updateTeamSelectionUI();
+      });
+
+      llClearAll.addEventListener('click', () => {
+        selectedRows.clear();
+        updateTeamSelectionUI();
+      });
+
+      updateTeamSelectionUI();
+
+      function phaseOfIdx(idx) {
+        return idx < 4 ? 'p1' : idx < 8 ? 'p2' : 'p3';
+      }
+
+      function setStatus(msg, mode) {
+        llStatus.textContent = msg;
+        llStatus.className = 'll-status' + (mode ? ' ' + mode : '');
+      }
+
+      function createChannel(insertIdx, phaseClass, isWaveMake, extraClass) {
+        const ch = document.createElement('div');
+        ch.className = 'll-channel ' + phaseClass + (extraClass ? ' ' + extraClass : '') + (isWaveMake ? ' is-making' : '');
+        ch.dataset.insertIdx = String(insertIdx);
+        ch.innerHTML =
+          '<span class="ll-channel-line" aria-hidden="true"></span>' +
+          '<span class="ll-channel-arrow" aria-hidden="true"></span>' +
+          '<span class="ll-drop-pill" aria-hidden="true">DROP</span>';
+        return ch;
+      }
+
+      function buildNodeEl(idx, phaseClass, droppedCp) {
+        const cp = routeOrder[idx];
+        const nextCp = idx < routeOrder.length - 1 ? routeOrder[idx + 1] : null;
+        const meta = clueData[cp] || { title: cp };
+
+        const node = document.createElement('div');
+        node.className = 'll-node ' + phaseClass + (cp === droppedCp ? ' is-just-dropped' : '');
+        node.dataset.idx = String(idx);
+        node.dataset.cp = cp;
+        node.title = 'Drag ' + cp + ' into any gap between nodes';
+        node.innerHTML =
+          '<span class="ll-node-idx">#' + (idx + 1) + '</span>' +
+          '<div class="ll-node-data">' +
+            '<span class="ll-node-cp">' + cp + '</span>' +
+            '<span class="ll-node-name">' + meta.title + '</span>' +
+          '</div>' +
+          '<div class="ll-node-next">' +
+            '<span class="ll-next-lbl">next</span>' +
+            '<span class="ll-next-val' + (nextCp ? '' : ' is-null') + '">' + (nextCp ? '→ ' + nextCp : 'NULL') + '</span>' +
+          '</div>';
+        node.addEventListener('pointerdown', startNodeDrag);
+        return node;
+      }
+
+      function renderLinkedList(opts) {
+        const options = opts || {};
+        const highlightChannels = options.highlightChannels || new Set();
+        const droppedCp = options.droppedCp || null;
+        const waveMake = Boolean(options.waveMake);
+
+        llBoard.innerHTML = '';
+
+        /* HEAD -> #1 entry */
+        const headWrap = document.createElement('div');
+        headWrap.className = 'll-head-wrap';
+        const headBadge = document.createElement('span');
+        headBadge.className = 'll-head-badge';
+        headBadge.textContent = 'HEAD';
+        headWrap.appendChild(headBadge);
+        const headCh = createChannel(0, 'p1', waveMake || highlightChannels.has(0), 'is-head-ch');
+        if (waveMake) headCh.style.setProperty('--ll-delay', '0ms');
+        headWrap.appendChild(headCh);
+        llBoard.appendChild(headWrap);
+
+        /* Right U-turn bend connecting #4 (row 1) down and left into #5 (row 2) */
+        const bendRight = document.createElement('div');
+        bendRight.className = 'll-bend ll-bend-right' + (waveMake || highlightChannels.has(4) ? ' is-making' : '');
+        bendRight.dataset.insertIdx = '4';
+        if (waveMake) bendRight.style.setProperty('--ll-delay', (4 * 28) + 'ms');
+        bendRight.innerHTML = '<span class="ll-drop-pill" aria-hidden="true">DROP</span>';
+        llBoard.appendChild(bendRight);
+
+        /* Left U-turn bend connecting #8 (row 2) down and right into #9 (row 3) */
+        const bendLeft = document.createElement('div');
+        bendLeft.className = 'll-bend ll-bend-left' + (waveMake || highlightChannels.has(8) ? ' is-making' : '');
+        bendLeft.dataset.insertIdx = '8';
+        if (waveMake) bendLeft.style.setProperty('--ll-delay', (8 * 28) + 'ms');
+        bendLeft.innerHTML = '<span class="ll-drop-pill" aria-hidden="true">DROP</span>';
+        llBoard.appendChild(bendLeft);
+
+        /* Continuous snake rows: Row 0 (L->R: 0..3), Row 1 (R->L: 7..4), Row 2 (L->R: 8..11) */
+        const rowConfigs = [
+          { indices: [0, 1, 2, 3], phaseClass: 'p1', rtl: false, rowCls: 'row-0' },
+          { indices: [7, 6, 5, 4], phaseClass: 'p2', rtl: true,  rowCls: 'row-1' },
+          { indices: [8, 9, 10, 11], phaseClass: 'p3', rtl: false, rowCls: 'row-2' }
+        ];
+
+        rowConfigs.forEach((cfg) => {
+          const rowEl = document.createElement('div');
+          rowEl.className = 'll-chain-row ' + cfg.rowCls;
+
+          cfg.indices.forEach((idx, pos) => {
+            rowEl.appendChild(buildNodeEl(idx, cfg.phaseClass, droppedCp));
+
+            if (pos < 3) {
+              /* Insert index between adjacent displayed nodes:
+                 L->R: between idx and idx+1 -> insertIdx = idx + 1
+                 R->L: between idx and idx-1 -> insertIdx = idx (since node idx-1 precedes node idx in routeOrder) */
+              const insertIdx = cfg.rtl ? idx : idx + 1;
+              const ch = createChannel(
+                insertIdx,
+                cfg.phaseClass,
+                waveMake || highlightChannels.has(insertIdx),
+                cfg.rtl ? 'is-rtl' : ''
+              );
+              if (waveMake) ch.style.setProperty('--ll-delay', (insertIdx * 28) + 'ms');
+              rowEl.appendChild(ch);
+            }
+          });
+
+          llBoard.appendChild(rowEl);
+        });
+
+        /* #12 -> NULL exit */
+        const tailWrap = document.createElement('div');
+        tailWrap.className = 'll-tail-wrap';
+        const tailCh = createChannel(routeOrder.length, 'p3', waveMake || highlightChannels.has(routeOrder.length), 'is-tail-ch');
+        if (waveMake) tailCh.style.setProperty('--ll-delay', (routeOrder.length * 28) + 'ms');
+        tailWrap.appendChild(tailCh);
+        const nullTag = document.createElement('span');
+        nullTag.className = 'll-null-end';
+        nullTag.textContent = 'NULL';
+        tailWrap.appendChild(nullTag);
+        llBoard.appendChild(tailWrap);
+      }
+
+      /* FLIP Snapshot + Play so neighbors visibly glide backward/forward along the snake */
+      function captureNodeRects(ghostOverrideCp, ghostRect) {
+        const rects = {};
+        llBoard.querySelectorAll('.ll-node').forEach((el) => {
+          rects[el.dataset.cp] = el.getBoundingClientRect();
+        });
+        if (ghostOverrideCp && ghostRect) rects[ghostOverrideCp] = ghostRect;
+        return rects;
+      }
+
+      function playFlipFrom(firstRects, droppedCp, nudgeFwdCp) {
+        const moving = [];
+        llBoard.querySelectorAll('.ll-node').forEach((el) => {
+          const cp = el.dataset.cp;
+          const first = firstRects[cp];
+          if (!first) return;
+          const last = el.getBoundingClientRect();
+          const dx = first.left - last.left;
+          const dy = first.top - last.top;
+          if (Math.hypot(dx, dy) > 1.5) {
+            el.style.transition = 'none';
+            el.style.transform = 'translate3d(' + dx + 'px, ' + dy + 'px, 0)';
+            if (cp === droppedCp) el.style.zIndex = '20';
+            moving.push(el);
+          } else if (cp === nudgeFwdCp) {
+            const idx = Number(el.dataset.idx);
+            const isRtlRow = idx >= 4 && idx <= 7;
+            el.classList.add(isRtlRow ? 'is-nudge-fwd-rtl' : 'is-nudge-fwd-ltr');
+            setTimeout(() => {
+              el.classList.remove('is-nudge-fwd-rtl', 'is-nudge-fwd-ltr');
+            }, 460);
+          }
+        });
+
+        if (!moving.length) return;
+        /* Force reflow so initial inverted transforms register cleanly */
+        void llBoard.offsetWidth;
+        requestAnimationFrame(() => {
+          moving.forEach((el) => {
+            const isDropped = el.dataset.cp === droppedCp;
+            el.style.transition = isDropped
+              ? 'transform 420ms cubic-bezier(0.22, 1, 0.36, 1)'
+              : 'transform 480ms cubic-bezier(0.22, 1, 0.36, 1)';
+            el.style.transform = 'translate3d(0, 0, 0)';
+          });
+          setTimeout(() => {
+            moving.forEach((el) => {
+              el.style.transition = '';
+              el.style.transform = '';
+              el.style.zIndex = '';
+            });
+          }, 520);
+        });
+      }
+
+      /* Custom Pointer Drag Engine with Channel Breaking, Gap Parting & FLIP Glide */
+      let dragState = null;
+
+      function clearPartNudges() {
+        llBoard.querySelectorAll('.ll-node').forEach((n) => {
+          n.classList.remove('is-part-ltr', 'is-part-rtl');
+        });
+      }
+
+      function applyGapPartNudge(insertIdx) {
+        clearPartNudges();
+        /* Part the previous node backward and next node forward along the snake direction */
+        const prevIdx = insertIdx - 1;
+        const nextIdx = insertIdx;
+        if (prevIdx >= 0 && prevIdx !== dragState.fromIdx) {
+          const prevEl = llBoard.querySelector('.ll-node[data-idx="' + prevIdx + '"]');
+          if (prevEl) {
+            const prevRtl = prevIdx >= 4 && prevIdx <= 7;
+            /* Moving backward: on LTR row nudge left (-11px), on RTL row nudge right (+11px) */
+            prevEl.classList.add(prevRtl ? 'is-part-rtl' : 'is-part-ltr');
+          }
+        }
+        if (nextIdx < routeOrder.length && nextIdx !== dragState.fromIdx) {
+          const nextEl = llBoard.querySelector('.ll-node[data-idx="' + nextIdx + '"]');
+          if (nextEl) {
+            const nextRtl = nextIdx >= 4 && nextIdx <= 7;
+            /* Moving forward: on LTR row nudge right (+11px), on RTL row nudge left (-11px) */
+            nextEl.classList.add(nextRtl ? 'is-part-ltr' : 'is-part-rtl');
+          }
+        }
+      }
+
+      function startNodeDrag(e) {
+        if (e.button !== 0 && e.pointerType === 'mouse') return;
+        e.preventDefault();
+        const nodeEl = e.currentTarget;
+        const fromIdx = Number(nodeEl.dataset.idx);
+        const cp = nodeEl.dataset.cp;
+        const rect = nodeEl.getBoundingClientRect();
+
+        const ghost = nodeEl.cloneNode(true);
+        ghost.classList.add('ll-drag-ghost');
+        ghost.style.width = rect.width + 'px';
+        ghost.style.height = rect.height + 'px';
+        ghost.style.left = rect.left + 'px';
+        ghost.style.top = rect.top + 'px';
+        shell.appendChild(ghost);
+
+        nodeEl.classList.add('is-drag-source');
+
+        /* Animate breaking both channels/bends connected to this node */
+        const channels = Array.from(llBoard.querySelectorAll('.ll-channel, .ll-bend'));
+        channels.forEach((ch) => {
+          const ci = Number(ch.dataset.insertIdx);
+          if (ci === fromIdx || ci === fromIdx + 1) ch.classList.add('is-breaking');
+        });
+
+        setStatus('Breaking links around ' + cp + ' — drop into any open channel.', 'is-break');
+
+        dragState = {
+          fromIdx,
+          cp,
+          ghost,
+          offsetX: e.clientX - rect.left,
+          offsetY: e.clientY - rect.top,
+          targetIdx: null
+        };
+
+        document.addEventListener('pointermove', onNodeDragMove);
+        document.addEventListener('pointerup', onNodeDragEnd);
+        document.addEventListener('pointercancel', onNodeDragEnd);
+      }
+
+      function onNodeDragMove(e) {
+        if (!dragState) return;
+        dragState.ghost.style.left = (e.clientX - dragState.offsetX) + 'px';
+        dragState.ghost.style.top = (e.clientY - dragState.offsetY) + 'px';
+
+        /* Find nearest open channel OR snake U-turn bend drop zone */
+        const channels = Array.from(llBoard.querySelectorAll('.ll-channel, .ll-bend'));
+        let bestCh = null;
+        let bestDist = 78;
+        channels.forEach((ch) => {
+          const r = ch.getBoundingClientRect();
+          const cx = ch.classList.contains('ll-bend-right')
+            ? r.right - 6
+            : ch.classList.contains('ll-bend-left')
+              ? r.left + 6
+              : r.left + r.width / 2;
+          const cy = r.top + r.height / 2;
+          const d = Math.hypot(e.clientX - cx, e.clientY - cy);
+          if (d < bestDist) {
+            bestDist = d;
+            bestCh = ch;
+          }
+        });
+
+        channels.forEach((ch) => ch.classList.remove('is-drop-target'));
+        if (bestCh) {
+          const rawIdx = Number(bestCh.dataset.insertIdx);
+          /* Ignore dropping right back into its own original slot */
+          if (rawIdx !== dragState.fromIdx && rawIdx !== dragState.fromIdx + 1) {
+            bestCh.classList.add('is-drop-target');
+            dragState.targetIdx = rawIdx;
+            applyGapPartNudge(rawIdx);
+          } else {
+            dragState.targetIdx = null;
+            clearPartNudges();
+          }
+        } else {
+          dragState.targetIdx = null;
+          clearPartNudges();
+        }
+      }
+
+      function onNodeDragEnd() {
+        if (!dragState) return;
+        document.removeEventListener('pointermove', onNodeDragMove);
+        document.removeEventListener('pointerup', onNodeDragEnd);
+        document.removeEventListener('pointercancel', onNodeDragEnd);
+
+        const { fromIdx, cp, ghost, targetIdx } = dragState;
+        const ghostRect = ghost.getBoundingClientRect();
+        clearPartNudges();
+
+        if (targetIdx !== null) {
+          const firstRects = captureNodeRects(cp, ghostRect);
+          ghost.remove();
+          dragState = null;
+
+          const moved = routeOrder.splice(fromIdx, 1)[0];
+          const adjustedIdx = targetIdx > fromIdx ? targetIdx - 1 : targetIdx;
+          routeOrder.splice(adjustedIdx, 0, moved);
+
+          /* Identify downstream neighbor (e.g. CP-06 when dropping CP-04 between CP-05 & CP-06) */
+          const downstreamCp = adjustedIdx + 1 < routeOrder.length ? routeOrder[adjustedIdx + 1] : null;
+          const healed = new Set([adjustedIdx, adjustedIdx + 1, fromIdx]);
+          renderLinkedList({ highlightChannels: healed, droppedCp: moved });
+          playFlipFrom(firstRects, moved, downstreamCp);
+
+          const prev = adjustedIdx > 0 ? routeOrder[adjustedIdx - 1] : 'HEAD';
+          const next = adjustedIdx < routeOrder.length - 1 ? routeOrder[adjustedIdx + 1] : 'NULL';
+          setStatus('Channel linked: ' + prev + ' → ' + moved + ' → ' + next, 'is-live');
+          llStratBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.strat === 'custom'));
+        } else {
+          const firstRects = captureNodeRects(cp, ghostRect);
+          ghost.remove();
+          dragState = null;
+          renderLinkedList();
+          playFlipFrom(firstRects, cp, null);
+          setStatus('Links restored for ' + cp + '. Drag any node into a gap to re-link.');
+        }
+      }
+
+      /* Strategies trigger animated FLIP glide + re-linking wave */
+      llStratBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          llStratBtns.forEach((b) => b.classList.remove('is-active'));
+          btn.classList.add('is-active');
+          const strat = btn.dataset.strat;
+          if (strat === 'reverse') {
+            const firstRects = captureNodeRects();
+            routeOrder.reverse();
+            renderLinkedList({ waveMake: true });
+            playFlipFrom(firstRects, null, null);
+            setStatus('All 12 channels reversed and re-linked.', 'is-live');
+          } else if (strat === 'stagger') {
+            const firstRects = captureNodeRects();
+            routeOrder.push(routeOrder.shift());
+            renderLinkedList({ waveMake: true });
+            playFlipFrom(firstRects, null, null);
+            setStatus('Route shifted forward by 1 node (HEAD rotated).', 'is-live');
+          } else if (strat === 'cyclic') {
+            const firstRects = captureNodeRects();
+            const evens = defaultRoute.filter((_, i) => i % 2 === 0);
+            const odds = defaultRoute.filter((_, i) => i % 2 === 1);
+            routeOrder = evens.concat(odds);
+            renderLinkedList({ waveMake: true });
+            playFlipFrom(firstRects, null, null);
+            setStatus('Cyclic interleave applied — all channels re-linked.', 'is-live');
+          } else {
+            setStatus('Custom mode active — drag any node into a gap between two nodes.');
+          }
+        });
+      });
+
+      llResetOrder.addEventListener('click', () => {
+        const firstRects = captureNodeRects();
+        routeOrder = defaultRoute.slice();
+        llStratBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.strat === 'custom'));
+        renderLinkedList({ waveMake: true });
+        playFlipFrom(firstRects, null, null);
+        setStatus('Default linked list restored (CP-01 → CP-12).', 'is-live');
+      });
+
+      /* Apply live linked-list route directly into selected team rows above */
+      llApplyBtn.addEventListener('click', () => {
+        if (llApplyBtn.disabled || selectedRows.size === 0) return;
+        const resetToFirst = llResetMode.value === 'reset';
+        selectedRows.forEach((row) => {
+          const books = Array.from(row.querySelectorAll('.clue-book'));
+          books.forEach((book, idx) => {
+            const newCp = routeOrder[idx];
+            const step = 'S' + (idx + 1);
+            const phase = idx < 4 ? '1' : idx < 8 ? '2' : '3';
+            book.querySelector('.bk-code').textContent = newCp;
+            book.querySelector('.bk-step').textContent = step;
+            book.setAttribute('aria-label', 'Open clue book ' + newCp + ' (' + step + ')');
+            book.title = 'Open ' + newCp + ' (' + step + ') clue book';
+            book.onclick = () => openClueModal(newCp, phase, step, book);
+          });
+          if (resetToFirst) applyRowStep(row, 1);
+        });
+        if (editorMode === 'individual') {
+          const team = Array.from(selectedRows)[0].querySelector('.team-name').textContent.trim();
+          showToast('Updated route for ' + team);
+        } else {
+          showToast('Applied linked-list route to ' + selectedRows.size + ' team' + (selectedRows.size === 1 ? '' : 's'));
+        }
+      });
+
+      /* Re-bind book click handlers cleanly via .onclick so Apply Route swaps clues seamlessly */
+      document.querySelectorAll('.clue-book').forEach((book) => {
+        const td = book.closest('td');
+        const phase = td && td.classList.contains('col-p2') ? '2' : td && td.classList.contains('col-p3') ? '3' : '1';
+        const cp = book.querySelector('.bk-code').textContent.trim();
+        const step = book.querySelector('.bk-step').textContent.trim();
+        book.onclick = () => openClueModal(cp, phase, step, book);
+      });
+
+      renderLinkedList();
+    })();
+  </script>
+</body>
+</html>
