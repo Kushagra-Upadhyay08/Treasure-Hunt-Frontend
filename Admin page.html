@@ -6514,7 +6514,7 @@
           <span class="nav-divider" aria-hidden="true"></span>
 
           <div class="session-group">
-            <span class="session-user">FEDORA</span>
+            <span class="session-user">admin</span>
             <button type="button" class="exit-btn" aria-label="Exit" title="Exit">
               <span class="exit-door" aria-hidden="true">
                 <span class="exit-door-leaf">
@@ -6546,13 +6546,13 @@
     <!-- TIER 3: Section Tabs (Black Text, No Left Icons, Subtle Muted Background Artwork) -->
     <div class="tabs-bar">
       <div class="tabs-scroll" role="tablist" aria-label="Control Panel Sections">
-        <button type="button" role="tab" aria-selected="false" class="section-tab tab-ops" data-pane="pane-ops">
+        <button type="button" role="tab" aria-selected="true" class="section-tab tab-ops is-active" data-pane="pane-ops">
           <span>Live Ops Grid</span>
         </button>
         <button type="button" role="tab" aria-selected="false" class="section-tab tab-teams" data-pane="pane-teams">
           <span>Teams Hub (57)</span>
         </button>
-        <button type="button" role="tab" aria-selected="true" class="section-tab tab-paths is-active" data-pane="pane-pm">
+        <button type="button" role="tab" aria-selected="false" class="section-tab tab-paths" data-pane="pane-pm">
           <span>Path Matrix</span>
         </button>
         <button type="button" role="tab" aria-selected="false" class="section-tab tab-locations" data-pane="pane-lr">
@@ -6570,7 +6570,8 @@
 
   <main class="admin-workspace" aria-label="Control Panel Workspace">
     <!-- Finalized: Live Ops Grid (Real 3D CHARUSAT SVG Map) -->
-    <section class="admin-pane" id="pane-ops" hidden>
+    <!-- Finalized: Live Ops Grid (Default Active) -->
+    <section class="admin-pane" id="pane-ops">
 <div class="shell" id="ops_shell" data-theme="light">
     <div class="wrap">
       <section class="main-card" aria-label="Live Ops Grid">
@@ -6837,7 +6838,7 @@
     </section>
 
     <!-- Finalized: Path Matrix -->
-    <section class="admin-pane" id="pane-pm">
+    <section class="admin-pane" id="pane-pm" hidden>
 <div class="pm-shell" id="pmShell" data-theme="light">
     <div class="pm-wrap">
       <section class="pm-card" aria-label="Who's Where path overview">
@@ -8577,8 +8578,16 @@
       try { savedTheme = localStorage.getItem(THEME_KEY) || 'light'; } catch (e) {}
       applyAdminTheme(savedTheme);
       let toastTimer = null;
-      let activePaneId = 'pane-pm';
+      let activePaneId = 'pane-ops';
       let isPaused = false;
+
+      /* Dynamic session username (never hardcoded to FEDORA) */
+      const sessionUserEl = document.querySelector('.session-user');
+      if (sessionUserEl) {
+        let uname = '';
+        try { uname = (localStorage.getItem('rhth-admin-user') || '').trim(); } catch (e) {}
+        sessionUserEl.textContent = uname || 'admin';
+      }
 
       function showShellToast(msg) {
         toastEl.textContent = msg;
@@ -8733,6 +8742,7 @@
           peelingAdmin = true;
           modal.hidden = true;
           if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            try { localStorage.removeItem('rhth-admin-user'); } catch (e) {}
             window.location.href = 'index.html';
             return;
           }
@@ -8762,7 +8772,10 @@
             sh.setAttribute('points', cA[0] + ',' + cA[1] + ' ' + cB[0] + ',' + cB[1] + ' ' + (cB[0] - s) + ',' + (cB[1] + s) + ' ' + (cA[0] - s) + ',' + (cA[1] + s));
             flap.setAttribute('points', cA[0] + ',' + cA[1] + ' ' + cB[0] + ',' + cB[1] + ' ' + tip[0] + ',' + tip[1]);
             if (p < 1) requestAnimationFrame(tick);
-            else window.location.href = 'index.html';
+            else {
+              try { localStorage.removeItem('rhth-admin-user'); } catch (e) {}
+              window.location.href = 'index.html';
+            }
           };
           requestAnimationFrame(tick);
         });

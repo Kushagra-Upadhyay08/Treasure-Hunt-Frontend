@@ -1316,7 +1316,9 @@ async function playTreasureUnlock(user, pass, roleKey) {
 
   const target = ROLE_CREDS[roleKey] || ROLE_CREDS.user;
   const finishRedirect = () => {
-    if (roleKey === 'user') {
+    if (roleKey === 'admin') {
+      try { localStorage.setItem('rhth-admin-user', user.trim() || 'admin'); } catch (err) {}
+    } else if (roleKey === 'user') {
       try {
         const existing = JSON.parse(localStorage.getItem('rhth-progress-RH-2026-0001') || 'null');
         const session = existing || { id: 'RH-2026-0001', done: 1, pts: 150, stage: 'sealed', q: 0, lock: 0, t0: 0 };
