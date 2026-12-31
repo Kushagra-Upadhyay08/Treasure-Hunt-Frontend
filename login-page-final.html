@@ -627,7 +627,7 @@
         <div class="field">
           <label class="field-label" for="username"><span>Username</span></label>
           <div class="input-box" id="userBox">
-            <input id="username" class="text-input" type="text" placeholder="Username" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
+            <input id="username" class="text-input" type="text" placeholder="Username" enterkeyhint="next" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
           </div>
         </div>
 
@@ -637,7 +637,7 @@
             <button type="button" class="pw-toggle" id="pwToggle">Show</button>
           </label>
           <div class="input-box" id="passBox">
-            <input id="password" class="text-input" type="password" placeholder="Enter password" autocomplete="off">
+            <input id="password" class="text-input" type="password" placeholder="Enter password" enterkeyhint="go" autocomplete="off">
           </div>
         </div>
 
@@ -1198,6 +1198,11 @@ function resetAll() {
 function playTuxNo(msg, badUser, badPass) {
   isBusy = true;
   loginBtn.disabled = true;
+  usernameEl.blur();
+  passwordEl.blur();
+  if (document.activeElement && typeof document.activeElement.blur === 'function') {
+    document.activeElement.blur();
+  }
   usernameEl.classList.toggle('is-bad', badUser);
   passwordEl.classList.toggle('is-bad', badPass);
   showErr(msg);

@@ -2212,22 +2212,17 @@
         dragging = false;
         if (dragRaf) { cancelAnimationFrame(dragRaf); dragRaf = null; }
         mashal.classList.remove('is-dragging');
-
-        const dist = Math.hypot(curX, curY);
-        if (dist < DOCK_RADIUS) {
-          dockInStand();
-        } else {
-          mashal.classList.add('is-smooth');
-          applyPose(curX, curY, HOLD_ANGLE, 1.05);
-          updateSpotlight(curX, curY, HOLD_ANGLE, 1.05);
-          stand.classList.remove('stand-ready');
-        }
+        // Always glide the lamp smoothly back to its wall stand when released
+        mashal.classList.add('is-smooth');
+        void mashal.offsetWidth;
+        dockInStand();
       }
 
       mashal.addEventListener('pointerdown', onStart);
       window.addEventListener('pointermove', onMove, { passive: true });
       window.addEventListener('pointerup', onEnd);
       window.addEventListener('pointercancel', onEnd);
+      window.addEventListener('blur', onEnd);
       window.addEventListener('resize', () => {
         if (!docked) {
           measureRects();
