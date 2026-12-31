@@ -16,11 +16,13 @@
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
     background: #0b0b0f;
+    overflow: hidden;
   }
   body {
     margin: 0;
     min-height: 100dvh;
-    overflow-x: hidden;
+    overflow: hidden;
+    overscroll-behavior: none;
     background: #0b0b0f;
     color: #f4f4f6;
     font-family: 'Inter', 'DM Sans', system-ui, -apple-system, sans-serif;
@@ -313,7 +315,6 @@
     height: 78px;
     transform-origin: 38px 39px;
     opacity: 0;
-    filter: drop-shadow(0 14px 22px rgba(0, 0, 0, 0.65));
     will-change: transform, opacity;
   }
   #keyEl svg { width: 100%; height: 100%; display: block; overflow: visible; }
@@ -357,7 +358,7 @@
     .chest { transform: scale(0.9); }
   }
 
-  /* Radiant interior light chamber inside the chest */
+  /* Radiant interior light chamber inside the chest (GPU opacity-only glow — no animated box-shadow blur) */
   .chest-glow-core {
     position: absolute;
     left: 10px;
@@ -367,15 +368,20 @@
     border-radius: 18px 18px 6px 6px;
     background: radial-gradient(ellipse at 50% 85%, #ffffff 0%, #fffbe0 42%, #ffd473 74%, #ee3300 100%);
     opacity: 0;
-    box-shadow: 0 0 0 rgba(255, 250, 210, 0);
-    transition: opacity 0.25s ease, box-shadow 0.45s ease;
+    transition: opacity 0.28s ease;
     z-index: 2;
+    will-change: opacity;
+  }
+  .chest-glow-core::before {
+    content: "";
+    position: absolute;
+    inset: -115px -125px -70px;
+    border-radius: 50%;
+    pointer-events: none;
+    background: radial-gradient(ellipse at 50% 62%, rgba(255, 250, 210, 0.94) 0%, rgba(255, 205, 115, 0.54) 36%, rgba(255, 160, 60, 0) 70%);
   }
   #chestStage.is-lit .chest-glow-core {
     opacity: 1;
-    box-shadow:
-      0 -10px 60px 26px rgba(255, 250, 210, 0.96),
-      0 0 130px 60px rgba(255, 200, 110, 0.65);
   }
 
   /* Inside rear rim behind lid so chest feels genuinely deep */
@@ -491,20 +497,27 @@
     #tuxPeeker { width: 122px; right: 6px; bottom: -6px; }
   }
 
-  /* ===== Blinding Full-Screen Light Flood ===== */
+  /* ===== Blinding Full-Screen Light Flood (GPU transform: scale — no clip-path paint lag) ===== */
   #lightFlood {
     position: fixed;
-    inset: 0;
+    left: 0;
+    top: 0;
+    width: 200vmax;
+    height: 200vmax;
+    border-radius: 50%;
     z-index: 50;
     pointer-events: none;
     opacity: 0;
+    transform-origin: center center;
+    transform: translate3d(-50%, -50%, 0) scale(0);
     background:
-      radial-gradient(circle at var(--ox, 50%) var(--oy, 44%),
+      radial-gradient(circle at center,
         #ffffff 0%,
-        #fffff6 34%,
-        #fff0c2 72%,
-        #ffe399 100%);
-    will-change: opacity, clip-path;
+        #fffff6 52%,
+        #fff2cc 76%,
+        #ffe6a3 90%,
+        rgba(255, 230, 163, 0) 100%);
+    will-change: opacity, transform;
   }
 
   /* ===== Concept Main Page (shown smoothly after intense light clears) ===== */
@@ -1050,13 +1063,40 @@ let isBusy = false;
 const fx = $('fxCanvas');
 const fxc = fx.getContext('2d');
 let fxW = 0, fxH = 0, fxRaf = 0, particles = [], beam = null;
+let beamSprite = null;
+
+function getBeamSprite() {
+  if (beamSprite) return beamSprite;
+  const size = 512, c = size / 2;
+  const off = document.createElement('canvas');
+  off.width = size;
+  off.height = size;
+  const oc = off.getContext('2d');
+  const rays = 16;
+  for (let i = 0; i < rays; i++) {
+    const ang = (i / rays) * Math.PI * 2;
+    const spread = i % 2 === 0 ? 0.12 : 0.055;
+    const g = oc.createRadialGradient(c, c, 4, c, c, c);
+    g.addColorStop(0, 'rgba(255,255,252,0.85)');
+    g.addColorStop(0.38, 'rgba(255,235,175,0.45)');
+    g.addColorStop(1, 'rgba(255,210,130,0)');
+    oc.fillStyle = g;
+    oc.beginPath();
+    oc.moveTo(c, c);
+    oc.arc(c, c, c, ang - spread, ang + spread);
+    oc.closePath();
+    oc.fill();
+  }
+  beamSprite = off;
+  return beamSprite;
+}
 
 function resizeFx() {
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
   fxW = window.innerWidth;
   fxH = window.innerHeight;
-  fx.width = fxW * dpr;
-  fx.height = fxH * dpr;
+  fx.width = Math.round(fxW * dpr);
+  fx.height = Math.round(fxH * dpr);
   fxc.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 resizeFx();
@@ -1086,25 +1126,14 @@ function runFx() {
     fxc.clearRect(0, 0, fxW, fxH);
 
     if (beam && beam.alpha > 0.01) {
+      const sprite = getBeamSprite();
+      const d = beam.radius * 2;
       fxc.save();
       fxc.translate(beam.x, beam.y);
       fxc.rotate(beam.rot);
+      fxc.globalAlpha = beam.alpha;
       fxc.globalCompositeOperation = 'lighter';
-      const rays = 16;
-      for (let i = 0; i < rays; i++) {
-        const ang = (i / rays) * Math.PI * 2;
-        const spread = i % 2 === 0 ? 0.12 : 0.055;
-        const g = fxc.createRadialGradient(0, 0, 4, 0, 0, beam.radius);
-        g.addColorStop(0, `rgba(255,255,252,${beam.alpha * 0.85})`);
-        g.addColorStop(0.38, `rgba(255,235,175,${beam.alpha * 0.45})`);
-        g.addColorStop(1, 'rgba(255,210,130,0)');
-        fxc.fillStyle = g;
-        fxc.beginPath();
-        fxc.moveTo(0, 0);
-        fxc.arc(0, 0, beam.radius, ang - spread, ang + spread);
-        fxc.closePath();
-        fxc.fill();
-      }
+      fxc.drawImage(sprite, -beam.radius, -beam.radius, d, d);
       fxc.restore();
     }
 
@@ -1186,7 +1215,7 @@ function resetAll() {
   keyClip.style.clipPath = 'none';
   keyEl.style.opacity = '0';
   lightFlood.style.opacity = '0';
-  lightFlood.style.clipPath = 'none';
+  lightFlood.style.transform = 'translate3d(-50%, -50%, 0) scale(0)';
   if (tuxRaf) { cancelAnimationFrame(tuxRaf); tuxRaf = 0; }
   tuxPeeker.style.opacity = '0';
   tuxPeeker.style.transform = 'translate3d(0, 106%, 0)';
@@ -1309,8 +1338,14 @@ async function playTreasureUnlock(user, pass, roleKey) {
   isBusy = true;
   loginBtn.disabled = true;
   clearErr();
+  // Measure boxes BEFORE blurring so mobile keyboard collapse never shifts token start positions
+  const uRect = $('userBox').getBoundingClientRect();
+  const pRect = $('passBox').getBoundingClientRect();
   usernameEl.blur();
   passwordEl.blur();
+  if (document.activeElement && typeof document.activeElement.blur === 'function') {
+    document.activeElement.blur();
+  }
 
   const target = ROLE_CREDS[roleKey] || ROLE_CREDS.user;
   const finishRedirect = () => {
@@ -1333,27 +1368,27 @@ async function playTreasureUnlock(user, pass, roleKey) {
   }
 
   forgeKeyLook(user, pass);
+  getBeamSprite(); // Warm sunburst sprite ahead of lid opening so zero stall on open
   const vw = window.innerWidth;
   const vh = window.innerHeight;
-  const uRect = $('userBox').getBoundingClientRect();
-  const pRect = $('passBox').getBoundingClientRect();
 
   // Merge point cleanly below where the red chest lands
   const chestTopY = vh * 0.42;
   const mergeX = vw / 2;
   const mergeY = Math.min(vh - 82, chestTopY + 180);
 
-  // Step 1: Username & Password literally lift OUT of their text boxes!
+  // Step 1: Username & Password lift OUT of their text boxes inside #keyClip (stays strictly clipped & scoped!)
+  keyClip.style.clipPath = 'none';
   const uTok = document.createElement('div');
   uTok.className = 'merge-token user';
   uTok.textContent = user;
-  Object.assign(uTok.style, { width: uRect.width + 'px', height: uRect.height + 'px', transform: `translate(${uRect.left}px, ${uRect.top}px)` });
+  Object.assign(uTok.style, { width: uRect.width + 'px', height: uRect.height + 'px', transform: `translate3d(${uRect.left}px, ${uRect.top}px, 0)` });
 
   const pTok = document.createElement('div');
   pTok.className = 'merge-token pass';
   pTok.textContent = '•'.repeat(Math.min(pass.length, 8));
-  Object.assign(pTok.style, { width: pRect.width + 'px', height: pRect.height + 'px', transform: `translate(${pRect.left}px, ${pRect.top}px)` });
-  document.body.append(uTok, pTok);
+  Object.assign(pTok.style, { width: pRect.width + 'px', height: pRect.height + 'px', transform: `translate3d(${pRect.left}px, ${pRect.top}px, 0)` });
+  keyClip.append(uTok, pTok);
 
   // Fade login card away as the credentials leave it
   loginStage.classList.add('is-unlocking');
@@ -1361,22 +1396,26 @@ async function playTreasureUnlock(user, pass, roleKey) {
   // Red treasure chest arrives smoothly at center stage
   chestStage.style.top = `${chestTopY}px`;
   chestStage.animate([
-    { opacity: 0, transform: 'translate(-50%, -44%) scale(0.55)' },
-    { opacity: 1, transform: 'translate(-50%, -50%) scale(1.06)', offset: 0.72 },
-    { opacity: 1, transform: 'translate(-50%, -50%) scale(1)' }
+    { opacity: 0, transform: 'translate3d(-50%, -44%, 0) scale(0.55)' },
+    { opacity: 1, transform: 'translate3d(-50%, -50%, 0) scale(1.06)', offset: 0.72 },
+    { opacity: 1, transform: 'translate3d(-50%, -50%, 0) scale(1)' }
   ], { duration: 760, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' });
 
-  // Username & password converge and MERGE right at the forge point
+  // Username & password converge symmetrically toward dead-center (zero horizontal overflow or shift!)
+  const uCx = mergeX - uRect.width / 2;
+  const uCy = mergeY - uRect.height / 2;
+  const pCx = mergeX - pRect.width / 2;
+  const pCy = mergeY - pRect.height / 2;
   const m1 = uTok.animate([
-    { transform: `translate(${uRect.left}px, ${uRect.top}px) scale(1)`, opacity: 1 },
-    { transform: `translate(${mergeX - 110}px, ${mergeY - 24}px) scale(0.56) rotate(-6deg)`, opacity: 0.96, offset: 0.68 },
-    { transform: `translate(${mergeX - 70}px, ${mergeY - 24}px) scale(0.18)`, opacity: 0 }
+    { transform: `translate3d(${uRect.left}px, ${uRect.top}px, 0) scale(1)`, opacity: 1 },
+    { transform: `translate3d(${uCx - 26}px, ${uCy}px, 0) scale(0.52) rotate(-5deg)`, opacity: 0.96, offset: 0.68 },
+    { transform: `translate3d(${uCx}px, ${uCy}px, 0) scale(0.16)`, opacity: 0 }
   ], { duration: 640, easing: 'cubic-bezier(0.52, 0, 0.2, 1)', fill: 'forwards' });
 
   const m2 = pTok.animate([
-    { transform: `translate(${pRect.left}px, ${pRect.top}px) scale(1)`, opacity: 1 },
-    { transform: `translate(${mergeX + 10}px, ${mergeY - 24}px) scale(0.56) rotate(6deg)`, opacity: 0.96, offset: 0.68 },
-    { transform: `translate(${mergeX - 8}px, ${mergeY - 24}px) scale(0.18)`, opacity: 0 }
+    { transform: `translate3d(${pRect.left}px, ${pRect.top}px, 0) scale(1)`, opacity: 1 },
+    { transform: `translate3d(${pCx + 26}px, ${pCy}px, 0) scale(0.52) rotate(5deg)`, opacity: 0.96, offset: 0.68 },
+    { transform: `translate3d(${pCx}px, ${pCy}px, 0) scale(0.16)`, opacity: 0 }
   ], { duration: 640, easing: 'cubic-bezier(0.52, 0, 0.2, 1)', fill: 'forwards' });
 
   await Promise.all([m1.finished, m2.finished]);
@@ -1384,19 +1423,19 @@ async function playTreasureUnlock(user, pass, roleKey) {
   pTok.remove();
 
   // Metallic burst right as Username + Password become the Key
-  spawnParticles(mergeX, mergeY, 26, ['#ffffff', '#ffd980', '#ff4444'], 70, 220, 0.36, 0.68, 2.8);
+  spawnParticles(mergeX, mergeY, 22, ['#ffffff', '#ffd980', '#ff4444'], 70, 220, 0.36, 0.66, 2.8);
 
   // Step 2: Reveal the forged Key cleanly horizontally so user sees it formed!
   const hX = mergeX - 93, hY = mergeY - 39;
   keyClip.style.clipPath = 'none';
   keyEl.style.opacity = '1';
   await keyEl.animate([
-    { opacity: 0, transform: `translate(${hX}px, ${hY}px) scale(0.32) rotate(0deg)` },
-    { opacity: 1, transform: `translate(${hX}px, ${hY}px) scale(1.08) rotate(0deg)`, offset: 0.52 },
-    { opacity: 1, transform: `translate(${hX}px, ${hY}px) scale(1) rotate(0deg)` }
+    { opacity: 0, transform: `translate3d(${hX}px, ${hY}px, 0) scale(0.32) rotate(0deg)` },
+    { opacity: 1, transform: `translate3d(${hX}px, ${hY}px, 0) scale(1.08) rotate(0deg)`, offset: 0.52 },
+    { opacity: 1, transform: `translate3d(${hX}px, ${hY}px, 0) scale(1) rotate(0deg)` }
   ], { duration: 480, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' }).finished;
 
-  await wait(160);
+  await wait(140);
 
   // Measure the pure matte-black keyhole exact center
   const khRect = $('khAnchor').getBoundingClientRect();
@@ -1407,9 +1446,9 @@ async function playTreasureUnlock(user, pass, roleKey) {
   // Step 3: Key travels upward and slides INTO the black keyhole (blade clipped inside; bow STAYS seated in the lock!)
   keyClip.style.clipPath = `inset(${Math.max(0, khY - 12)}px 0px 0px 0px)`;
   await keyEl.animate([
-    { opacity: 1, transform: `translate(${hX}px, ${hY}px) scale(1) rotate(0deg)` },
-    { opacity: 1, transform: `translate(${alignX}px, ${alignY + 128}px) scale(0.84) rotate(-90deg)`, offset: 0.5 },
-    { opacity: 1, transform: `translate(${alignX}px, ${alignY + 12}px) scale(0.74) rotate(-90deg)` }
+    { opacity: 1, transform: `translate3d(${hX}px, ${hY}px, 0) scale(1) rotate(0deg)` },
+    { opacity: 1, transform: `translate3d(${alignX}px, ${alignY + 128}px, 0) scale(0.84) rotate(-90deg)`, offset: 0.5 },
+    { opacity: 1, transform: `translate3d(${alignX}px, ${alignY + 12}px, 0) scale(0.74) rotate(-90deg)` }
   ], { duration: 720, easing: 'cubic-bezier(0.32, 0.02, 0.22, 1)', fill: 'forwards' }).finished;
 
   // Keep the key visibly seated in the black keyhole (only covered once the white light fills the screen)
@@ -1429,12 +1468,12 @@ async function playTreasureUnlock(user, pass, roleKey) {
   const maxR = Math.hypot(Math.max(khX, vw - khX), Math.max(khY, vh - khY)) + 48;
   beam = { x: khX, y: khY - 12, alpha: 0, radius: 110, rot: 0 };
   runFx();
-  spawnParticles(khX, khY - 16, 40, ['#ffffff', '#fff2b8', '#ffd166'], 120, 440, 0.7, 1.35, 3.2);
+  spawnParticles(khX, khY - 16, 28, ['#ffffff', '#fff2b8', '#ffd166'], 120, 420, 0.65, 1.25, 3.1);
 
   // Subtle camera push right into the glowing treasure box
   chestStage.animate([
-    { transform: 'translate(-50%, -50%) scale(1)' },
-    { transform: 'translate(-50%, -52%) scale(1.42)' }
+    { transform: 'translate3d(-50%, -50%, 0) scale(1)' },
+    { transform: 'translate3d(-50%, -52%, 0) scale(1.42)' }
   ], { duration: 960, easing: 'cubic-bezier(0.32, 0, 0.2, 1)', fill: 'forwards' });
 
   const rayT0 = performance.now();
@@ -1453,14 +1492,14 @@ async function playTreasureUnlock(user, pass, roleKey) {
 
   await wait(240);
 
-  // Step 6: Intense radiant light covers 100% of the screen!
-  lightFlood.style.setProperty('--ox', `${khX}px`);
-  lightFlood.style.setProperty('--oy', `${khY - 10}px`);
+  // Step 6: Intense radiant light covers 100% of the screen (GPU transform: scale — zero clip-path repaint!)
+  lightFlood.style.left = `${khX}px`;
+  lightFlood.style.top = `${khY - 10}px`;
   lightFlood.style.opacity = '1';
   await lightFlood.animate([
-    { opacity: 0.35, clipPath: `circle(20px at ${khX}px ${khY - 10}px)` },
-    { opacity: 1, clipPath: `circle(${maxR * 0.6}px at ${khX}px ${khY - 10}px)`, offset: 0.5 },
-    { opacity: 1, clipPath: `circle(${maxR}px at ${khX}px ${khY - 10}px)` }
+    { opacity: 0.35, transform: 'translate3d(-50%, -50%, 0) scale(0.03)' },
+    { opacity: 1,    transform: 'translate3d(-50%, -50%, 0) scale(0.65)', offset: 0.5 },
+    { opacity: 1,    transform: 'translate3d(-50%, -50%, 0) scale(1.25)' }
   ], { duration: 740, easing: 'cubic-bezier(0.4, 0, 0.18, 1)', fill: 'forwards' }).finished;
 
   // Step 7: Redirect seamlessly underneath the peak white light!
