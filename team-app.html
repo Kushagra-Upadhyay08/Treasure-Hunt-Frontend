@@ -110,6 +110,330 @@ html,body{margin:0;background:#08080a;min-height:100dvh;overflow-x:clip}
 .so-btn.yes{border-color:#c40000;background:linear-gradient(180deg,#ff1a1a,#d40000);color:#fff}
 #peelOverlay{position:fixed;inset:0;z-index:95;pointer-events:none;overflow:hidden}
 #peelOverlay svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+
+#cpCelebOverlay {
+  position: fixed; inset: 0; z-index: 160; overflow: hidden;
+  background: #0b0b0f; color: #f4f4f6;
+  font-family: 'Inter', 'DM Sans', system-ui, -apple-system, sans-serif;
+  user-select: none; -webkit-user-select: none;
+  opacity: 0; pointer-events: none;
+  transition: opacity 240ms ease;
+}
+#cpCelebOverlay.is-open { opacity: 1; pointer-events: auto; }
+#cpCelebOverlay #cp_continueBtn {
+  position: fixed;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: max(14px, env(safe-area-inset-bottom));
+  z-index: 41;
+  appearance: none;
+  border: 1px solid #c40000;
+  background: linear-gradient(180deg, #ff1c1c 0%, #d40000 100%);
+  color: #ffffff;
+  font: 700 13px 'DM Sans', 'Inter', sans-serif;
+  letter-spacing: 0.02em;
+  padding: 9px 18px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: filter 150ms ease, transform 120ms ease;
+}
+#cpCelebOverlay #cp_continueBtn:hover { filter: brightness(1.06); }
+#cpCelebOverlay #cp_continueBtn:active { transform: scale(0.96); }
+/* Clean dark matte wall stage (ONLY the sticker, full-body Tux, popper & confetti) */
+  #cpCelebOverlay #cp_wallStage{
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    overflow: hidden;
+    background:
+      radial-gradient(circle at 50% 42%, rgba(238, 0, 0, 0.14) 0%, rgba(238, 0, 0, 0.03) 34%, rgba(11, 11, 15, 0) 68%),
+      radial-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+      #0b0b0f;
+    background-size: 100% 100%, 28px 28px, 100% 100%;
+    will-change: transform;
+  }
+
+  /* Side-by-side scene: Sticker on left, Full-Body Tux right beside it! */
+  #cpCelebOverlay #cp_sceneRow{
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(22px, 5vw, 72px);
+    transform: translateY(-4vh);
+  }
+
+  /* Full-screen Canvas 2D confetti & ribbons */
+  #cpCelebOverlay #cp_confettiCanvas{
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 30;
+  }
+
+  /* Anchor for sticker + its perfectly aligned slap ring */
+  #cpCelebOverlay .sticker-slot{
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+  }
+
+  #cpCelebOverlay #cp_stickerImpact{
+    position: absolute;
+    inset: -6px;
+    border-radius: 30px;
+    border: 2px solid rgba(255, 255, 255, 0.65);
+    pointer-events: none;
+    z-index: 12;
+    opacity: 0;
+    transform: scale(0.85);
+    will-change: transform, opacity;
+  }
+
+  /* ===== "Checkpoint 2 Completed" Die-Cut Vinyl Wall Sticker ===== */
+  #cpCelebOverlay #cp_stickerWrap{
+    position: relative;
+    z-index: 20;
+    pointer-events: none;
+    transform: scale(1.52) rotate(-13deg);
+    opacity: 0;
+    transform-origin: 24% 22%;
+    will-change: transform, opacity;
+  }
+
+  #cpCelebOverlay .sticker-shadow{
+    position: absolute;
+    inset: 6px -6px -10px 6px;
+    border-radius: 26px;
+    background: rgba(0, 0, 0, 0.56);
+    transform: translate3d(0, 14px, 0) scale(1.04);
+    opacity: 0;
+    z-index: -1;
+    will-change: transform, opacity;
+  }
+
+  #cpCelebOverlay .sticker-vinyl{
+    position: relative;
+    overflow: hidden;
+    padding: 8px;
+    border-radius: 26px;
+    background: #f8f8fb;
+    border: 2px solid #ffffff;
+    box-shadow: 0 2px 0 rgba(0, 0, 0, 0.14);
+    transform-origin: 18% 18%;
+    will-change: transform;
+  }
+
+  /* Slight curled corner flap that presses flat as sticker sticks */
+  #cpCelebOverlay .sticker-curl{
+    position: absolute;
+    right: -2px;
+    bottom: -2px;
+    width: 34px;
+    height: 34px;
+    pointer-events: none;
+    z-index: 4;
+    transform-origin: bottom right;
+    will-change: transform, opacity;
+    background:
+      linear-gradient(315deg,
+        #0b0b0f 0%,
+        #0b0b0f 47%,
+        #cfd2dc 48%,
+        #f7f7fb 58%,
+        #dfe2ec 100%);
+    border-top-left-radius: 10px;
+    opacity: 0;
+  }
+
+  /* Glossy vinyl sheen highlight sweeping across after stick */
+  #cpCelebOverlay .sticker-sheen{
+    position: absolute;
+    inset: -20% -60%;
+    pointer-events: none;
+    z-index: 3;
+    background: linear-gradient(
+      115deg,
+      rgba(255, 255, 255, 0) 40%,
+      rgba(255, 255, 255, 0.55) 49%,
+      rgba(255, 255, 255, 0.18) 54%,
+      rgba(255, 255, 255, 0) 62%
+    );
+    transform: translate3d(-70%, 0, 0);
+    will-change: transform;
+  }
+
+  #cpCelebOverlay .sticker-core{
+    position: relative;
+    border-radius: 19px;
+    background: #111116;
+    border: 2.5px solid #111116;
+    padding: 16px 28px 18px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    min-width: min(78vw, 310px);
+    text-align: center;
+  }
+
+  #cpCelebOverlay .sticker-top{
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 12px 4px 7px;
+    border-radius: 999px;
+    background: #ee0000;
+    color: #ffffff;
+    font-family: 'DM Sans', 'Inter', sans-serif;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+  }
+  #cpCelebOverlay .sticker-check{
+    width: 17px;
+    height: 17px;
+    border-radius: 50%;
+    background: #ffffff;
+    color: #ee0000;
+    display: grid;
+    place-items: center;
+    flex: none;
+  }
+
+  #cpCelebOverlay .sticker-title{
+    margin: 2px 0 0;
+    font-family: 'DM Sans', 'Inter', sans-serif;
+    font-size: clamp(26px, 5vw, 38px);
+    font-weight: 800;
+    line-height: 1.02;
+    letter-spacing: -0.03em;
+    color: #ffffff;
+    white-space: nowrap;
+  }
+  #cpCelebOverlay .sticker-title .num{ color: #ffd24d; }
+
+  #cpCelebOverlay .sticker-badge{
+    margin-top: 2px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 14px;
+    border-radius: 9px;
+    background: #16a34a;
+    color: #ffffff;
+    font-family: 'Inter', sans-serif;
+    font-size: clamp(12px, 2vw, 14px);
+    font-weight: 900;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    transform: rotate(-1deg);
+  }
+
+  /* ===== Full-Body Celebratory Tux right beside the Sticker! ===== */
+  #cpCelebOverlay .tux-slot{
+    position: relative;
+    width: clamp(210px, 25vw, 290px);
+    aspect-ratio: 290 / 320;
+    flex: none;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    pointer-events: none;
+  }
+
+  /* Contact shadow under Tux's webbed orange feet (scales smoothly on jump!) */
+  #cpCelebOverlay #cp_tuxFloorShadow{
+    position: absolute;
+    left: 58%;
+    bottom: 6px;
+    width: 52%;
+    height: 22px;
+    transform: translate3d(-50%, 0, 0) scale(0.4);
+    border-radius: 50%;
+    background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0.36) 52%, rgba(0, 0, 0, 0) 78%);
+    opacity: 0;
+    will-change: transform, opacity;
+  }
+
+  #cpCelebOverlay #cp_tuxStage{
+    position: relative;
+    width: 100%;
+    height: 100%;
+    z-index: 25;
+    transform-origin: 58% 92%;
+    transform: translate3d(140%, 0, 0);
+    opacity: 0;
+    will-change: transform, opacity;
+  }
+  #cpCelebOverlay #cp_tuxRig{
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  /* Soft ambient red-gold celebratory halo behind full-body Tux */
+  #cpCelebOverlay .tux-glow{
+    position: absolute;
+    left: 20%;
+    right: 2%;
+    top: 4%;
+    bottom: 12%;
+    border-radius: 50%;
+    background: radial-gradient(circle at 50% 48%, rgba(255, 210, 77, 0.22) 0%, rgba(238, 0, 0, 0.18) 46%, rgba(238, 0, 0, 0) 74%);
+    opacity: 0;
+    z-index: -1;
+    will-change: opacity;
+  }
+
+  /* Minimal corner replay control */
+  #cpCelebOverlay #cp_replayBtn{
+    position: fixed;
+    left: max(14px, env(safe-area-inset-left));
+    bottom: max(14px, env(safe-area-inset-bottom));
+    z-index: 40;
+    appearance: none;
+    border: 1px solid #2b2b38;
+    background: #14141b;
+    color: #d4d4dc;
+    font: 700 12px 'DM Sans', 'Inter', sans-serif;
+    letter-spacing: 0.03em;
+    padding: 8px 13px;
+    border-radius: 10px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: border-color 160ms ease, color 160ms ease, transform 120ms ease;
+  }
+  #cpCelebOverlay #cp_replayBtn:hover{ border-color: #ee0000; color: #ffffff; }
+  #cpCelebOverlay #cp_replayBtn:active{ transform: scale(0.96); }
+
+  /* Mobile portrait: stack cleanly so full-body Tux stays big & unclipped */
+  @media (max-width: 660px) {
+    #cpCelebOverlay #cp_sceneRow{
+      flex-direction: column;
+      gap: 18px;
+      transform: translateY(-2vh);
+    }
+    #cpCelebOverlay .sticker-core{ padding: 14px 22px 16px; min-width: min(84vw, 290px); }
+    #cpCelebOverlay .sticker-title{ font-size: clamp(26px, 7.6vw, 34px); }
+    #cpCelebOverlay .tux-slot{ width: clamp(200px, 56vw, 250px); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    #cpCelebOverlay #cp_stickerWrap{ opacity: 1; transform: scale(1) rotate(-2.5deg); }
+    #cpCelebOverlay #cp_tuxStage{ opacity: 1; transform: translate3d(0, 0, 0); }
+    #cpCelebOverlay #cp_tuxFloorShadow{ opacity: 0.9; transform: translate3d(-50%, 0, 0) scale(1); }
+  }
+
 </style>
 </head>
 <body>
@@ -133,6 +457,234 @@ html,body{margin:0;background:#08080a;min-height:100dvh;overflow-x:clip}
   </div>
 </div>
 <div id="peelOverlay" hidden aria-hidden="true"><svg id="peelSvg" viewBox="0 0 100 100" preserveAspectRatio="none"><defs><linearGradient id="peelBackGrad" x1="1" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#b4b4bf"/><stop offset="32%" stop-color="#f4f4f8"/><stop offset="68%" stop-color="#e1e1e8"/><stop offset="100%" stop-color="#9e9eaa"/></linearGradient><linearGradient id="peelShadowGrad" x1="1" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="rgba(0,0,0,.48)"/><stop offset="100%" stop-color="rgba(0,0,0,0)"/></linearGradient></defs><polygon id="peelShadowPoly" fill="url(#peelShadowGrad)"/><polygon id="peelFlapPoly" fill="url(#peelBackGrad)"/></svg></div>
+<div id="cpCelebOverlay" hidden aria-live="polite" aria-label="Checkpoint completed celebration"><div id="cp_wallStage" aria-label="Checkpoint 2 Completed celebration">
+  <div id="cp_sceneRow">
+    <!-- LEFT: "Checkpoint 2 Completed" Vinyl Wall Sticker -->
+    <div class="sticker-slot">
+      <div id="cp_stickerImpact" aria-hidden="true"></div>
+      <div id="cp_stickerWrap" role="status" aria-live="polite">
+        <div class="sticker-shadow" id="cp_stickerShadow" aria-hidden="true"></div>
+        <div class="sticker-vinyl" id="cp_stickerVinyl">
+          <div class="sticker-sheen" id="cp_stickerSheen" aria-hidden="true"></div>
+          <div class="sticker-curl" id="cp_stickerCurl" aria-hidden="true"></div>
+          <div class="sticker-core">
+            <span class="sticker-top">
+              <span class="sticker-check" aria-hidden="true">
+                <svg viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 8.4l3 3.1 6.6-6.9"/></svg>
+              </span>
+              Red Hat Day 2026
+            </span>
+            <div class="sticker-title">Checkpoint <span class="num" id="cp_stickerNum">2</span></div>
+            <div class="sticker-badge">Completed</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT (right beside the sticker!): Full-Body Celebratory Tux -->
+    <div class="tux-slot" aria-hidden="true">
+      <div id="cp_tuxFloorShadow"></div>
+      <div id="cp_tuxStage">
+        <div class="tux-glow" id="cp_tuxGlow"></div>
+        <svg id="cp_tuxRig" viewBox="-56 0 268 310" fill="none">
+          <defs>
+            <linearGradient id="cp_txHeadFill" x1="36" y1="18" x2="144" y2="152" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#2e3441"/>
+              <stop offset="46%" stop-color="#181b22"/>
+              <stop offset="100%" stop-color="#0f1116"/>
+            </linearGradient>
+            <linearGradient id="cp_txBodyFill" x1="30" y1="118" x2="150" y2="278" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#292e3a"/>
+              <stop offset="48%" stop-color="#161920"/>
+              <stop offset="100%" stop-color="#0d0f14"/>
+            </linearGradient>
+            <linearGradient id="cp_txWhiteFace" x1="90" y1="48" x2="90" y2="146" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#ffffff"/>
+              <stop offset="78%" stop-color="#f5f7fb"/>
+              <stop offset="100%" stop-color="#dce2ec"/>
+            </linearGradient>
+            <linearGradient id="cp_txBellyFill" x1="90" y1="130" x2="90" y2="274" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#ffffff"/>
+              <stop offset="68%" stop-color="#f4f6fb"/>
+              <stop offset="100%" stop-color="#d8dfea"/>
+            </linearGradient>
+            <linearGradient id="cp_txBeakTopGrad" x1="90" y1="88" x2="90" y2="118" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#ffd05a"/>
+              <stop offset="55%" stop-color="#f59e0b"/>
+              <stop offset="100%" stop-color="#c96a08"/>
+            </linearGradient>
+            <linearGradient id="cp_txBeakBotGrad" x1="90" y1="104" x2="90" y2="128" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#f59e0b"/>
+              <stop offset="100%" stop-color="#b45309"/>
+            </linearGradient>
+            <linearGradient id="cp_txFootGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#ffcb4d"/>
+              <stop offset="55%" stop-color="#f59e0b"/>
+              <stop offset="100%" stop-color="#c96a08"/>
+            </linearGradient>
+            <linearGradient id="cp_popperBody" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#ff2e2e"/>
+              <stop offset="50%" stop-color="#ee0000"/>
+              <stop offset="100%" stop-color="#9e0000"/>
+            </linearGradient>
+            <linearGradient id="cp_popperRim" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#ffe88a"/>
+              <stop offset="55%" stop-color="#f5b301"/>
+              <stop offset="100%" stop-color="#b77900"/>
+            </linearGradient>
+            <clipPath id="cp_popperConeClip">
+              <polygon points="0,0 -22,-54 22,-54"/>
+            </clipPath>
+            <clipPath id="cp_txEyeClipL">
+              <ellipse cx="70" cy="83" rx="14.5" ry="15.5"/>
+            </clipPath>
+            <clipPath id="cp_txEyeClipR">
+              <ellipse cx="110" cy="83" rx="14.5" ry="15.5"/>
+            </clipPath>
+          </defs>
+
+          <!-- ===== FULL PENGUIN FEET (animated cute tap & jump kick!) ===== -->
+          <g id="cp_txFootL">
+            <path d="M74 263 C60 264 38 271 33 282 C30 289 37 294 46 292 C50 296 60 297 66 293 C74 296 86 294 87 285 C88 275 84 264 74 263 Z" fill="url(#cp_txFootGrad)" stroke="#4c2305" stroke-width="3.2" stroke-linejoin="round"/>
+            <path d="M47 283 Q58 286 68 281" stroke="#fff3c4" stroke-width="2.2" stroke-linecap="round" opacity="0.65"/>
+          </g>
+          <g id="cp_txFootR">
+            <path d="M106 263 C120 264 142 271 147 282 C150 289 143 294 134 292 C130 296 120 297 114 293 C106 296 94 294 93 285 C92 275 96 264 106 263 Z" fill="url(#cp_txFootGrad)" stroke="#4c2305" stroke-width="3.2" stroke-linejoin="round"/>
+            <path d="M133 283 Q122 286 112 281" stroke="#fff3c4" stroke-width="2.2" stroke-linecap="round" opacity="0.65"/>
+          </g>
+
+          <!-- ===== RIGHT FLIPPER (cheers happily!) ===== -->
+          <g id="cp_txArmR">
+            <path d="M142 158 C164 152 190 168 197 196 C201 212 191 224 180 218 C168 212 156 196 144 184 Z" fill="url(#cp_txBodyFill)" stroke="#090a0d" stroke-width="4" stroke-linejoin="round"/>
+            <path d="M156 168 C170 170 182 182 188 198" stroke="#3c4352" stroke-width="2.4" stroke-linecap="round" opacity="0.48"/>
+          </g>
+
+          <!-- ===== PLUMP CLASSIC FULL PENGUIN TORSO & BELLY ===== -->
+          <g id="cp_txTorsoGroup">
+            <!-- Rounded pear-shaped classic Tux body -->
+            <path d="M90 116 C52 116 32 146 28 192 C24 236 42 278 90 278 C138 278 156 236 152 192 C148 146 128 116 90 116 Z" fill="url(#cp_txBodyFill)" stroke="#090a0d" stroke-width="4.4" stroke-linejoin="round"/>
+            <!-- Subtle dark side sheen -->
+            <path d="M39 178 C36 208 42 238 56 258" stroke="#3b4252" stroke-width="3" stroke-linecap="round" opacity="0.42"/>
+            <!-- Iconic snowy-white plump belly patch -->
+            <path id="cp_txBelly" d="M90 124 C66 124 50 152 48 198 C46 238 62 268 90 268 C118 268 134 238 132 198 C130 152 114 124 90 124 Z" fill="url(#cp_txBellyFill)"/>
+            <!-- Soft chin cast shadow right underneath head -->
+            <path id="cp_txChinShadow" d="M58 128 Q90 152 122 128 L120 144 Q90 162 60 144 Z" fill="#c9d2e0" opacity="0.9"/>
+          </g>
+
+          <!-- ===== ARTICULATED HEAD (exact finalized login Tux face, zero head gloss!) ===== -->
+          <g id="cp_txHead">
+            <path d="M90 15 C51 15 30 41 30 74 C30 86 24 97 29 111 C35 128 56 143 90 143 C124 143 145 128 151 111 C156 97 150 86 150 74 C150 41 129 15 90 15 Z" fill="url(#cp_txHeadFill)" stroke="#090a0d" stroke-width="4.4" stroke-linejoin="round"/>
+
+            <!-- Snowy-white face mask -->
+            <path id="cp_txFaceMask" d="M90 66 C80 51 64 48 52 58 C42 66 41 82 46 94 C38 102 38 115 49 125 C62 135 76 139 90 139 C104 139 118 135 131 125 C142 115 142 102 134 94 C139 82 138 66 128 58 C116 48 100 51 90 66 Z" fill="url(#cp_txWhiteFace)"/>
+
+            <!-- Subtle rosy celebration cheeks -->
+            <g id="cp_txCheeks" opacity="0">
+              <ellipse cx="52" cy="107" rx="8.5" ry="5.2" fill="#ff5e78" opacity="0.45"/>
+              <ellipse cx="128" cy="107" rx="8.5" ry="5.2" fill="#ff5e78" opacity="0.45"/>
+            </g>
+
+            <!-- Left Eye -->
+            <g id="cp_txEyeL">
+              <g id="cp_txEyeOpenL">
+                <ellipse cx="70" cy="83" rx="14.5" ry="15.5" fill="#ffffff" stroke="#101218" stroke-width="2.6"/>
+                <g clip-path="url(#cp_txEyeClipL)">
+                  <g id="cp_txPupilL">
+                    <ellipse cx="71.5" cy="84" rx="6.6" ry="7.6" fill="#0d0f14"/>
+                    <circle cx="69" cy="80.5" r="2.7" fill="#ffffff"/>
+                    <circle cx="74" cy="86.5" r="1.2" fill="#ffffff" opacity="0.7"/>
+                  </g>
+                  <path id="cp_txLidL" d="M52 52 L88 52 L88 63 L52 63 Z" fill="#171a21" stroke="#0b0c10" stroke-width="2.4" stroke-linejoin="round"/>
+                </g>
+              </g>
+              <path id="cp_txJoyEyeL" d="M57 86 Q70 70 83 86" stroke="#0d0f14" stroke-width="5.2" stroke-linecap="round" fill="none" opacity="0"/>
+            </g>
+
+            <!-- Right Eye -->
+            <g id="cp_txEyeR">
+              <g id="cp_txEyeOpenR">
+                <ellipse cx="110" cy="83" rx="14.5" ry="15.5" fill="#ffffff" stroke="#101218" stroke-width="2.6"/>
+                <g clip-path="url(#cp_txEyeClipR)">
+                  <g id="cp_txPupilR">
+                    <ellipse cx="108.5" cy="84" rx="6.6" ry="7.6" fill="#0d0f14"/>
+                    <circle cx="106" cy="80.5" r="2.7" fill="#ffffff"/>
+                    <circle cx="111" cy="86.5" r="1.2" fill="#ffffff" opacity="0.7"/>
+                  </g>
+                  <path id="cp_txLidR" d="M92 52 L128 52 L128 63 L92 63 Z" fill="#171a21" stroke="#0b0c10" stroke-width="2.4" stroke-linejoin="round"/>
+                </g>
+              </g>
+              <path id="cp_txJoyEyeR" d="M97 86 Q110 70 123 86" stroke="#0d0f14" stroke-width="5.2" stroke-linecap="round" fill="none" opacity="0"/>
+            </g>
+
+            <!-- Expressive Eyebrows -->
+            <path id="cp_txBrowL" d="M52 64 Q67 57 83 63" stroke="#0d0f14" stroke-width="5.2" stroke-linecap="round" fill="none"/>
+            <path id="cp_txBrowR" d="M97 63 Q113 57 128 64" stroke="#0d0f14" stroke-width="5.2" stroke-linecap="round" fill="none"/>
+
+            <!-- Sculpted Orange Beak with joyful open grin -->
+            <g id="cp_txBeakGroup">
+              <path id="cp_txBeakInside" d="M68 106 Q90 125 112 106 Q90 109 68 106 Z" fill="#5e1b18" opacity="0"/>
+              <path id="cp_txTongue" d="M81 114 Q90 110 99 114 Q90 121 81 114 Z" fill="#f87171" opacity="0"/>
+              <path id="cp_txBeakBot" d="M62 105 Q90 124 118 105 Q90 116 62 105 Z" fill="url(#cp_txBeakBotGrad)" stroke="#4c2305" stroke-width="2.6" stroke-linejoin="round"/>
+              <path id="cp_txBeakTop" d="M60 105 Q78 96 90 88 Q102 96 120 105 Q104 110 90 110 Q76 110 60 105 Z" fill="url(#cp_txBeakTopGrad)" stroke="#4c2305" stroke-width="2.6" stroke-linejoin="round"/>
+              <path id="cp_txBeakRidge" d="M90 91 L87 103" stroke="#fff3c4" stroke-width="2.8" stroke-linecap="round" opacity="0.72"/>
+              <ellipse id="cp_txNosL" cx="84.5" cy="98" rx="1.5" ry="2.2" transform="rotate(-14 84.5 98)" fill="#5c2805"/>
+              <ellipse id="cp_txNosR" cx="95.5" cy="98" rx="1.5" ry="2.2" transform="rotate(14 95.5 98)" fill="#5c2805"/>
+              <path id="cp_txMouth" d="M62 105 Q90 108 118 105" stroke="#4c2305" stroke-width="2.8" stroke-linecap="round" fill="none"/>
+            </g>
+          </g>
+
+          <!-- ===== LEFT FLIPPER + PARTY POPPER (aimed straight toward the sticker!) ===== -->
+          <g id="cp_popperArm">
+            <!-- Connected flipper arm reaching out from left shoulder toward popper -->
+            <path d="M40 164 C18 158 -6 170 -16 186 C-24 198 -10 212 4 206 C18 200 32 188 46 182 Z" fill="url(#cp_txBodyFill)" stroke="#090a0d" stroke-width="4" stroke-linejoin="round"/>
+            <path d="M26 174 C12 174 0 180 -6 190" stroke="#3c4352" stroke-width="2.2" stroke-linecap="round" opacity="0.48"/>
+
+            <!-- Party Popper Cone gripped cleanly at flipper tip -->
+            <g transform="translate(-14, 190) rotate(-38)">
+              <g id="cp_popperCone">
+                <!-- Pull string hanging down -->
+                <path id="cp_popperString" d="M0 2 C-5 12 4 18 -3 26" stroke="#fde68a" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+                <circle id="cp_popperRing" cx="-3" cy="28" r="3.6" fill="none" stroke="#f5b301" stroke-width="2.2"/>
+
+                <!-- Striped red/gold/white cone body -->
+                <polygon points="0,0 -22,-54 22,-54" fill="url(#cp_popperBody)"/>
+                <g clip-path="url(#cp_popperConeClip)">
+                  <polygon points="-28,-16 28,-28 28,-18 -28,-6" fill="#ffd24d"/>
+                  <polygon points="-28,-36 28,-48 28,-38 -28,-26" fill="#ffffff"/>
+                  <polygon points="-28,-54 28,-64 28,-56 -28,-46" fill="#ffd24d"/>
+                </g>
+                <polygon points="0,0 -22,-54 22,-54" fill="none" stroke="#090a0d" stroke-width="3.2" stroke-linejoin="round"/>
+
+                <!-- Gold rim collar + dark open mouth -->
+                <ellipse cx="0" cy="-54" rx="22" ry="7" fill="url(#cp_popperRim)" stroke="#090a0d" stroke-width="2.8"/>
+                <ellipse cx="0" cy="-54" rx="16.5" ry="4.4" fill="#2a0808"/>
+
+                <!-- Muzzle flash burst -->
+                <g id="cp_popperFlash" transform="translate(0, -60)" opacity="0">
+                  <path d="M0 -24 L6 -8 L22 -14 L10 -1 L26 6 L9 6 L12 22 L0 10 L-12 22 L-9 6 L-26 6 L-10 -1 L-22 -14 L-6 -8 Z" fill="#fff7cc" stroke="#ffd24d" stroke-width="2" stroke-linejoin="round"/>
+                  <circle cx="0" cy="0" r="8" fill="#ffffff"/>
+                </g>
+
+                <!-- Exact screen-space anchor for Canvas 2D confetti launcher -->
+                <circle id="cp_popperMuzzle" cx="0" cy="-58" r="1" fill="none"/>
+              </g>
+            </g>
+          </g>
+        </svg>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Confetti & Ribbon Streamers Canvas -->
+<canvas id="cp_confettiCanvas" aria-hidden="true"></canvas>
+
+<!-- Tiny corner Replay button -->
+<button type="button" id="cp_replayBtn" aria-label="Replay celebration">
+  <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8a5.5 5.5 0 1 1 1.6 3.9"/><path d="M2.5 4.2v3.8h3.8"/></svg>
+  Replay
+</button>
+<button type="button" id="cp_continueBtn" aria-label="Continue">Continue →</button></div>
 <script>(function webpackUniversalModuleDefinition(root, factory) {
 	if(typeof exports === 'object' && typeof module === 'object')
 		module.exports = factory();
@@ -10236,6 +10788,607 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
 /******/ ])["default"];
 });</script>
 <script>
+(function () {
+"use strict";
+const $ = (id) => document.getElementById(id);
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
+const easeOutBack = (t) => {
+  const c1 = 1.70158, c3 = c1 + 1;
+  return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+};
+const prefersReduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const wallStage = $('cp_wallStage');
+const stickerWrap = $('cp_stickerWrap');
+const stickerVinyl = $('cp_stickerVinyl');
+const stickerShadow = $('cp_stickerShadow');
+const stickerSheen = $('cp_stickerSheen');
+const stickerCurl = $('cp_stickerCurl');
+const stickerImpact = $('cp_stickerImpact');
+
+const tuxStage = $('cp_tuxStage');
+const tuxFloorShadow = $('cp_tuxFloorShadow');
+const tuxGlow = $('cp_tuxGlow');
+const txHead = $('cp_txHead');
+const txTorsoGroup = $('cp_txTorsoGroup');
+const txBelly = $('cp_txBelly');
+const txFootL = $('cp_txFootL');
+const txFootR = $('cp_txFootR');
+const txArmR = $('cp_txArmR');
+const txFaceMask = $('cp_txFaceMask');
+const txCheeks = $('cp_txCheeks');
+const txEyeL = $('cp_txEyeL');
+const txEyeR = $('cp_txEyeR');
+const txEyeOpenL = $('cp_txEyeOpenL');
+const txEyeOpenR = $('cp_txEyeOpenR');
+const txJoyEyeL = $('cp_txJoyEyeL');
+const txJoyEyeR = $('cp_txJoyEyeR');
+const txPupilL = $('cp_txPupilL');
+const txPupilR = $('cp_txPupilR');
+const txLidL = $('cp_txLidL');
+const txLidR = $('cp_txLidR');
+const txBrowL = $('cp_txBrowL');
+const txBrowR = $('cp_txBrowR');
+const txBeakTop = $('cp_txBeakTop');
+const txBeakBot = $('cp_txBeakBot');
+const txBeakInside = $('cp_txBeakInside');
+const txTongue = $('cp_txTongue');
+const txBeakRidge = $('cp_txBeakRidge');
+const txNosL = $('cp_txNosL');
+const txNosR = $('cp_txNosR');
+const txMouth = $('cp_txMouth');
+const txChinShadow = $('cp_txChinShadow');
+
+const popperArm = $('cp_popperArm');
+const popperCone = $('cp_popperCone');
+const popperFlash = $('cp_popperFlash');
+const popperString = $('cp_popperString');
+const popperRing = $('cp_popperRing');
+const popperMuzzle = $('cp_popperMuzzle');
+
+/* ===== Canvas 2D Confetti & Serpentine Ribbon Engine ===== */
+const canvas = $('cp_confettiCanvas');
+const ctx = canvas.getContext('2d');
+let cw = 0, ch = 0, fxRaf = 0;
+let pieces = [];
+let puffs = [];
+
+function resizeCanvas() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+  cw = window.innerWidth;
+  ch = window.innerHeight;
+  canvas.width = Math.round(cw * dpr);
+  canvas.height = Math.round(ch * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+resizeCanvas();
+addEventListener('resize', resizeCanvas);
+
+const CONFETTI_COLORS = [
+  '#ee0000', '#ff3b30', '#ffd24d', '#ffe88a',
+  '#ffffff', '#22c55e', '#ff6b6b', '#fb923c'
+];
+
+function drawStar(c, r) {
+  c.beginPath();
+  for (let i = 0; i < 8; i++) {
+    const rad = i % 2 === 0 ? r : r * 0.42;
+    const ang = (i * Math.PI) / 4;
+    if (i === 0) c.moveTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+    else c.lineTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+  }
+  c.closePath();
+  c.fill();
+}
+
+function getMuzzleScreenPos() {
+  const r = popperMuzzle.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+}
+
+function firePartyPopper(count, power = 1) {
+  const origin = getMuzzleScreenPos();
+  const sRect = stickerWrap.getBoundingClientRect();
+  // Aim directly toward the top-center of the "Checkpoint 2 Completed" sticker!
+  const targetX = sRect.left + sRect.width * 0.55;
+  const targetY = sRect.top + sRect.height * 0.12;
+  const baseAngle = Math.atan2(targetY - origin.y, targetX - origin.x);
+
+  for (let i = 0; i < 7; i++) {
+    const a = baseAngle + (Math.random() - 0.5) * 0.72;
+    const sp = (60 + Math.random() * 145) * power;
+    puffs.push({
+      x: origin.x,
+      y: origin.y,
+      vx: Math.cos(a) * sp,
+      vy: Math.sin(a) * sp,
+      r: 8 + Math.random() * 12,
+      life: 0,
+      max: 0.34 + Math.random() * 0.24
+    });
+  }
+
+  for (let i = 0; i < count; i++) {
+    const spread = (Math.random() - 0.5) * 1.05;
+    const ang = baseAngle + spread;
+    const speed = (300 + Math.random() * 520) * power;
+    const roll = Math.random();
+    const kind = roll < 0.54 ? 'rect' : roll < 0.74 ? 'ribbon' : roll < 0.89 ? 'circle' : 'star';
+    pieces.push({
+      kind,
+      x: origin.x + (Math.random() - 0.5) * 10,
+      y: origin.y + (Math.random() - 0.5) * 10,
+      vx: Math.cos(ang) * speed,
+      vy: Math.sin(ang) * speed - Math.random() * 110,
+      w: kind === 'ribbon' ? 5.5 + Math.random() * 3.5 : 7 + Math.random() * 7,
+      h: kind === 'ribbon' ? 22 + Math.random() * 18 : 4.5 + Math.random() * 4.5,
+      r: 4 + Math.random() * 4.5,
+      color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
+      rot: Math.random() * Math.PI * 2,
+      vrot: (Math.random() - 0.5) * 12,
+      tilt: Math.random() * Math.PI * 2,
+      vtilt: 5 + Math.random() * 9,
+      wobbleAmp: 18 + Math.random() * 32,
+      wobbleFreq: 3.5 + Math.random() * 3.5,
+      phase: Math.random() * Math.PI * 2,
+      drag: kind === 'ribbon' ? 0.945 : 0.955,
+      gravity: kind === 'ribbon' ? 280 : 380,
+      life: 0,
+      max: 2.3 + Math.random() * 1.4
+    });
+  }
+  startConfettiLoop();
+}
+
+function startConfettiLoop() {
+  if (fxRaf) return;
+  let last = performance.now();
+  const step = (now) => {
+    const dt = Math.min(0.036, (now - last) / 1000);
+    last = now;
+    ctx.clearRect(0, 0, cw, ch);
+
+    for (let i = puffs.length - 1; i >= 0; i--) {
+      const f = puffs[i];
+      f.life += dt;
+      if (f.life >= f.max) { puffs.splice(i, 1); continue; }
+      const p = f.life / f.max;
+      f.vx *= 0.91;
+      f.vy *= 0.91;
+      f.x += f.vx * dt;
+      f.y += f.vy * dt;
+      ctx.globalAlpha = (1 - p) * 0.42;
+      ctx.fillStyle = '#fff5d6';
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r * (0.7 + p * 1.6), 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    for (let i = pieces.length - 1; i >= 0; i--) {
+      const p = pieces[i];
+      p.life += dt;
+      if (p.life >= p.max || p.y > ch + 40) { pieces.splice(i, 1); continue; }
+
+      p.vx *= Math.pow(p.drag, dt * 60);
+      p.vy *= Math.pow(p.drag, dt * 60);
+      p.vy += p.gravity * dt;
+      p.x += (p.vx + Math.sin(p.life * p.wobbleFreq + p.phase) * p.wobbleAmp) * dt;
+      p.y += p.vy * dt;
+      p.rot += p.vrot * dt;
+      p.tilt += p.vtilt * dt;
+
+      const fade = p.life > p.max * 0.72 ? 1 - (p.life - p.max * 0.72) / (p.max * 0.28) : 1;
+      const flip = Math.cos(p.tilt);
+
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, fade);
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.fillStyle = p.color;
+
+      if (p.kind === 'rect') {
+        ctx.scale(Math.max(0.18, Math.abs(flip)), 1);
+        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      } else if (p.kind === 'ribbon') {
+        ctx.scale(0.65 + Math.abs(flip) * 0.35, 1);
+        ctx.beginPath();
+        ctx.moveTo(0, -p.h / 2);
+        ctx.quadraticCurveTo(p.w * 1.4, -p.h * 0.16, 0, 0);
+        ctx.quadraticCurveTo(-p.w * 1.4, p.h * 0.16, 0, p.h / 2);
+        ctx.lineWidth = 3.2;
+        ctx.strokeStyle = p.color;
+        ctx.lineCap = 'round';
+        ctx.stroke();
+      } else if (p.kind === 'circle') {
+        ctx.beginPath();
+        ctx.arc(0, 0, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.scale(Math.max(0.3, Math.abs(flip)), 1);
+        drawStar(ctx, p.r * 1.35);
+      }
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+
+    if (pieces.length || puffs.length) {
+      fxRaf = requestAnimationFrame(step);
+    } else {
+      fxRaf = 0;
+      ctx.clearRect(0, 0, cw, ch);
+    }
+  };
+  fxRaf = requestAnimationFrame(step);
+}
+
+/* ===== Live 2.5D Full-Body Happy Tux Rig Solver ===== */
+function applyTuxPose({
+  yaw = 0, pitch = 0, happy = 0, blink = 0,
+  armL = 0, armR = 0, footStep = 0, recoil = 0, flash = 0
+}) {
+  const y = clamp(yaw, -1, 1);
+  const p = clamp(pitch, -1, 1);
+  const h = clamp(happy, 0, 1);
+  const bl = clamp(blink, 0, 1);
+
+  // Subtle torso breathing sway + belly shift
+  txTorsoGroup.setAttribute('transform', `translate(${(y * 1.8).toFixed(2)}, 0)`);
+  txBelly.setAttribute('transform', `translate(${(y * 3.8).toFixed(2)}, 0)`);
+
+  // Feet cute waddle step / happy kick
+  const fL = Math.max(0, footStep) * -8;
+  const fR = Math.max(0, -footStep) * -8;
+  txFootL.setAttribute('transform', `translate(0, ${fL.toFixed(1)}) rotate(${(footStep * -9).toFixed(1)} 70 272)`);
+  txFootR.setAttribute('transform', `translate(0, ${fR.toFixed(1)}) rotate(${(footStep * -9).toFixed(1)} 110 272)`);
+
+  // Right flipper cheering wave!
+  txArmR.setAttribute('transform', `rotate(${armR.toFixed(2)} 146 168)`);
+
+  // Head tilt & bob
+  const headRot = y * 6.5 - h * 3.5;
+  const headShiftX = y * 4.2;
+  const headShiftY = p * 5 - h * 3.2;
+  txHead.setAttribute('transform', `translate(${headShiftX.toFixed(2)}, ${headShiftY.toFixed(2)}) rotate(${headRot.toFixed(2)} 90 132)`);
+
+  const mx = y * 10;
+  txFaceMask.setAttribute('transform', `translate(${mx.toFixed(2)}, ${(p * 2.2 - h * 1.2).toFixed(2)})`);
+  txChinShadow.setAttribute('transform', `translate(${(y * 5.5).toFixed(2)}, 0)`);
+  txCheeks.setAttribute('opacity', h.toFixed(2));
+  txCheeks.setAttribute('transform', `translate(${mx.toFixed(2)}, ${(p * 2 - h * 1.5).toFixed(2)})`);
+
+  // Eyes: neutral blink -> cute joyful smile arcs!
+  const ex = y * 11;
+  const ey = p * 2.6 - h * 1.4;
+  txEyeL.setAttribute('transform', `translate(${ex.toFixed(2)}, ${ey.toFixed(2)})`);
+  txEyeR.setAttribute('transform', `translate(${ex.toFixed(2)}, ${ey.toFixed(2)})`);
+
+  const showJoyEyes = h > 0.52 ? clamp((h - 0.52) / 0.25, 0, 1) : 0;
+  txEyeOpenL.setAttribute('opacity', (1 - showJoyEyes).toFixed(2));
+  txEyeOpenR.setAttribute('opacity', (1 - showJoyEyes).toFixed(2));
+  txJoyEyeL.setAttribute('opacity', showJoyEyes.toFixed(2));
+  txJoyEyeR.setAttribute('opacity', showJoyEyes.toFixed(2));
+
+  txPupilL.setAttribute('transform', `translate(${(-2.4 - y * 1.5).toFixed(2)}, ${(-1.6 + p * 0.8).toFixed(2)})`);
+  txPupilR.setAttribute('transform', `translate(${(-2.4 - y * 1.5).toFixed(2)}, ${(-1.6 + p * 0.8).toFixed(2)})`);
+
+  const lidClose = 63 + bl * 38;
+  txLidL.setAttribute('d', `M52 52 L88 52 L88 ${Math.min(101, lidClose).toFixed(1)} L52 ${Math.min(101, lidClose).toFixed(1)} Z`);
+  txLidR.setAttribute('d', `M92 52 L128 52 L128 ${Math.min(101, lidClose).toFixed(1)} L92 ${Math.min(101, lidClose).toFixed(1)} Z`);
+
+  // Raised cheerful eyebrows
+  const browLift = -h * 8.5;
+  txBrowL.setAttribute('d', `M52 ${(64 + browLift).toFixed(1)} Q67 ${(57 + browLift - h * 2.5).toFixed(1)} 83 ${(63 + browLift).toFixed(1)}`);
+  txBrowR.setAttribute('d', `M97 ${(63 + browLift).toFixed(1)} Q113 ${(57 + browLift - h * 2.5).toFixed(1)} 128 ${(64 + browLift).toFixed(1)}`);
+  txBrowL.setAttribute('transform', `translate(${(y * 11).toFixed(2)}, ${(p * 2.5).toFixed(2)})`);
+  txBrowR.setAttribute('transform', `translate(${(y * 11).toFixed(2)}, ${(p * 2.5).toFixed(2)})`);
+
+  // Joyful open beak grin!
+  const bkX = y * 12;
+  const open = h * 7.5;
+  txBeakInside.setAttribute('opacity', (h > 0.15 ? clamp((h - 0.15) / 0.35, 0, 1) : 0).toFixed(2));
+  txBeakInside.setAttribute('d', `M67 105 Q90 ${(116 + open * 1.35).toFixed(1)} 113 105 Q90 ${(108 - open * 0.25).toFixed(1)} 67 105 Z`);
+  txTongue.setAttribute('opacity', (h > 0.28 ? clamp((h - 0.28) / 0.35, 0, 1) : 0).toFixed(2));
+  txTongue.setAttribute('d', `M80 ${(113 + open * 0.55).toFixed(1)} Q90 ${(109 + open * 0.35).toFixed(1)} 100 ${(113 + open * 0.55).toFixed(1)} Q90 ${(120 + open * 0.95).toFixed(1)} 80 ${(113 + open * 0.55).toFixed(1)} Z`);
+  txBeakBot.setAttribute('d', `M62 105 Q90 ${(124 + open * 1.25).toFixed(1)} 118 105 Q90 ${(116 + open * 0.95).toFixed(1)} 62 105 Z`);
+  txBeakTop.setAttribute('d', `M60 105 Q78 ${(96 - open * 0.25).toFixed(1)} 90 ${(88 - open * 0.35).toFixed(1)} Q102 ${(96 - open * 0.25).toFixed(1)} 120 105 Q104 ${(110 - open * 0.32).toFixed(1)} 90 ${(109 - open * 0.38).toFixed(1)} Q76 ${(110 - open * 0.32).toFixed(1)} 60 105 Z`);
+  txMouth.setAttribute('d', `M62 105 Q90 ${(108 - open * 0.42).toFixed(1)} 118 105`);
+  txBeakRidge.setAttribute('transform', `translate(${bkX.toFixed(2)}, ${(-open * 0.25).toFixed(2)})`);
+  txNosL.setAttribute('transform', `translate(${bkX.toFixed(2)}, ${(-open * 0.25).toFixed(2)}) rotate(-14 84.5 98)`);
+  txNosR.setAttribute('transform', `translate(${bkX.toFixed(2)}, ${(-open * 0.25).toFixed(2)}) rotate(14 95.5 98)`);
+  txBeakTop.setAttribute('transform', `translate(${bkX.toFixed(2)}, 0)`);
+  txBeakBot.setAttribute('transform', `translate(${bkX.toFixed(2)}, 0)`);
+  txBeakInside.setAttribute('transform', `translate(${bkX.toFixed(2)}, 0)`);
+  txTongue.setAttribute('transform', `translate(${bkX.toFixed(2)}, 0)`);
+  txMouth.setAttribute('transform', `translate(${bkX.toFixed(2)}, 0)`);
+
+  // Left flipper gripping the party popper + recoil kick!
+  popperArm.setAttribute('transform', `rotate(${armL.toFixed(2)} 40 174)`);
+  popperCone.setAttribute('transform', `translate(0, ${(recoil * 12).toFixed(2)}) scale(${(1 + recoil * 0.08).toFixed(3)}, ${(1 - recoil * 0.1).toFixed(3)})`);
+  const pullY = recoil * 10;
+  popperString.setAttribute('d', `M0 2 C-5 ${(12 + pullY).toFixed(1)} 4 ${(18 + pullY).toFixed(1)} -3 ${(26 + pullY).toFixed(1)}`);
+  popperRing.setAttribute('cy', (28 + pullY).toFixed(1));
+  popperFlash.setAttribute('opacity', flash.toFixed(2));
+  popperFlash.setAttribute('transform', `translate(0, -60) scale(${(0.55 + flash * 0.72).toFixed(3)})`);
+}
+
+/* ===== Main Synchronized Celebration Timeline ===== */
+let animRaf = 0;
+let firedMain = false;
+let firedSecond = false;
+let impactFired = false;
+
+function resetScene() {
+  if (animRaf) { cancelAnimationFrame(animRaf); animRaf = 0; }
+  pieces.length = 0;
+  puffs.length = 0;
+  ctx.clearRect(0, 0, cw, ch);
+  firedMain = false;
+  firedSecond = false;
+  impactFired = false;
+
+  wallStage.style.transform = 'translate3d(0, 0, 0)';
+  stickerWrap.style.opacity = '0';
+  stickerWrap.style.transform = 'scale(1.52) rotate(-13deg)';
+  stickerVinyl.style.transform = 'scale(1, 1)';
+  stickerShadow.style.opacity = '0';
+  stickerShadow.style.transform = 'translate3d(0, 18px, 0) scale(1.06)';
+  stickerSheen.style.transform = 'translate3d(-70%, 0, 0)';
+  stickerCurl.style.opacity = '0';
+  stickerCurl.style.transform = 'scale(1)';
+  stickerImpact.style.opacity = '0';
+  stickerImpact.style.transform = 'scale(0.84)';
+
+  tuxStage.style.opacity = '0';
+  tuxStage.style.transform = 'translate3d(135%, 0, 0)';
+  tuxFloorShadow.style.opacity = '0';
+  tuxFloorShadow.style.transform = 'translate3d(-50%, 0, 0) scale(0.4)';
+  tuxGlow.style.opacity = '0';
+  applyTuxPose({ yaw: -0.18, pitch: 0, happy: 0, blink: 0, armL: 6, armR: 4, footStep: 0, recoil: 0, flash: 0 });
+}
+
+function playCelebration() {
+  resetScene();
+  if (prefersReduced()) {
+    stickerWrap.style.opacity = '1';
+    stickerWrap.style.transform = 'scale(1) rotate(-2.5deg)';
+    stickerShadow.style.opacity = '0.9';
+    stickerShadow.style.transform = 'translate3d(0, 4px, 0) scale(1)';
+    tuxStage.style.opacity = '1';
+    tuxStage.style.transform = 'translate3d(0, 0, 0)';
+    tuxFloorShadow.style.opacity = '0.9';
+    tuxFloorShadow.style.transform = 'translate3d(-50%, 0, 0) scale(1)';
+    tuxGlow.style.opacity = '1';
+    applyTuxPose({ yaw: -0.2, pitch: -0.08, happy: 1, blink: 0, armL: -4, armR: -44, footStep: 0, recoil: 0, flash: 0 });
+    return;
+  }
+
+  const t0 = performance.now();
+  const frame = (now) => {
+    const t = now - t0;
+
+    /* ---- 1. "Checkpoint 2 Completed" Vinyl Wall Sticker Slap! ---- */
+    if (t >= 180) {
+      if (t < 500) {
+        const p = (t - 180) / 320;
+        const e = Math.pow(p, 0.72);
+        const sc = lerp(1.52, 1.0, easeOutCubic(p));
+        const rot = lerp(-14, -2.5, easeOutCubic(p));
+        const ty = lerp(-28, 0, e);
+        stickerWrap.style.opacity = clamp(p * 3.2, 0, 1).toFixed(2);
+        stickerWrap.style.transform = `translate3d(0, ${ty.toFixed(1)}px, 0) scale(${sc.toFixed(3)}) rotate(${rot.toFixed(2)}deg)`;
+        stickerShadow.style.opacity = (p * 0.85).toFixed(2);
+        stickerShadow.style.transform = `translate3d(${lerp(8, 0, e).toFixed(1)}px, ${lerp(22, 4, e).toFixed(1)}px, 0) scale(${lerp(1.08, 1, e).toFixed(3)})`;
+        stickerCurl.style.opacity = lerp(0.95, 0.85, p).toFixed(2);
+      } else if (t < 800) {
+        const p = (t - 500) / 300;
+        if (!impactFired) impactFired = true;
+        const wave = Math.sin(p * Math.PI * 2.2) * (1 - p);
+        stickerWrap.style.opacity = '1';
+        stickerWrap.style.transform = 'scale(1) rotate(-2.5deg)';
+        stickerVinyl.style.transform = `scale(${(1 + wave * 0.085).toFixed(3)}, ${(1 - wave * 0.075).toFixed(3)})`;
+        stickerShadow.style.opacity = '0.9';
+        stickerShadow.style.transform = 'translate3d(0, 4px, 0) scale(1)';
+
+        const cp = easeOutCubic(clamp(p * 1.2, 0, 1));
+        stickerCurl.style.opacity = (1 - cp).toFixed(2);
+        stickerCurl.style.transform = `scale(${(1 - cp * 0.92).toFixed(3)})`;
+
+        stickerImpact.style.opacity = ((1 - p) * 0.65).toFixed(2);
+        stickerImpact.style.transform = `scale(${lerp(0.94, 1.3, easeOutCubic(p)).toFixed(3)})`;
+      } else {
+        stickerVinyl.style.transform = 'scale(1, 1)';
+        stickerCurl.style.opacity = '0';
+        stickerImpact.style.opacity = '0';
+        stickerWrap.style.opacity = '1';
+        stickerWrap.style.transform = 'scale(1) rotate(-2.5deg)';
+      }
+
+      if (t >= 620 && t < 1140) {
+        const sp = easeOutCubic((t - 620) / 520);
+        stickerSheen.style.transform = `translate3d(${lerp(-70, 95, sp).toFixed(1)}%, 0, 0)`;
+      } else if (t >= 1140) {
+        stickerSheen.style.transform = 'translate3d(110%, 0, 0)';
+      }
+    }
+
+    /* ---- 2. Full-Body Tux Waddles In Right Beside Sticker, Jumps & POPS! ---- */
+    let tuxX = 135; // % offset sliding in from right
+    let tuxY = 0;   // px jump offset
+    let tuxTilt = 0;
+    let tuxSqX = 1, tuxSqY = 1;
+    let shScale = 0.4, shOpacity = 0;
+    let yaw = -0.22, pitch = -0.04, happy = 0, blink = 0;
+    let armL = 6, armR = 4, footStep = 0, recoil = 0, flash = 0;
+
+    if (t >= 340 && t < 860) {
+      // Adorable waddle-in right beside the sticker!
+      const p = (t - 340) / 520;
+      const e = easeOutCubic(p);
+      tuxStage.style.opacity = clamp(p * 3, 0, 1).toFixed(2);
+      tuxX = lerp(110, 0, e);
+      footStep = Math.sin(p * Math.PI * 5) * (1 - p * 0.25);
+      tuxTilt = footStep * 4.5;
+      tuxY = -Math.abs(footStep) * 6;
+      armL = lerp(14, -2, e);
+      armR = lerp(8, -14, e);
+      happy = clamp(p * 0.4, 0, 0.4);
+      shOpacity = e * 0.88;
+      shScale = lerp(0.55, 1, e);
+    } else if (t >= 860 && t < 1140) {
+      // Excited anticipation crouch right before firing!
+      const p = (t - 860) / 280;
+      tuxStage.style.opacity = '1';
+      tuxX = 0;
+      const crouch = Math.sin(p * Math.PI);
+      tuxSqY = 1 - crouch * 0.085;
+      tuxSqX = 1 + crouch * 0.065;
+      armL = lerp(-2, -14, easeOutCubic(p));
+      armR = lerp(-14, -28, easeOutCubic(p));
+      pitch = lerp(-0.04, -0.18, p);
+      happy = lerp(0.4, 0.68, p);
+      yaw = lerp(-0.22, -0.34, p);
+      shOpacity = 0.92;
+      shScale = 1 + crouch * 0.08;
+      if (p > 0.3 && p < 0.62) blink = Math.sin(((p - 0.3) / 0.32) * Math.PI);
+    } else if (t >= 1140) {
+      tuxStage.style.opacity = '1';
+      tuxX = 0;
+      if (!firedMain) {
+        firedMain = true;
+        firePartyPopper(120, 1.0);
+      }
+      if (t >= 1740 && !firedSecond) {
+        firedSecond = true;
+        firePartyPopper(44, 0.8);
+      }
+
+      const pt = t - 1140;
+      // Big joyful jump-hop on POP! (contact shadow shrinks smoothly underneath!)
+      const hopEnv = Math.exp(-pt / 520);
+      const hop = Math.abs(Math.sin(pt / 160)) * 28 * hopEnv;
+      tuxY = -hop;
+      tuxSqY = 1 + Math.sin(pt / 120) * 0.06 * hopEnv;
+      tuxSqX = 1 - Math.sin(pt / 120) * 0.04 * hopEnv;
+      shOpacity = 0.9 - hop * 0.012;
+      shScale = 1 - hop * 0.011;
+
+      // Party popper recoil kick + muzzle flash!
+      if (pt < 280) {
+        const rp = pt / 280;
+        recoil = Math.sin(rp * Math.PI) * (1 - rp * 0.3);
+        flash = rp < 0.48 ? 1 - rp / 0.48 : 0;
+        armL = lerp(-14, 6, easeOutCubic(clamp(rp * 1.4, 0, 1)));
+      } else {
+        armL = -4 + Math.sin((pt - 280) / 260) * 3.5;
+      }
+
+      if (t >= 1740 && t < 2000) {
+        const sp = (t - 1740) / 260;
+        recoil = Math.max(recoil, Math.sin(sp * Math.PI) * 0.62);
+        flash = Math.max(flash, sp < 0.45 ? (1 - sp / 0.45) * 0.78 : 0);
+        armL -= Math.sin(sp * Math.PI) * 6;
+      }
+
+      // Right flipper enthusiastically cheers up & waves!
+      armR = -52 + Math.sin(pt / 145) * 18 * Math.exp(-pt / 1900) + Math.sin(pt / 380) * 6;
+      footStep = Math.sin(pt / 160) * 0.5 * hopEnv;
+
+      happy = lerp(0.68, 1, clamp(pt / 150, 0, 1));
+      yaw = -0.2 + Math.sin(pt / 310) * 0.22 * Math.exp(-pt / 2100);
+      pitch = -0.1 + Math.sin(pt / 220) * 0.12 * Math.exp(-pt / 1800);
+
+      // Gentle happy breathing & occasional blink after settling
+      if (pt > 1500) {
+        const bt = (pt - 1500) / 1000;
+        tuxY += Math.sin(bt * 2.6) * 2.5;
+        yaw += Math.sin(bt * 1.4) * 0.08;
+        const cyc = bt % 3.4;
+        if (cyc > 2.6 && cyc < 2.78) {
+          happy = 0.44;
+          blink = Math.sin(((cyc - 2.6) / 0.18) * Math.PI);
+        }
+      }
+
+      tuxGlow.style.opacity = clamp(pt / 220, 0, 1).toFixed(2);
+    }
+
+    // Subtle micro impact shake on POP moment
+    if (t >= 1140 && t < 1300) {
+      const sp = 1 - (t - 1140) / 160;
+      const dx = Math.sin((t - 1140) * 0.22) * 3.5 * sp;
+      const dy = Math.cos((t - 1140) * 0.28) * 2.6 * sp;
+      wallStage.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
+    } else {
+      wallStage.style.transform = 'translate3d(0, 0, 0)';
+    }
+
+    tuxFloorShadow.style.opacity = clamp(shOpacity, 0, 0.95).toFixed(2);
+    tuxFloorShadow.style.transform = `translate3d(${(tuxX * 0.5).toFixed(1)}%, 0, 0) translateX(-50%) scale(${shScale.toFixed(3)})`;
+    tuxStage.style.transform = `translate3d(${tuxX.toFixed(1)}%, ${tuxY.toFixed(1)}px, 0) rotate(${tuxTilt.toFixed(2)}deg) scale(${tuxSqX.toFixed(3)}, ${tuxSqY.toFixed(3)})`;
+    applyTuxPose({ yaw, pitch, happy, blink, armL, armR, footStep, recoil, flash });
+
+    animRaf = requestAnimationFrame(frame);
+  };
+  animRaf = requestAnimationFrame(frame);
+}
+
+const cpOverlay = $('cpCelebOverlay');
+const cpNumEl = $('cp_stickerNum');
+const cpContBtn = $('cp_continueBtn');
+let cpOpenedAt = 0;
+
+function stopCelebration() {
+  if (animRaf) { cancelAnimationFrame(animRaf); animRaf = 0; }
+  if (fxRaf) { cancelAnimationFrame(fxRaf); fxRaf = 0; }
+  pieces.length = 0;
+  puffs.length = 0;
+  ctx.clearRect(0, 0, cw, ch);
+}
+
+window.__closeCheckpointCelebration = () => {
+  if (cpOverlay.hidden) return;
+  cpOverlay.classList.remove('is-open');
+  document.body.style.overflow = '';
+  setTimeout(() => {
+    cpOverlay.hidden = true;
+    stopCelebration();
+  }, 220);
+};
+
+window.__playCheckpointCelebration = (checkpointNum) => {
+  const n = Number.isFinite(+checkpointNum) && +checkpointNum > 0 ? Math.min(15, +checkpointNum) : 1;
+  if (cpNumEl) cpNumEl.textContent = String(n);
+  cpOpenedAt = performance.now();
+  cpOverlay.hidden = false;
+  document.body.style.overflow = 'hidden';
+  resizeCanvas();
+  requestAnimationFrame(() => {
+    cpOverlay.classList.add('is-open');
+    playCelebration();
+  });
+};
+
+$('cp_replayBtn').addEventListener('click', (e) => {
+  e.stopPropagation();
+  cpOpenedAt = performance.now();
+  playCelebration();
+});
+cpContBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  window.__closeCheckpointCelebration();
+});
+cpOverlay.addEventListener('click', (e) => {
+  if (e.target.closest('button')) return;
+  if (performance.now() - cpOpenedAt > 1300) window.__closeCheckpointCelebration();
+});
+addEventListener('keydown', (e) => {
+  if (cpOverlay.hidden) return;
+  if (e.key === 'Escape') window.__closeCheckpointCelebration();
+  else if (e.key === 'r' || e.key === 'R') playCelebration();
+});
+})();
 
 (function () {
   "use strict";
@@ -10386,8 +11539,8 @@ const say=m=>{const e=$('err');if(e&&e.textContent!==m)e.textContent=m};
 function go(stage){me.stage=stage;save();draw();scrollTo(0,0)}
 function answer(text){if(Date.now()<me.lock||Hub.paused())return;const i=place(),q=LOCS[i].qs[me.q];
   if(hash(i+':'+me.q+':'+norm(text))!==q.h){if(Array.isArray(q.o)&&q.o.length){me.lock=0;nextQuestion();save();Hub.push(me);navigator.vibrate?.(40);draw();scrollTo(0,0);note('Not correct! You only get 1 attempt on MCQ questions, so this question was closed with 0 points.');return}navigator.vibrate?.(40);say('Not correct. Try again.');return}
-  me.pts+=me.half?q.p/2:q.p;me.lock=0;nextQuestion();
-  save();Hub.push(me);navigator.vibrate?.(60);draw();scrollTo(0,0)}
+  me.pts+=me.half?q.p/2:q.p;me.lock=0;nextQuestion();const justCleared=me.stage==='cleared';
+  save();Hub.push(me);navigator.vibrate?.(60);draw();scrollTo(0,0);if(justCleared)window.__playCheckpointCelebration?.(me.done)}
 /* ---------- QR scanning ---------- */
 const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
 function read(src,w,h){const k=Math.min(1,900/Math.max(w,h));cv.width=w*k|0;cv.height=h*k|0;cx.drawImage(src,0,0,cv.width,cv.height);const r=jsQR(cx.getImageData(0,0,cv.width,cv.height).data,cv.width,cv.height);return r&&r.data}
@@ -10404,7 +11557,7 @@ function found(data){
   const m=/^RHTH-LOC:(\d{1,2}):([0-9A-F]{8})$/.exec(data),n=m&&+m[1];
   if(!m||!LOCS[n-1]||hash(n+':'+m[2])!==LOCS[n-1].k)return void($('scanMsg').textContent='That is not a hunt QR code.');
   if(n-1!==place())return void($('scanMsg').textContent='This is not the place your clue points to. Read it again.');
-  closeScan();navigator.vibrate?.([60,40,60]);if(!LOCS[n-1].qs.length){me.done++;Hub.push(me);return go('cleared')}me.q=0;me.lock=0;me.t0=Date.now();go('quiz')}
+  closeScan();navigator.vibrate?.([60,40,60]);if(!LOCS[n-1].qs.length){me.done++;Hub.push(me);go('cleared');window.__playCheckpointCelebration?.(me.done);return}me.q=0;me.lock=0;me.t0=Date.now();go('quiz')}
 $('photo').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const im=new Image(),u=URL.createObjectURL(f);
   im.onload=()=>{const d=read(im,im.width,im.height);URL.revokeObjectURL(u);d?found(d):$('scanMsg').textContent='No QR found in that photo. Move closer and try again.'};
   im.onerror=()=>$('scanMsg').textContent='That photo could not be opened.';im.src=u};
@@ -10468,6 +11621,7 @@ document.addEventListener('submit',()=>{if(me)put('rhth-progress-'+me.id,me)});
 
   window.__clearPlayerSession = () => {
     clearInterval(tick);
+    window.__closeCheckpointCelebration?.();
     if (me) Hub.release(me.id);
     closeScan();
     me = null;
