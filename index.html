@@ -2118,27 +2118,7 @@
   }
 
   /* Minimal corner replay control */
-  #cpCelebOverlay #cp_replayBtn{
-    position: fixed;
-    left: max(14px, env(safe-area-inset-left));
-    bottom: max(14px, env(safe-area-inset-bottom));
-    z-index: 40;
-    appearance: none;
-    border: 1px solid #2b2b38;
-    background: #14141b;
-    color: #d4d4dc;
-    font: 700 12px 'DM Sans', 'Inter', sans-serif;
-    letter-spacing: 0.03em;
-    padding: 8px 13px;
-    border-radius: 10px;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    transition: border-color 160ms ease, color 160ms ease, transform 120ms ease;
-  }
-  #cpCelebOverlay #cp_replayBtn:hover{ border-color: #ee0000; color: #ffffff; }
-  #cpCelebOverlay #cp_replayBtn:active{ transform: scale(0.96); }
+  
 
   /* Mobile portrait: stack cleanly so full-body Tux stays big & unclipped */
   @media (max-width: 660px) {
@@ -3196,10 +3176,7 @@
 <canvas id="cp_confettiCanvas" aria-hidden="true"></canvas>
 
 <!-- Tiny corner Replay button -->
-<button type="button" id="cp_replayBtn" aria-label="Replay celebration">
-  <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8a5.5 5.5 0 1 1 1.6 3.9"/><path d="M2.5 4.2v3.8h3.8"/></svg>
-  Replay
-</button>
+
 <button type="button" id="cp_continueBtn" aria-label="Continue">Continue →</button>
   </div>
 
@@ -14887,7 +14864,7 @@ const say=m=>{const e=$('err');if(e&&e.textContent!==m)e.textContent=m};
 function go(stage){me.stage=stage;save();draw();scrollTo(0,0)}
 function answer(text){if(Date.now()<me.lock||Hub.paused())return;const i=place(),q=LOCS[i].qs[me.q];
   if(hash(i+':'+me.q+':'+norm(text))!==q.h){if(Array.isArray(q.o)&&q.o.length){me.lock=0;nextQuestion();save();Hub.push(me);navigator.vibrate?.(40);draw();scrollTo(0,0);note('Not correct! You only get 1 attempt on MCQ questions, so this question was closed with 0 points.');return}navigator.vibrate?.(40);say('Not correct. Try again.');return}
-  me.pts+=me.half?q.p/2:q.p;me.lock=0;nextQuestion();const justCleared=me.stage==='cleared';
+  me.pts+=me.half?q.p/2:q.p;me.lock=0;nextQuestion();const justCleared=me.stage==='cleared';if(justCleared&&me.done<15){me.stage='sealed';me.env=true}
   save();Hub.push(me);navigator.vibrate?.(60);draw();scrollTo(0,0);if(justCleared)window.__playCheckpointCelebration?.(me.done)}
 /* ---------- QR scanning ---------- */
 const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
@@ -14905,7 +14882,7 @@ function found(data){
   const m=/^RHTH-LOC:(\d{1,2}):([0-9A-F]{8})$/.exec(data),n=m&&+m[1];
   if(!m||!LOCS[n-1]||hash(n+':'+m[2])!==LOCS[n-1].k)return void($('scanMsg').textContent='That is not a hunt QR code.');
   if(n-1!==place())return void($('scanMsg').textContent='This is not the place your clue points to. Read it again.');
-  closeScan();navigator.vibrate?.([60,40,60]);if(!LOCS[n-1].qs.length){me.done++;Hub.push(me);go('cleared');window.__playCheckpointCelebration?.(me.done);return}me.q=0;me.lock=0;me.t0=Date.now();go('quiz')}
+  closeScan();navigator.vibrate?.([60,40,60]);if(!LOCS[n-1].qs.length){me.done++;Hub.push(me);if(me.done<15){me.env=true;go('sealed')}else go('cleared');window.__playCheckpointCelebration?.(me.done);return}me.q=0;me.lock=0;me.t0=Date.now();go('quiz')}
 $('photo').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const im=new Image(),u=URL.createObjectURL(f);
   im.onload=()=>{const d=read(im,im.width,im.height);URL.revokeObjectURL(u);d?found(d):$('scanMsg').textContent='No QR found in that photo. Move closer and try again.'};
   im.onerror=()=>$('scanMsg').textContent='That photo could not be opened.';im.src=u};
@@ -15583,11 +15560,6 @@ window.__playCheckpointCelebration = (checkpointNum) => {
   });
 };
 
-$('cp_replayBtn').addEventListener('click', (e) => {
-  e.stopPropagation();
-  cpOpenedAt = performance.now();
-  playCelebration();
-});
 cpContBtn.addEventListener('click', (e) => {
   e.stopPropagation();
   window.__closeCheckpointCelebration();
@@ -15599,7 +15571,6 @@ cpOverlay.addEventListener('click', (e) => {
 addEventListener('keydown', (e) => {
   if (cpOverlay.hidden) return;
   if (e.key === 'Escape') window.__closeCheckpointCelebration();
-  else if (e.key === 'r' || e.key === 'R') playCelebration();
 });
 })();
   </script>
