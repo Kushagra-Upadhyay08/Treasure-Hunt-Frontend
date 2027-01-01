@@ -2138,6 +2138,138 @@
     #cpCelebOverlay #cp_tuxFloorShadow{ opacity: 0.9; transform: translate3d(-50%, 0, 0) scale(1); }
   }
 
+
+    /* ===== Rubber Stamp Press & Skip Question Modal ===== */
+    
+  /* ===== Physical Rubber-Stamp Press Animation on White Screen ===== */
+  #playerView .stamp-stage {
+    position: relative;
+    margin: 26px auto;
+    width: min(238px, 68vw);
+    aspect-ratio: 1;
+    display: grid;
+    place-items: center;
+    animation: stampStageThud 1.15s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  #playerView .stamp-stage .stamp {
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    background: #ffffff;
+    opacity: 0;
+    transform: rotate(-10deg) scale(1);
+    animation: stampInkReveal 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    will-change: transform, opacity;
+  }
+  #playerView .stamp-ink-ring {
+    position: absolute;
+    inset: -6px;
+    border-radius: 50%;
+    border: 3px solid rgba(238, 0, 0, 0.55);
+    pointer-events: none;
+    opacity: 0;
+    transform: scale(0.86);
+    animation: stampRingBurst 1.15s ease-out forwards;
+  }
+  #playerView .stamp-tool {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 104%;
+    aspect-ratio: 1;
+    pointer-events: none;
+    z-index: 6;
+    opacity: 0;
+    transform: translate3d(-50%, -50%, 0);
+    animation: stampToolPress 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    will-change: transform, opacity;
+  }
+  #playerView .stamp-tool svg { width: 100%; height: 100%; display: block; overflow: visible; }
+  @keyframes stampToolPress {
+    0%   { opacity: 0; transform: translate3d(-50%, -50%, 0) translate3d(24px, -118px, 0) scale(1.38) rotate(13deg); }
+    16%  { opacity: 1; transform: translate3d(-50%, -50%, 0) translate3d(12px, -68px, 0) scale(1.2) rotate(7deg); }
+    34%  { opacity: 1; transform: translate3d(-50%, -50%, 0) translate3d(0, 0, 0) scale(0.95) rotate(-4deg); }
+    42%  { opacity: 1; transform: translate3d(-50%, -50%, 0) translate3d(0, 4px, 0) scale(0.98, 0.93) rotate(-4deg); }
+    62%  { opacity: 1; transform: translate3d(-50%, -50%, 0) translate3d(0, 0, 0) scale(0.98) rotate(-4deg); }
+    86%  { opacity: 0.72; transform: translate3d(-50%, -50%, 0) translate3d(18px, -84px, 0) scale(1.24) rotate(9deg); }
+    100% { opacity: 0; transform: translate3d(-50%, -50%, 0) translate3d(28px, -124px, 0) scale(1.34) rotate(14deg); }
+  }
+  @keyframes stampInkReveal {
+    0%, 33% { opacity: 0; transform: rotate(-10deg) scale(1.08); }
+    36%     { opacity: 1; transform: rotate(-10deg) scale(0.96); }
+    48%     { opacity: 1; transform: rotate(-10deg) scale(1.03); }
+    100%    { opacity: 1; transform: rotate(-10deg) scale(1); }
+  }
+  @keyframes stampRingBurst {
+    0%, 34% { opacity: 0; transform: scale(0.88); }
+    38%     { opacity: 0.65; transform: scale(0.94); }
+    72%     { opacity: 0; transform: scale(1.26); }
+    100%    { opacity: 0; transform: scale(1.26); }
+  }
+  @keyframes stampStageThud {
+    0%, 33% { transform: translate3d(0, 0, 0); }
+    37%     { transform: translate3d(0, 4px, 0); }
+    42%     { transform: translate3d(-2px, -2px, 0); }
+    47%     { transform: translate3d(2px, 1px, 0); }
+    54%, 100% { transform: translate3d(0, 0, 0); }
+  }
+
+  /* ===== Manual Skip the Question Secondary Button ===== */
+  #playerView .skip-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 44px;
+    margin-top: 14px;
+    border-radius: 12px;
+    border: 1.5px solid #d4d4d8;
+    background: #ffffff;
+    color: #52525b;
+    font: 700 13.5px 'DM Sans', 'Inter', system-ui, sans-serif;
+    cursor: pointer;
+    transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease, transform 120ms ease;
+  }
+  #playerView .skip-btn:hover { border-color: #ef4444; background: #fef2f2; color: #b91c1c; }
+  #playerView .skip-btn:active { transform: scale(0.98); }
+
+  /* ===== Professional Skip Question Warning Modal ===== */
+  #skipConfirmModal {
+    position: fixed; inset: 0; z-index: 155;
+    display: flex; align-items: center; justify-content: center;
+    padding: 1.25rem; background: rgba(8, 8, 10, 0.72);
+  }
+  #skipConfirmModal .so-card {
+    width: 100%; max-width: 372px; background: #ffffff; color: #111115;
+    border: 1px solid #e4e4e7; border-radius: 18px; padding: 1.35rem 1.35rem 1.2rem;
+    box-shadow: 0 26px 56px -18px rgba(0, 0, 0, 0.55);
+    display: flex; flex-direction: column; gap: 0.75rem;
+    font-family: 'Inter', 'DM Sans', system-ui, sans-serif;
+  }
+  #skipConfirmModal .so-head { display: flex; align-items: center; gap: 0.7rem; }
+  #skipConfirmModal .skip-ico {
+    width: 38px; height: 38px; border-radius: 10px;
+    background: #fff7ed; border: 1px solid #fed7aa; color: #c2410c;
+    display: grid; place-items: center; flex: none;
+  }
+  #skipConfirmModal h3 { margin: 0; font-family: 'DM Sans', sans-serif; font-size: 1.05rem; font-weight: 800; color: #111115; }
+  #skipConfirmModal .so-copy { margin: 0; font-size: 0.87rem; line-height: 1.52; color: #52525b; }
+  #skipConfirmModal .so-actions { display: flex; gap: 0.55rem; margin-top: 0.25rem; }
+  #skipConfirmModal .so-btn {
+    flex: 1; height: 42px; border-radius: 10px; font: 700 0.86rem 'DM Sans', sans-serif;
+    cursor: pointer; border: 1px solid #d4d4d8; background: #f4f4f5; color: #111115;
+    transition: transform 120ms ease, filter 140ms ease;
+  }
+  #skipConfirmModal .so-btn:active { transform: scale(0.97); }
+  #skipConfirmModal .so-btn.yes { border-color: #c40000; background: linear-gradient(180deg, #ff1a1a 0%, #d40000 100%); color: #fff; }
+  #skipConfirmModal .so-btn:hover { filter: brightness(0.96); }
+
+  @media (prefers-reduced-motion: reduce) {
+    #playerView .stamp-tool, #playerView .stamp-ink-ring { display: none !important; }
+    #playerView .stamp-stage .stamp { opacity: 1 !important; animation: none !important; }
+    #playerView .stamp-stage { animation: none !important; }
+  }
+
   </style>
 </head>
 <body>
@@ -3178,6 +3310,24 @@
 <!-- Tiny corner Replay button -->
 
 <button type="button" id="cp_continueBtn" aria-label="Continue">Continue →</button>
+  </div>
+
+  <!-- ===== 7. SKIP QUESTION CONFIRMATION MODAL ===== -->
+  
+  <div id="skipConfirmModal" hidden role="alertdialog" aria-modal="true" aria-labelledby="skipTitle">
+    <div class="so-card">
+      <div class="so-head">
+        <span class="skip-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/></svg>
+        </span>
+        <h3 id="skipTitle">Skip this question?</h3>
+      </div>
+      <p class="so-copy">If you skip this question, no points will be awarded and you will not be able to return to it. Are you sure you want to proceed?</p>
+      <div class="so-actions">
+        <button type="button" class="so-btn" id="skipCancelBtn">Cancel</button>
+        <button type="button" class="so-btn yes" id="skipYesBtn">Skip Question</button>
+      </div>
+    </div>
   </div>
 
   <!-- Offline jsQR library (verbatim from team-app (1).html) -->
@@ -14790,15 +14940,15 @@ async function playTreasureUnlock(user, pass, roleKey) {
   }
 
   function hunt(){
-  if(me.done>=15)return `<div class="stamp">Treasure<br>found</div><h2>All 15 locations cleared</h2><p>You scored ${me.pts} points. Report to the organisers now.</p>`;
+  if(me.done>=15)return `<div class="stamp-stage"><span class="stamp-ink-ring" aria-hidden="true"></span><div class="stamp">Treasure<br>found</div><div class="stamp-tool" aria-hidden="true"><svg viewBox="0 0 180 180" fill="none"><ellipse cx="90" cy="144" rx="68" ry="18" fill="rgba(0,0,0,0.22)"/><rect x="26" y="124" width="128" height="22" rx="7" fill="#b91c1c" stroke="#18181b" stroke-width="3.5"/><rect x="30" y="120" width="120" height="10" rx="4" fill="#ee0000"/><path d="M40 120 L54 100 H126 L140 120 Z" fill="#27272a" stroke="#18181b" stroke-width="3.2" stroke-linejoin="round"/><rect x="74" y="66" width="32" height="36" rx="8" fill="#18181b" stroke="#09090b" stroke-width="3"/><circle cx="90" cy="48" r="28" fill="#c80000" stroke="#18181b" stroke-width="3.6"/><circle cx="85" cy="42" r="18" fill="#ef4444" opacity="0.45"/><ellipse cx="80" cy="37" rx="9" ry="5" transform="rotate(-24 80 37)" fill="rgba(255,255,255,0.34)"/></svg></div></div><h2>All 15 locations cleared</h2><p>You scored ${me.pts} points. Report to the organisers now.</p>`;
   const L=LOCS[place()],n=me.done+1;
   if(me.env)return `<span class="tag">Checkpoint ${n} of 15 · Level ${L.lv}</span><h2>A new clue has arrived</h2><button class="env" data-act="open" aria-label="Open the clue"><span class="peek"><span class="logo"></span><i></i><i></i><i></i></span><span class="seal"><span class="logo"></span></span></button><p class="mute" style="text-align:center">Tap the envelope to open it.</p>`;
   if(me.stage==='riddle')return `<span class="tag">Checkpoint ${n} of 15</span><div class="letter"><h2>Your clue</h2><p>${esc(L.r.trim())}</p></div><p class="mute">Solve it, walk there, then scan the QR sign at that place.</p><button class="go" data-act="scan">Scan the location QR</button>`;
   if(me.stage==='quiz'){const q=L.qs[me.q],wait=Math.ceil((me.lock-Date.now())/1000);
     return `<div class="locks" aria-label="Question ${me.q+1} of ${L.qs.length}" style="grid-template-columns:repeat(${L.qs.length},1fr)">${L.qs.map((_,i)=>`<span class="${i<me.q?'on':i===me.q?'now':''}">${i<me.q?'✓':i+1}</span>`).join('')}</div>
     <span class="tag">${me.half?q.p/2:q.p} points${q.o?' · 1 attempt':''}</span><div class="guard"><p class="q">${esc(q.q)}</p>${q.img?`<img class="qimg" alt="" src="${esc(q.img)}">`:''}</div><div class="clock"><div><i id="fill"></i></div><span id="secs"></span></div>
-    ${q.o?q.o.map((o,i)=>`<button class="opt" data-opt="${i}" ${wait>0?'disabled':''}>${esc(o)}</button>`).join(''):`<form id="word"><input id="ans" aria-label="Your answer" placeholder="Type your answer" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"><button class="go" ${wait>0?'disabled':''}>Check answer</button></form>`}<p class="err" id="err" role="alert"></p>`}
-  return `<div class="stamp">Checkpoint<br>${me.done}<br>cleared</div><button class="go" data-act="next">Get the next clue</button>`}
+    ${q.o?q.o.map((o,i)=>`<button class="opt" data-opt="${i}" ${wait>0?'disabled':''}>${esc(o)}</button>`).join(''):`<form id="word"><input id="ans" aria-label="Your answer" placeholder="Type your answer" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"><button class="go" ${wait>0?'disabled':''}>Check answer</button></form>`}<p class="err" id="err" role="alert"></p><button type="button" class="skip-btn" data-act="skip">Skip the Question</button>`}
+  return `<div class="stamp-stage"><span class="stamp-ink-ring" aria-hidden="true"></span><div class="stamp">Checkpoint<br>${me.done}<br>cleared</div><div class="stamp-tool" aria-hidden="true"><svg viewBox="0 0 180 180" fill="none"><ellipse cx="90" cy="144" rx="68" ry="18" fill="rgba(0,0,0,0.22)"/><rect x="26" y="124" width="128" height="22" rx="7" fill="#b91c1c" stroke="#18181b" stroke-width="3.5"/><rect x="30" y="120" width="120" height="10" rx="4" fill="#ee0000"/><path d="M40 120 L54 100 H126 L140 120 Z" fill="#27272a" stroke="#18181b" stroke-width="3.2" stroke-linejoin="round"/><rect x="74" y="66" width="32" height="36" rx="8" fill="#18181b" stroke="#09090b" stroke-width="3"/><circle cx="90" cy="48" r="28" fill="#c80000" stroke="#18181b" stroke-width="3.6"/><circle cx="85" cy="42" r="18" fill="#ef4444" opacity="0.45"/><ellipse cx="80" cy="37" rx="9" ry="5" transform="rotate(-24 80 37)" fill="rgba(255,255,255,0.34)"/></svg></div></div><button class="go" data-act="next">Get the next clue</button>`}
 const CUP=`<svg class="cup" viewBox="0 0 200 220" role="img" aria-label="First place trophy"><defs><linearGradient id="au" x1="0" x2="1"><stop offset="0" stop-color="#b97a00"/><stop offset=".35" stop-color="#ffe58a"/><stop offset=".6" stop-color="#f5b301"/><stop offset="1" stop-color="#8f5b00"/></linearGradient><clipPath id="bowl"><path d="M48 18H152V70C152 108 130 132 100 132S48 108 48 70Z"/></clipPath></defs>
 <path d="M50 34H20C18 76 36 96 62 98M150 34H180C182 76 164 96 138 98" fill="none" stroke="url(#au)" stroke-width="12" stroke-linecap="round"/><path d="M48 18H152V70C152 108 130 132 100 132S48 108 48 70Z" fill="url(#au)"/><rect x="42" y="12" width="116" height="12" rx="3" fill="url(#au)"/>
 <g clip-path="url(#bowl)"><rect class="glint" x="60" y="0" width="22" height="150" fill="#fff" opacity=".55"/></g><path d="M90 130H110L116 170H84Z" fill="url(#au)"/><rect x="66" y="168" width="68" height="16" rx="3" fill="url(#au)"/><rect x="52" y="184" width="96" height="30" rx="3" fill="#0d0d10" stroke="#f5b301" stroke-width="2"/><text x="100" y="206" text-anchor="middle" fill="#ffe58a" font-family="Barlow Condensed,Impact" font-weight="800" font-size="20">WINNER</text><text x="100" y="86" text-anchor="middle" fill="#7a4d00" font-family="Barlow Condensed,Impact" font-weight="800" font-size="54">1</text></svg>`;
@@ -14911,6 +15061,7 @@ addEventListener('pagehide',closeScan);
     }
     else if (b.dataset.act === 'scan') openScan('loc');
     else if (b.dataset.act === 'next') { me.env = true; go('sealed'); }
+    else if (b.dataset.act === 'skip') { if (me && me.stage === 'quiz' && !Hub.paused()) window.__requestSkipQuestion?.(); }
   });
   pvRoot.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -14944,9 +15095,20 @@ document.addEventListener('submit',()=>{if(me)put('rhth-progress-'+me.id,me)});
     scrollTo(0, 0);
   };
 
+  window.__confirmSkipQuestion = () => {
+    if (!me || me.stage !== 'quiz' || Hub.paused()) return;
+    me.lock = 0;
+    nextQuestion();
+    save();
+    Hub.push(me);
+    draw();
+    scrollTo(0, 0);
+  };
+
   window.__clearPlayerSession = () => {
     clearInterval(tick);
     window.__closeCheckpointCelebration?.();
+    window.__closeSkipModal?.();
     if (me) Hub.release(me.id);
     closeScan();
     me = null;
@@ -15683,8 +15845,18 @@ addEventListener('keydown', (e) => {
   cancelBtn.addEventListener('click', () => { modal.hidden = true; });
   yesBtn.addEventListener('click', runPeelFromDoor);
   modal.addEventListener('click', (e) => { if (e.target === modal) modal.hidden = true; });
+  const skipModal = document.getElementById('skipConfirmModal');
+  window.__requestSkipQuestion = () => { if (skipModal) skipModal.hidden = false; };
+  window.__closeSkipModal = () => { if (skipModal) skipModal.hidden = true; };
+  document.getElementById('skipCancelBtn')?.addEventListener('click', () => window.__closeSkipModal());
+  document.getElementById('skipYesBtn')?.addEventListener('click', () => {
+    window.__closeSkipModal();
+    window.__confirmSkipQuestion?.();
+  });
+  skipModal?.addEventListener('click', (e) => { if (e.target === skipModal) window.__closeSkipModal(); });
   addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !modal.hidden) modal.hidden = true;
+    if (e.key === 'Escape' && skipModal && !skipModal.hidden) skipModal.hidden = true;
   });
 })();
   </script>
