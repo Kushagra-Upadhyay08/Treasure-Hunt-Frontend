@@ -292,73 +292,103 @@
     }
 
     .exit-btn {
+      position: relative;
+      appearance: none;
+      border: 0;
+      background: transparent;
+      padding: 0.35rem 0.45rem;
+      min-width: 34px;
+      min-height: 36px;
       display: inline-flex;
       align-items: center;
-      gap: 7px;
-      height: 36px;
-      min-height: 36px;
-      margin: 0;
-      padding: 0 11px;
-      border-radius: 9px;
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      background: #1d1d26;
-      color: #ffffff;
-      font: 700 12.5px/1 var(--font-tabs);
+      justify-content: center;
+      font-family: inherit;
       cursor: pointer;
+      outline: none;
       flex: none;
-      white-space: nowrap;
-      transition: border-color 160ms ease, background-color 160ms ease;
     }
 
-    .exit-btn:hover {
-      border-color: #ee0000;
-      background: #261417;
-    }
-
-    .pv-door {
+    .exit-door {
       position: relative;
-      width: 13px;
-      height: 16px;
-      border: 1.5px solid #a1a1aa;
+      width: 15px;
+      height: 20px;
+      border: 1.75px solid var(--red);
       border-bottom: 0;
       border-radius: 2px 2px 0 0;
-      background: #09090b;
-      perspective: 90px;
-      display: inline-block;
-      flex: none;
+      background: #18181b;
+      perspective: 52px;
+      display: block;
     }
 
-    .pv-door-leaf {
+    .exit-door::after {
+      content: "";
+      position: absolute;
+      left: -3.5px;
+      right: -3.5px;
+      bottom: 0;
+      height: 1.75px;
+      border-radius: 2px;
+      background: var(--red);
+    }
+
+    .exit-door-leaf {
       position: absolute;
       inset: 0;
-      background: #ee0000;
+      background: var(--red);
       transform-origin: left center;
-      transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
-      display: flex;
-      align-items: center;
-      justify-content: flex-end;
-      padding-right: 1.5px;
+      transform: rotateY(0deg);
+      box-shadow: inset -1px 0 0 rgba(0, 0, 0, 0.14);
+      transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), background 180ms ease;
     }
 
-    .pv-door-knob {
-      width: 2.2px;
-      height: 2.2px;
-      border-radius: 50%;
+    .exit-door-knob {
+      position: absolute;
+      right: 2.5px;
+      top: 52%;
+      width: 2.5px;
+      height: 2.5px;
+      border-radius: 999px;
       background: #ffffff;
+      transform: translateY(-50%);
     }
 
-    .exit-btn:hover .pv-door-leaf,
-    .exit-btn:focus-visible .pv-door-leaf {
-      transform: rotateY(-48deg);
+    .exit-label {
+      position: absolute;
+      top: calc(100% + 1px);
+      left: 50%;
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      color: var(--red);
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateX(-50%) translateY(-4px);
+      transition: opacity 180ms ease, transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .exit-btn:hover .exit-door-leaf,
+    .exit-btn:focus-visible .exit-door-leaf {
+      transform: rotateY(-46deg);
+      background: #cc0000;
+    }
+
+    .exit-btn:hover .exit-label,
+    .exit-btn:focus-visible .exit-label {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
     }
 
     .exit-btn:focus-visible {
-      outline: 2px solid rgba(238, 0, 0, 0.45);
-      outline-offset: 2px;
+      border-radius: 5px;
+      box-shadow: 0 0 0 2px rgba(238, 0, 0, 0.28);
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .pv-door-leaf { transition: none; }
+      .exit-door-leaf,
+      .exit-label {
+        transition: none;
+      }
     }
 
     /* ---------- TIER 2: Clean Control Panel Title + Actions ---------- */
@@ -6477,13 +6507,13 @@
 
           <div class="session-group">
             <span class="session-user">admin</span>
-            <button type="button" class="exit-btn" aria-label="Sign out" title="Sign out">
-              <span class="pv-door" aria-hidden="true">
-                <span class="pv-door-leaf">
-                  <span class="pv-door-knob"></span>
+            <button type="button" class="exit-btn" aria-label="Exit" title="Exit">
+              <span class="exit-door" aria-hidden="true">
+                <span class="exit-door-leaf">
+                  <span class="exit-door-knob"></span>
                 </span>
               </span>
-              <span>Sign out</span>
+              <span class="exit-label" aria-hidden="true">Exit</span>
             </button>
           </div>
         </nav>
