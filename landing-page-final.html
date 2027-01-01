@@ -353,6 +353,9 @@
     #mashalEl.is-dragging {
       cursor: grabbing;
     }
+    #mashalEl.is-lifting {
+      transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
     #mashalEl.is-smooth {
       transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
     }
@@ -2107,19 +2110,13 @@
 
       let docked = true;
       let dragging = false;
+      let moved = false;
       let curX = 0, curY = 0;
-      let curAngle = DOCK_ANGLE, curScale = 1;
       let grabStartX = 0, grabStartY = 0;
       let baseX = 0, baseY = 0;
       let homeCenter = null, zoneRect = null, revealRect = null;
       let dragRaf = null;
-      let peekRaf = null;
       const prefersReduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const easeInOutCubic = (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-
-      function cancelPeek() {
-        if (peekRaf) { cancelAnimationFrame(peekRaf); peekRaf = null; }
-      }
 
       function measureRects() {
         const sRect = stand.getBoundingClientRect();
@@ -2132,8 +2129,6 @@
       }
 
       function applyPose(x, y, angleDeg, scale) {
-        curAngle = angleDeg;
-        curScale = scale;
         mashal.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) rotate(${angleDeg.toFixed(1)}deg) scale(${scale})`;
         mashal.style.setProperty('--flame-counter', `${(-angleDeg * 0.72).toFixed(1)}deg`);
       }
@@ -2164,10 +2159,10 @@
       }
 
       function dockInStand() {
-        cancelPeek();
         docked = true;
         curX = 0;
         curY = 0;
+        mashal.classList.remove('is-lifting');
         mashal.classList.add('is-smooth');
         applyPose(0, 0, DOCK_ANGLE, 1);
         if (wallGlow) wallGlow.style.opacity = '1';
@@ -2178,85 +2173,17 @@
         reveal.style.setProperty('--fy', '-999px');
       }
 
-      // Subtle tap affordance: gently lifts/nudges torch just slightly out of its clasp (without revealing clue!)
-      // so first-time users feel that it can be grabbed and dragged.
-      function playTapPeek() {
-        if (prefersReduced) return;
-        cancelPeek();
-        measureRects();
-        mashal.classList.remove('is-smooth');
-
-        const startX = curX, startY = curY, startA = curAngle, startS = curScale;
-        const stackedMobile = zoneRect.top > homeCenter.y + 40;
-        const targetX = stackedMobile ? 8 : 26;
-        const targetY = stackedMobile ? 28 : -14;
-        const targetA = DOCK_ANGLE + 7;
-        const targetS = 1.08;
-
-        const OUT_MS = 220;
-        const HOLD_MS = 920;
-        const BACK_MS = 380;
-        const TOTAL = OUT_MS + HOLD_MS + BACK_MS;
-        const t0 = performance.now();
-
-        // Keep message dark — only show the torch itself coming slightly free of the bracket
-        zone.classList.remove('is-lit');
-        glow.style.opacity = '0';
-
-        const step = (now) => {
-          const t = now - t0;
-          if (t >= TOTAL) {
-            peekRaf = null;
-            dockInStand();
-            return;
-          }
-
-          let x, y, a, s;
-          if (t < OUT_MS) {
-            const p = t / OUT_MS;
-            const e = 1 - Math.pow(1 - p, 3);
-            x = startX + (targetX - startX) * e;
-            y = startY + (targetY - startY) * e;
-            a = startA + (targetA - startA) * e;
-            s = startS + (targetS - startS) * e;
-          } else if (t < OUT_MS + HOLD_MS) {
-            const u = (t - OUT_MS) / HOLD_MS;
-            const tug = Math.sin(u * Math.PI * 2) * 3.5;
-            x = targetX + (stackedMobile ? tug * 0.35 : tug);
-            y = targetY + (stackedMobile ? tug : tug * -0.35);
-            a = targetA + Math.sin(u * Math.PI * 2) * 1.8;
-            s = targetS;
-          } else {
-            const e = easeInOutCubic((t - OUT_MS - HOLD_MS) / BACK_MS);
-            x = targetX * (1 - e);
-            y = targetY * (1 - e);
-            a = targetA + (DOCK_ANGLE - targetA) * e;
-            s = targetS + (1 - targetS) * e;
-          }
-
-          curX = x;
-          curY = y;
-          docked = true;
-          if (wallGlow) wallGlow.style.opacity = '0.78';
-          stand.classList.remove('stand-ready');
-          applyPose(x, y, a, s);
-
-          peekRaf = requestAnimationFrame(step);
-        };
-        peekRaf = requestAnimationFrame(step);
-      }
-
       function updateDragFrame() {
         dragRaf = null;
         const dist = Math.hypot(curX, curY);
-        if (dist > 28 && docked) {
+        if (dist > 34 && docked) {
           docked = false;
           if (wallGlow) wallGlow.style.opacity = '0.25';
         }
 
         const t = Math.min(1, dist / 60);
         const angle = DOCK_ANGLE + (HOLD_ANGLE - DOCK_ANGLE) * t;
-        const scale = docked ? 1 : 1.07;
+        const scale = docked ? 1.08 : 1.07;
 
         applyPose(curX, curY, angle, scale);
         stand.classList.toggle('stand-ready', !docked && dist < DOCK_RADIUS);
@@ -2266,15 +2193,29 @@
       function onStart(e) {
         if (e.button !== undefined && e.button !== 0) return;
         e.preventDefault();
-        cancelPeek();
         dragging = true;
-        mashal.classList.remove('is-smooth');
-        mashal.classList.add('is-dragging');
+        moved = false;
         measureRects();
         grabStartX = e.clientX;
         grabStartY = e.clientY;
-        baseX = curX;
-        baseY = curY;
+
+        // Immediately lift torch slightly out of its clasp while pointer is held down!
+        const stackedMobile = zoneRect.top > homeCenter.y + 40;
+        const liftX = prefersReduced ? 0 : (stackedMobile ? 8 : 24);
+        const liftY = prefersReduced ? 0 : (stackedMobile ? 24 : -14);
+        baseX = liftX;
+        baseY = liftY;
+        curX = liftX;
+        curY = liftY;
+        docked = true;
+        if (wallGlow) wallGlow.style.opacity = '0.78';
+        zone.classList.remove('is-lit');
+        glow.style.opacity = '0';
+
+        mashal.classList.remove('is-smooth');
+        mashal.classList.add('is-dragging', 'is-lifting');
+        applyPose(liftX, liftY, prefersReduced ? DOCK_ANGLE : DOCK_ANGLE + 7, prefersReduced ? 1 : 1.08);
+
         if (mashal.setPointerCapture && e.pointerId !== undefined) {
           try { mashal.setPointerCapture(e.pointerId); } catch (_) {}
         }
@@ -2282,23 +2223,24 @@
 
       function onMove(e) {
         if (!dragging) return;
-        curX = baseX + (e.clientX - grabStartX);
-        curY = baseY + (e.clientY - grabStartY);
-        if (!dragRaf) dragRaf = requestAnimationFrame(updateDragFrame);
+        const dx = e.clientX - grabStartX;
+        const dy = e.clientY - grabStartY;
+        if (!moved && Math.hypot(dx, dy) > 6) {
+          moved = true;
+          mashal.classList.remove('is-lifting');
+        }
+        curX = baseX + dx;
+        curY = baseY + dy;
+        if (moved && !dragRaf) dragRaf = requestAnimationFrame(updateDragFrame);
       }
 
-      function onEnd(e) {
+      function onEnd() {
         if (!dragging) return;
         dragging = false;
+        moved = false;
         if (dragRaf) { cancelAnimationFrame(dragRaf); dragRaf = null; }
-        mashal.classList.remove('is-dragging');
-
-        const movedDist = Math.hypot(curX - baseX, curY - baseY);
-        if (e && e.type === 'pointerup' && movedDist < 12) {
-          playTapPeek();
-          return;
-        }
-        // Always glide the lamp smoothly back to its wall stand when released
+        mashal.classList.remove('is-dragging', 'is-lifting');
+        // Return smoothly back into its wall bracket the instant pointer lifts!
         mashal.classList.add('is-smooth');
         void mashal.offsetWidth;
         dockInStand();
@@ -2308,14 +2250,7 @@
       window.addEventListener('pointermove', onMove, { passive: true });
       window.addEventListener('pointerup', onEnd);
       window.addEventListener('pointercancel', onEnd);
-      window.addEventListener('blur', () => {
-        if (dragging) {
-          dragging = false;
-          if (dragRaf) { cancelAnimationFrame(dragRaf); dragRaf = null; }
-          mashal.classList.remove('is-dragging');
-        }
-        if (peekRaf || !docked) dockInStand();
-      });
+      window.addEventListener('blur', onEnd);
       window.addEventListener('resize', () => {
         if (!docked) {
           measureRects();
