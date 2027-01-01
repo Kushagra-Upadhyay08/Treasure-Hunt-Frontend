@@ -11773,11 +11773,16 @@ document.addEventListener('submit',()=>{if(me)put('rhth-progress-'+me.id,me)});
 
 
   /* Global bridge controlled by #loginOverlay and #soConfirmModal peel-off logout */
-  window.__enterPlayerView = (teamId) => {
+  window.__enterPlayerView = (teamId, fresh = false) => {
     const id = teamId || 'RH-2026-0001';
     const t = Hub.teams().find((x) => x.id === id) || Hub.teams()[0];
-    me = get('rhth-progress-' + t.id, null) || { id: t.id, done: t.done, pts: t.pts, stage: 'sealed', q: 0, lock: 0, t0: 0 };
-    me.away = false;
+    if (fresh) {
+      me = { id: t.id, done: 0, pts: 0, stage: 'sealed', env: true, q: 0, lock: 0, t0: 0, leaves: 0, qLeaves: 0, half: false, away: false };
+      Hub.push(me);
+    } else {
+      me = get('rhth-progress-' + t.id, null) || { id: t.id, done: t.done, pts: t.pts, stage: 'sealed', q: 0, lock: 0, t0: 0 };
+      me.away = false;
+    }
     seal();
     tab = 'hunt';
     session(true);

@@ -14213,7 +14213,8 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
   const prefersReduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const ROLE_CREDS = {
     admin: { pass: '1234', dest: './Admin%20page.html', label: 'Admin' },
-    user:  { pass: '1234', dest: '#player',             label: 'User' }
+    user:  { pass: '1234', dest: '#player',             label: 'User',  teamId: 'RH-2026-0001' },
+    user2: { pass: '1234', dest: '#player',             label: 'User2', teamId: 'RH-2026-0002', fresh: true }
   };
   const overlay = $('loginOverlay');
   const loginStage = $('loginStage');
@@ -14646,18 +14647,32 @@ async function playTreasureUnlock(user, pass, roleKey) {
   const finishRedirect = () => {
     if (roleKey === 'admin') {
       try { localStorage.setItem('rhth-admin-user', user.trim() || 'admin'); } catch (err) {}
-    } else if (roleKey === 'user') {
+    } else if (roleKey === 'user' || roleKey === 'user2') {
       try {
-        const existing = JSON.parse(localStorage.getItem('rhth-progress-RH-2026-0001') || 'null');
-        const session = existing || { id: 'RH-2026-0001', done: 1, pts: 150, stage: 'sealed', q: 0, lock: 0, t0: 0 };
-        localStorage.setItem('rhth-player', JSON.stringify(session));
+        const tid = target.teamId || 'RH-2026-0001';
+        if (target.fresh) {
+          const freshSession = { id: tid, done: 0, pts: 0, stage: 'sealed', env: true, q: 0, lock: 0, t0: 0, leaves: 0, qLeaves: 0, half: false };
+          localStorage.setItem('rhth-progress-' + tid, JSON.stringify(freshSession));
+          localStorage.setItem('rhth-player', JSON.stringify(freshSession));
+          ['rhth-solo-board', 'rhth-board'].forEach((bk) => {
+            const list = JSON.parse(localStorage.getItem(bk) || 'null');
+            if (Array.isArray(list)) {
+              const row = list.find((x) => x && x.id === tid);
+              if (row) { row.done = 0; row.pts = 0; row.leaves = 0; localStorage.setItem(bk, JSON.stringify(list)); }
+            }
+          });
+        } else {
+          const existing = JSON.parse(localStorage.getItem('rhth-progress-' + tid) || 'null');
+          const session = existing || { id: tid, done: 1, pts: 150, stage: 'sealed', q: 0, lock: 0, t0: 0 };
+          localStorage.setItem('rhth-player', JSON.stringify(session));
+        }
       } catch (err) {}
     }
     if (roleKey === 'admin') {
       try { localStorage.setItem('rhth-admin-user', user.trim() || 'admin'); } catch (err) {}
       window.location.href = './Admin%20page.html';
     } else {
-      window.__enterPlayerView('RH-2026-0001');
+      window.__enterPlayerView(target.teamId || 'RH-2026-0001', Boolean(target.fresh));
       window.__closeLoginOverlay();
     }
   };
@@ -14809,7 +14824,7 @@ async function playTreasureUnlock(user, pass, roleKey) {
     window.location.href = './Admin%20page.html';
     return;
   }
-  window.__enterPlayerView('RH-2026-0001');
+  window.__enterPlayerView(target.teamId || 'RH-2026-0001', Boolean(target.fresh));
   overlay.classList.add('is-revealing');
   await wait(110);
   await lightFlood.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 540, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' }).finished;
@@ -15159,11 +15174,16 @@ document.addEventListener('submit',()=>{if(me)put('rhth-progress-'+me.id,me)});
 
 
   /* Global bridge controlled by #loginOverlay and #soConfirmModal peel-off logout */
-  window.__enterPlayerView = (teamId) => {
+  window.__enterPlayerView = (teamId, fresh = false) => {
     const id = teamId || 'RH-2026-0001';
     const t = Hub.teams().find((x) => x.id === id) || Hub.teams()[0];
-    me = get('rhth-progress-' + t.id, null) || { id: t.id, done: t.done, pts: t.pts, stage: 'sealed', q: 0, lock: 0, t0: 0 };
-    me.away = false;
+    if (fresh) {
+      me = { id: t.id, done: 0, pts: 0, stage: 'sealed', env: true, q: 0, lock: 0, t0: 0, leaves: 0, qLeaves: 0, half: false, away: false };
+      Hub.push(me);
+    } else {
+      me = get('rhth-progress-' + t.id, null) || { id: t.id, done: t.done, pts: t.pts, stage: 'sealed', q: 0, lock: 0, t0: 0 };
+      me.away = false;
+    }
     seal();
     tab = 'hunt';
     session(true);

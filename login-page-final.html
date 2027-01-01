@@ -914,7 +914,8 @@ const prefersReduced = () => matchMedia('(prefers-reduced-motion: reduce)').matc
 
 const ROLE_CREDS = {
   admin: { pass: '1234', dest: './Admin%20page.html', label: 'Admin' },
-  user:  { pass: '1234', dest: './team-app.html',     label: 'User' }
+  user:  { pass: '1234', dest: './team-app.html',     label: 'User',  teamId: 'RH-2026-0001' },
+  user2: { pass: '1234', dest: './team-app.html',     label: 'User2', teamId: 'RH-2026-0002', fresh: true }
 };
 
 const loginStage = $('loginStage');
@@ -1351,11 +1352,25 @@ async function playTreasureUnlock(user, pass, roleKey) {
   const finishRedirect = () => {
     if (roleKey === 'admin') {
       try { localStorage.setItem('rhth-admin-user', user.trim() || 'admin'); } catch (err) {}
-    } else if (roleKey === 'user') {
+    } else if (roleKey === 'user' || roleKey === 'user2') {
       try {
-        const existing = JSON.parse(localStorage.getItem('rhth-progress-RH-2026-0001') || 'null');
-        const session = existing || { id: 'RH-2026-0001', done: 1, pts: 150, stage: 'sealed', q: 0, lock: 0, t0: 0 };
-        localStorage.setItem('rhth-player', JSON.stringify(session));
+        const tid = target.teamId || 'RH-2026-0001';
+        if (target.fresh) {
+          const freshSession = { id: tid, done: 0, pts: 0, stage: 'sealed', env: true, q: 0, lock: 0, t0: 0, leaves: 0, qLeaves: 0, half: false };
+          localStorage.setItem('rhth-progress-' + tid, JSON.stringify(freshSession));
+          localStorage.setItem('rhth-player', JSON.stringify(freshSession));
+          ['rhth-solo-board', 'rhth-board'].forEach((bk) => {
+            const list = JSON.parse(localStorage.getItem(bk) || 'null');
+            if (Array.isArray(list)) {
+              const row = list.find((x) => x && x.id === tid);
+              if (row) { row.done = 0; row.pts = 0; row.leaves = 0; localStorage.setItem(bk, JSON.stringify(list)); }
+            }
+          });
+        } else {
+          const existing = JSON.parse(localStorage.getItem('rhth-progress-' + tid) || 'null');
+          const session = existing || { id: tid, done: 1, pts: 150, stage: 'sealed', q: 0, lock: 0, t0: 0 };
+          localStorage.setItem('rhth-player', JSON.stringify(session));
+        }
       } catch (err) {}
     }
     window.location.href = target.dest;
