@@ -111,7 +111,7 @@
       display: flex; align-items: center; justify-content: space-between; gap: 1.25rem; flex-wrap: wrap;
     }
     .title-lockup { padding-left: 0.95rem; border-left: 3.5px solid var(--red); }
-    .page-title { margin: 0; font-size: clamp(1.65rem, 2.5vw, 2.15rem); font-weight: 800; letter-spacing: -0.04em; line-height: 1.05; }
+    .page-title { margin: 0; font-size: clamp(1.65rem, 2.5vw, 2.15rem); font-weight: 800; letter-spacing: -0.04em; line-height: 1.05; color: var(--ink); }
     .page-title .dot { color: var(--red); }
 
     .header-actions { display: flex; align-items: center; gap: 0.48rem; flex-wrap: wrap; }
@@ -462,6 +462,142 @@
     .vol-bc-empty { font-family: var(--font-alt); font-size: 0.78rem; color: var(--muted); text-align: center; padding: 0.65rem 0; }
     .vol-bc-note { font-family: var(--font-alt); font-size: 0.71rem; color: var(--muted); line-height: 1.4; }
 
+    /* ---------- QR Requests & Queries Tabs (Admin Review & Replies) ---------- */
+    .tab-badge.is-alert { background: var(--red); color: #ffffff; border-color: var(--red); }
+    .vc-seg-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
+    .vc-sep { width: 1px; height: 22px; background: var(--border-strong); flex: none; margin: 0 0.15rem; }
+    .vc-pill {
+      appearance: none; border: 1px solid var(--border-strong); background: var(--surface);
+      color: var(--ink-secondary); border-radius: 999px; padding: 0.36rem 0.78rem;
+      font-family: var(--font-ui); font-size: 0.75rem; font-weight: 700; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 0.36rem;
+      transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+    }
+    .vc-pill:hover { border-color: var(--ink); color: var(--ink); }
+    .vc-pill.is-active { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+    .vc-pill .vc-pill-n {
+      font-size: 0.68rem; font-weight: 800; padding: 0.05rem 0.42rem; border-radius: 999px;
+      background: rgba(113,113,122,0.16); color: inherit;
+    }
+    .vc-pill.is-active .vc-pill-n { background: rgba(255,255,255,0.22); }
+    .vc-admin-note { font-family: var(--font-alt); font-size: 0.74rem; color: var(--muted); margin-left: auto; }
+
+    .qrq-grid {
+      padding: 1rem 1.25rem 1.35rem;
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 1rem;
+    }
+    .qrq-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      overflow: hidden; display: flex; flex-direction: column;
+      box-shadow: var(--shadow-card);
+    }
+    .qrq-card.is-pending { border-top: 3px solid var(--warn-ink); }
+    .qrq-card.is-approved { border-top: 3px solid var(--ok-ink); }
+    .qrq-card.is-declined { border-top: 3px solid var(--err-ink); }
+    .qrq-photo-btn {
+      position: relative; appearance: none; border: 0; padding: 0; margin: 0;
+      width: 100%; aspect-ratio: 16 / 10; background: #0f1015; cursor: zoom-in; overflow: hidden; display: block;
+    }
+    .qrq-photo-btn img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 220ms ease; }
+    .qrq-photo-btn:hover img { transform: scale(1.03); }
+    .qrq-zoom-hint {
+      position: absolute; right: 8px; bottom: 8px;
+      background: rgba(17,17,21,0.84); color: #ffffff;
+      font-family: var(--font-ui); font-size: 0.68rem; font-weight: 700;
+      padding: 0.24rem 0.56rem; border-radius: 6px; letter-spacing: 0.02em;
+    }
+    .qrq-body { padding: 0.9rem 1rem 1rem; display: flex; flex-direction: column; gap: 0.65rem; flex: 1; }
+    .qrq-top { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; }
+    .qrq-id { font-family: var(--font-ui); font-size: 0.72rem; font-weight: 800; letter-spacing: 0.04em; color: var(--muted); }
+    .vc-status-pill {
+      display: inline-flex; align-items: center; gap: 0.3rem;
+      padding: 0.2rem 0.6rem; border-radius: 999px; font-family: var(--font-ui);
+      font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em;
+      border: 1px solid var(--border); background: var(--surface-subtle); color: var(--ink-secondary);
+    }
+    .vc-status-pill.pending, .vc-status-pill.open { background: var(--warn-bg); border-color: var(--warn-border); color: var(--warn-ink); }
+    .vc-status-pill.in_progress { background: var(--info-bg); border-color: var(--info-border); color: var(--info-ink); }
+    .vc-status-pill.approved, .vc-status-pill.resolved, .vc-status-pill.inside { background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok-ink); }
+    .vc-status-pill.declined, .vc-status-pill.outside { background: var(--err-bg); border-color: var(--err-border); color: var(--err-ink); }
+    .qrq-who { font-family: var(--font-ui); font-size: 0.94rem; font-weight: 800; color: var(--ink); line-height: 1.25; }
+    .qrq-who small { font-weight: 600; color: var(--muted); font-size: 0.78rem; }
+    .qrq-meta-box {
+      background: var(--surface-subtle); border: 1px solid var(--border); border-radius: 9px;
+      padding: 0.58rem 0.72rem; display: flex; flex-direction: column; gap: 0.34rem;
+      font-family: var(--font-alt); font-size: 0.74rem; color: var(--ink-secondary);
+    }
+    .qrq-meta-row { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; }
+    .qrq-meta-row b { color: var(--ink); font-weight: 700; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.03em; }
+    .qrq-actions { display: flex; gap: 0.5rem; margin-top: auto; padding-top: 0.2rem; }
+    .qrq-actions .btn { flex: 1; justify-content: center; }
+
+    .qry-list { padding: 1rem 1.25rem 1.35rem; display: flex; flex-direction: column; gap: 0.85rem; }
+    .qry-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 1rem 1.1rem; display: flex; flex-direction: column; gap: 0.65rem;
+      box-shadow: var(--shadow-card);
+    }
+    .qry-card.is-hot { border-left: 4px solid var(--red); }
+    .qry-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
+    .qry-tags { display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap; }
+    .qry-chip {
+      display: inline-flex; align-items: center; padding: 0.22rem 0.62rem; border-radius: 7px;
+      background: var(--surface-subtle); border: 1px solid var(--border-strong);
+      font-family: var(--font-ui); font-size: 0.73rem; font-weight: 800; color: var(--ink);
+    }
+    .qry-chip.is-hot { background: var(--err-bg); border-color: var(--err-border); color: var(--err-ink); }
+    .qry-kind {
+      font-family: var(--font-ui); font-size: 0.68rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.05em; color: var(--info-ink); background: var(--info-bg);
+      border: 1px solid var(--info-border); border-radius: 999px; padding: 0.18rem 0.54rem;
+    }
+    .qry-kind.is-vol { color: var(--ink-secondary); background: var(--surface-subtle); border-color: var(--border); }
+    .qry-status-switch { display: inline-flex; align-items: center; gap: 0.25rem; background: var(--surface-subtle); padding: 0.2rem; border-radius: 9px; border: 1px solid var(--border); }
+    .qry-st-btn {
+      appearance: none; border: 0; background: transparent; color: var(--muted);
+      font-family: var(--font-ui); font-size: 0.7rem; font-weight: 700; padding: 0.28rem 0.58rem;
+      border-radius: 6px; cursor: pointer; transition: background 140ms ease, color 140ms ease;
+    }
+    .qry-st-btn:hover { color: var(--ink); }
+    .qry-st-btn.is-active[data-st="open"] { background: var(--warn-bg); color: var(--warn-ink); }
+    .qry-st-btn.is-active[data-st="in_progress"] { background: var(--info-bg); color: var(--info-ink); }
+    .qry-st-btn.is-active[data-st="resolved"] { background: var(--ok-bg); color: var(--ok-ink); }
+    .qry-meta { font-family: var(--font-alt); font-size: 0.79rem; color: var(--ink-secondary); }
+    .qry-meta b { color: var(--ink); }
+    .qry-msg { margin: 0; font-family: var(--font-alt); font-size: 0.87rem; line-height: 1.48; color: var(--ink); white-space: pre-wrap; word-break: break-word; }
+    .qry-proof-row { display: flex; align-items: center; gap: 0.85rem; flex-wrap: wrap; padding: 0.55rem; background: var(--surface-subtle); border: 1px solid var(--border); border-radius: 10px; }
+    .qry-thumb {
+      appearance: none; border: 1px solid var(--border-strong); padding: 0; margin: 0;
+      width: 112px; height: 74px; border-radius: 7px; overflow: hidden; cursor: zoom-in; flex: none; background: #0f1015;
+    }
+    .qry-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .qry-proof-meta { display: flex; flex-direction: column; gap: 0.26rem; font-family: var(--font-alt); font-size: 0.74rem; color: var(--ink-secondary); }
+    .qry-replies { display: flex; flex-direction: column; gap: 0.42rem; padding-top: 0.45rem; border-top: 1px solid var(--divider); }
+    .qry-reply {
+      padding: 0.52rem 0.72rem; border-radius: 9px; background: var(--surface-subtle);
+      border: 1px solid var(--border); font-family: var(--font-alt); font-size: 0.81rem; color: var(--ink);
+    }
+    .qry-reply.is-admin { background: var(--err-bg); border-color: var(--err-border); }
+    .qry-reply small { display: block; font-size: 0.69rem; font-weight: 700; color: var(--muted); margin-bottom: 0.14rem; }
+    .qry-reply-form { display: flex; gap: 0.5rem; align-items: center; margin-top: 0.2rem; }
+    .qry-reply-form input { flex: 1; min-width: 0; }
+    .vc-empty-box {
+      margin: 0.5rem 1.25rem 1.5rem; padding: 2.2rem 1.25rem; text-align: center;
+      border: 1px dashed var(--border-strong); border-radius: 12px; background: var(--surface-subtle);
+      font-family: var(--font-alt); font-size: 0.85rem; color: var(--muted);
+    }
+    .vc-empty-box b { display: block; color: var(--ink); font-family: var(--font-ui); font-size: 0.96rem; margin-bottom: 0.25rem; }
+
+    .proof-zoom-card { max-width: 680px !important; }
+    .proof-zoom-img { width: 100%; max-height: 62vh; object-fit: contain; border-radius: 10px; background: #09090b; display: block; }
+
+    @media (max-width: 720px) {
+      .qrq-grid { grid-template-columns: 1fr; padding: 0.85rem; }
+      .qry-list { padding: 0.85rem; }
+      .qry-reply-form { flex-direction: column; align-items: stretch; }
+      .vc-admin-note { margin-left: 0; width: 100%; }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { transition: none !important; animation: none !important; }
     }
@@ -519,7 +655,7 @@
           </div>
         </div>
 
-        <!-- 2 Sub-Tabs -->
+        <!-- 4 Sub-Tabs -->
         <div class="hub-bar">
           <div class="hub-tabs" role="tablist" aria-label="Volunteer Control Sections">
             <button type="button" role="tab" aria-selected="true" class="hub-tab is-active" data-tab="checkpoints">
@@ -529,6 +665,14 @@
             <button type="button" role="tab" aria-selected="false" class="hub-tab" data-tab="directory">
               <span>All Volunteers</span>
               <span class="tab-badge" id="volTabCount">22</span>
+            </button>
+            <button type="button" role="tab" aria-selected="false" class="hub-tab" data-tab="qrreq">
+              <span>QR Requests</span>
+              <span class="tab-badge" id="vcQrReqCount">0</span>
+            </button>
+            <button type="button" role="tab" aria-selected="false" class="hub-tab" data-tab="queries">
+              <span>Queries</span>
+              <span class="tab-badge" id="vcQryCount">0</span>
             </button>
           </div>
         </div>
@@ -610,6 +754,45 @@
             </div>
             <ul class="dir-list" id="volList"></ul>
           </div>
+        </div>
+
+        <!-- Sub-section 3: Broken QR Camera Proof & Access Approval -->
+        <div class="pane" id="paneQrReq" hidden>
+          <div class="toolbar">
+            <div class="filters">
+              <input type="search" id="vcQrSearch" class="text-input search-box" placeholder="Search volunteer, ID, or checkpoint..." aria-label="Search QR requests" />
+              <div class="vc-seg-row" id="vcQrFilterRow">
+                <button type="button" class="vc-pill is-active" data-qr-filter="all">All</button>
+                <button type="button" class="vc-pill" data-qr-filter="pending">Pending</button>
+                <button type="button" class="vc-pill" data-qr-filter="approved">Approved</button>
+                <button type="button" class="vc-pill" data-qr-filter="declined">Declined</button>
+              </div>
+            </div>
+            <span class="vc-admin-note">Capture time &amp; GPS are visible to Admin only</span>
+          </div>
+          <div id="vcQrReqBody"></div>
+        </div>
+
+        <!-- Sub-section 4: Team Assist & Volunteer Assist Queries -->
+        <div class="pane" id="paneQueries" hidden>
+          <div class="toolbar">
+            <div class="filters">
+              <input type="search" id="vcQrySearch" class="text-input search-box" placeholder="Search team, volunteer, or issue..." aria-label="Search queries" />
+              <div class="vc-seg-row" id="vcQryKindRow">
+                <button type="button" class="vc-pill is-active" data-qry-kind="all">All</button>
+                <button type="button" class="vc-pill" data-qry-kind="team_assist">Team Assist</button>
+                <button type="button" class="vc-pill" data-qry-kind="volunteer_assist">Volunteer Assist</button>
+              </div>
+              <span class="vc-sep" aria-hidden="true"></span>
+              <div class="vc-seg-row" id="vcQryStatusRow">
+                <button type="button" class="vc-pill is-active" data-qry-st="all">Any Status</button>
+                <button type="button" class="vc-pill" data-qry-st="open">Open</button>
+                <button type="button" class="vc-pill" data-qry-st="in_progress">In Progress</button>
+                <button type="button" class="vc-pill" data-qry-st="resolved">Resolved</button>
+              </div>
+            </div>
+          </div>
+          <div id="vcQryBody"></div>
         </div>
 
       </section>
@@ -743,6 +926,18 @@
       <div class="vol-bc-history" id="volBcHistory"></div>
       <span class="vol-bc-note">Preview mode: broadcasts are saved locally in this browser. Connect your volunteer push/SMS/WebSocket API to deliver live.</span>
     </form>
+  </div>
+
+  <!-- Modal: Proof Photo Zoom (Admin-only timestamp & GPS metadata) -->
+  <div class="modal-backdrop" id="proofZoomModal" hidden>
+    <div class="modal-card proof-zoom-card">
+      <div class="m-head">
+        <h2 id="proofZoomTitle">Proof Photo</h2>
+        <button type="button" class="m-x" data-close="proofZoomModal" aria-label="Close">&times;</button>
+      </div>
+      <img id="proofZoomImg" class="proof-zoom-img" alt="Submitted broken QR proof photo" />
+      <div class="qrq-meta-box" id="proofZoomMeta"></div>
+    </div>
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -890,6 +1085,10 @@
           const target = tab.dataset.tab;
           $('paneCheckpoints').hidden = target !== 'checkpoints';
           $('paneDirectory').hidden = target !== 'directory';
+          $('paneQrReq').hidden = target !== 'qrreq';
+          $('paneQueries').hidden = target !== 'queries';
+          if (target === 'qrreq') renderQrRequests();
+          if (target === 'queries') renderQueriesPanel();
         });
       });
 
@@ -1307,6 +1506,297 @@
         showToast('Cleared broadcast history');
       });
 
+      /* ========================================================= */
+      /* QR Access Requests (rhth-qr-requests) & Queries (rhth-queries) */
+      /* ========================================================= */
+      const QR_REQ_KEY = 'rhth-qr-requests';
+      const QRY_KEY = 'rhth-queries';
+      let qrFilter = 'all';
+      let qryKindFilter = 'all';
+      let qryStatusFilter = 'all';
+
+      function readStored(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch (e) { return fallback; }
+      }
+      function writeStored(key, value) {
+        try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
+      }
+      function readQrReqRaw() { return readStored(QR_REQ_KEY, null); }
+      function readQrReqList() {
+        const raw = readQrReqRaw();
+        if (Array.isArray(raw)) return raw;
+        if (raw && typeof raw === 'object' && raw.id) return [raw];
+        return [];
+      }
+      function readQueriesList() {
+        const raw = readStored(QRY_KEY, []);
+        return Array.isArray(raw) ? raw : [];
+      }
+      function formatTs(iso, fallback) {
+        if (!iso) return fallback || '—';
+        try {
+          const d = new Date(iso);
+          if (Number.isNaN(d.getTime())) return fallback || String(iso);
+          return d.toLocaleString([], { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+        } catch (e) { return fallback || String(iso); }
+      }
+      function zoneMeta(zoneStatus) {
+        if (zoneStatus === 'inside') return { cls: 'inside', label: 'Inside Zone' };
+        if (zoneStatus === 'outside') return { cls: 'outside', label: 'Outside Zone' };
+        return { cls: 'pending', label: 'GPS Off' };
+      }
+      function updateRequestBadges() {
+        const qrList = readQrReqList();
+        const pendingQr = qrList.filter((r) => r.status === 'pending').length;
+        const qrBadge = $('vcQrReqCount');
+        if (qrBadge) {
+          qrBadge.textContent = String(pendingQr || qrList.length);
+          qrBadge.classList.toggle('is-alert', pendingQr > 0);
+        }
+        const qryList = readQueriesList();
+        const activeQry = qryList.filter((q) => q.status !== 'resolved').length;
+        const qryBadge = $('vcQryCount');
+        if (qryBadge) {
+          qryBadge.textContent = String(activeQry || qryList.length);
+          qryBadge.classList.toggle('is-alert', activeQry > 0);
+        }
+      }
+
+      function openProofZoom(title, photo, meta) {
+        if (!photo) return;
+        $('proofZoomTitle').textContent = title || 'Submitted Proof Photo';
+        $('proofZoomImg').src = photo;
+        const z = zoneMeta(meta && meta.gps ? meta.gps.zoneStatus : 'off');
+        $('proofZoomMeta').innerHTML =
+          '<div class="qrq-meta-row"><b>Captured Time</b><span>' + esc(formatTs(meta && meta.capturedAt, meta && meta.fallbackTime)) + '</span></div>' +
+          '<div class="qrq-meta-row"><b>Live GPS</b><span>' + esc((meta && meta.gps && meta.gps.coords) || 'Unavailable') + '</span></div>' +
+          '<div class="qrq-meta-row"><b>Zone Status</b><span class="vc-status-pill ' + z.cls + '">' + esc(z.label) + '</span></div>';
+        $('proofZoomModal').hidden = false;
+      }
+
+      function updateQrReqStatus(reqId, nextStatus) {
+        const raw = readQrReqRaw();
+        const nowIso = new Date().toISOString();
+        let adminName = 'admin';
+        try { adminName = (localStorage.getItem('rhth-admin-user') || 'admin').trim() || 'admin'; } catch (e) {}
+        if (Array.isArray(raw)) {
+          const hit = raw.find((r) => r && r.id === reqId);
+          if (!hit) return;
+          hit.status = nextStatus;
+          hit.reviewedAt = nowIso;
+          hit.reviewedBy = adminName;
+          writeStored(QR_REQ_KEY, raw);
+        } else if (raw && typeof raw === 'object' && raw.id === reqId) {
+          raw.status = nextStatus;
+          raw.reviewedAt = nowIso;
+          raw.reviewedBy = adminName;
+          writeStored(QR_REQ_KEY, raw);
+        }
+        renderQrRequests();
+        showToast(nextStatus === 'approved' ? 'QR access approved & unlocked for volunteer' : 'QR access ' + nextStatus);
+      }
+
+      function renderQrRequests() {
+        updateRequestBadges();
+        const body = $('vcQrReqBody');
+        if (!body) return;
+        const q = ($('vcQrSearch').value || '').trim().toLowerCase();
+        const all = readQrReqList();
+        const list = all.filter((r) => {
+          if (qrFilter !== 'all' && r.status !== qrFilter) return false;
+          if (!q) return true;
+          return [r.id, r.volId, r.volName, r.cp, r.locationName].join(' ').toLowerCase().includes(q);
+        });
+        if (!list.length) {
+          body.innerHTML = '<div class="vc-empty-box"><b>No QR access requests' + (qrFilter !== 'all' ? ' (' + esc(qrFilter) + ')' : '') + '</b>When a volunteer submits a live camera photo of a broken QR poster, it appears here with its capture time and GPS location.</div>';
+          return;
+        }
+        body.innerHTML = '<div class="qrq-grid">' + list.map((r) => {
+          const st = r.status === 'approved' ? 'approved' : r.status === 'declined' ? 'declined' : 'pending';
+          const stLabel = st === 'approved' ? 'Approved' : st === 'declined' ? 'Declined' : 'Pending Review';
+          const z = zoneMeta(r.gps && r.gps.zoneStatus);
+          const photoHtml = r.photo
+            ? '<button type="button" class="qrq-photo-btn js-zoom-qrq" data-id="' + esc(r.id) + '" aria-label="Zoom proof photo for ' + esc(r.id) + '">' +
+                '<img src="' + esc(r.photo) + '" alt="Broken QR proof from ' + esc(r.volName || r.volId) + '" />' +
+                '<span class="qrq-zoom-hint">Click to zoom</span>' +
+              '</button>'
+            : '';
+          const actionsHtml = st === 'pending'
+            ? '<button type="button" class="btn green js-qrq-act" data-id="' + esc(r.id) + '" data-st="approved">Approve QR Access</button>' +
+              '<button type="button" class="btn del js-qrq-act" data-id="' + esc(r.id) + '" data-st="declined">Decline</button>'
+            : st === 'approved'
+              ? '<button type="button" class="btn del js-qrq-act" data-id="' + esc(r.id) + '" data-st="declined">Revoke Access</button>'
+              : '<button type="button" class="btn green js-qrq-act" data-id="' + esc(r.id) + '" data-st="approved">Approve QR Access</button>';
+          return '<article class="qrq-card is-' + st + '">' +
+            photoHtml +
+            '<div class="qrq-body">' +
+              '<div class="qrq-top">' +
+                '<span class="qrq-id">' + esc(r.id) + ' · ' + esc(r.cp || '') + (r.locationName ? ' · ' + esc(r.locationName) : '') + '</span>' +
+                '<span class="vc-status-pill ' + st + '">' + stLabel + '</span>' +
+              '</div>' +
+              '<div class="qrq-who">' + esc(r.volName || 'Volunteer') + ' <small>(' + esc(r.volId || 'VOL') + ')</small></div>' +
+              '<div class="qrq-meta-box">' +
+                '<div class="qrq-meta-row"><b>Captured</b><span>' + esc(formatTs(r.capturedAt, r.capturedTimeLabel)) + '</span></div>' +
+                '<div class="qrq-meta-row"><b>GPS</b><span>' + esc((r.gps && r.gps.coords) || 'Unavailable') + '</span></div>' +
+                '<div class="qrq-meta-row"><b>Zone</b><span class="vc-status-pill ' + z.cls + '">' + esc(z.label) + '</span></div>' +
+              '</div>' +
+              '<div class="qrq-actions">' + actionsHtml + '</div>' +
+            '</div>' +
+          '</article>';
+        }).join('') + '</div>';
+      }
+
+      function renderQueriesPanel() {
+        updateRequestBadges();
+        const body = $('vcQryBody');
+        if (!body) return;
+        const q = ($('vcQrySearch').value || '').trim().toLowerCase();
+        const all = readQueriesList();
+        const list = all.filter((item) => {
+          if (qryKindFilter !== 'all' && item.kind !== qryKindFilter) return false;
+          if (qryStatusFilter !== 'all' && item.status !== qryStatusFilter) return false;
+          if (!q) return true;
+          return [item.id, item.cp, item.volId, item.volName, item.teamId, item.teamName, item.chip, item.message].join(' ').toLowerCase().includes(q);
+        });
+        if (!list.length) {
+          body.innerHTML = '<div class="vc-empty-box"><b>No queries found</b>Team Assist and Volunteer Assist tickets sent from the Volunteer Portal will appear here live.</div>';
+          return;
+        }
+        body.innerHTML = '<div class="qry-list">' + list.map((item) => {
+          const isHot = item.chip === 'Broken / Damaged QR';
+          const isTeam = item.kind === 'team_assist';
+          const st = ['open', 'in_progress', 'resolved'].includes(item.status) ? item.status : 'open';
+          const replies = Array.isArray(item.replies) ? item.replies : [];
+          let proofHtml = '';
+          if (item.photo) {
+            const z = zoneMeta(item.meta && item.meta.gps ? item.meta.gps.zoneStatus : 'off');
+            proofHtml = '<div class="qry-proof-row">' +
+              '<button type="button" class="qry-thumb js-zoom-qry" data-id="' + esc(item.id) + '" aria-label="Zoom attached photo for ' + esc(item.id) + '">' +
+                '<img src="' + esc(item.photo) + '" alt="Attached broken QR photo" />' +
+              '</button>' +
+              '<div class="qry-proof-meta">' +
+                '<span><b>Captured:</b> ' + esc(formatTs(item.meta && item.meta.capturedAt, item.createdAt)) + '</span>' +
+                '<span><b>GPS:</b> ' + esc((item.meta && item.meta.gps && item.meta.gps.coords) || 'Unavailable') + '</span>' +
+                '<span><span class="vc-status-pill ' + z.cls + '">' + esc(z.label) + '</span></span>' +
+              '</div>' +
+            '</div>';
+          }
+          const repliesHtml = replies.length
+            ? '<div class="qry-replies">' + replies.map((r) => (
+                '<div class="qry-reply' + (r.by === 'admin' ? ' is-admin' : '') + '">' +
+                  '<small>' + (r.by === 'admin' ? 'Admin Desk' : esc(item.volName || item.volId || 'Volunteer')) + (r.at ? ' · ' + esc(r.at) : '') + '</small>' +
+                  esc(r.text || '') +
+                '</div>'
+              )).join('') + '</div>'
+            : '';
+          return '<article class="qry-card' + (isHot ? ' is-hot' : '') + '">' +
+            '<div class="qry-head">' +
+              '<div class="qry-tags">' +
+                '<span class="qry-chip' + (isHot ? ' is-hot' : '') + '">' + esc(item.chip || 'Query') + '</span>' +
+                '<span class="qry-kind' + (isTeam ? '' : ' is-vol') + '">' + (isTeam ? 'Team Assist' : 'Volunteer Assist') + '</span>' +
+                '<span class="qrq-id">' + esc(item.id || '') + ' · ' + esc(item.cp || '') + '</span>' +
+              '</div>' +
+              '<div class="qry-status-switch" role="group" aria-label="Ticket status">' +
+                [['open', 'Open'], ['in_progress', 'In Progress'], ['resolved', 'Resolved']].map(([k, lbl]) => (
+                  '<button type="button" class="qry-st-btn' + (st === k ? ' is-active' : '') + ' js-qry-st" data-id="' + esc(item.id) + '" data-st="' + k + '">' + lbl + '</button>'
+                )).join('') +
+              '</div>' +
+            '</div>' +
+            '<div class="qry-meta">' +
+              (isTeam && item.teamName ? '<b>' + esc(item.teamName) + '</b> (' + esc(item.teamId || '') + ') · Reported by ' : 'Sent by ') +
+              '<b>' + esc(item.volName || 'Volunteer') + '</b> (' + esc(item.volId || 'VOL') + ') · ' + esc(item.createdAt || '') +
+            '</div>' +
+            (item.message ? '<p class="qry-msg">' + esc(item.message) + '</p>' : '') +
+            proofHtml +
+            repliesHtml +
+            '<form class="qry-reply-form js-qry-reply" data-id="' + esc(item.id) + '">' +
+              '<input type="text" class="text-input" maxlength="280" placeholder="Reply to ' + esc(item.volName || 'volunteer') + '..." aria-label="Reply message" />' +
+              '<button type="submit" class="btn blue">Send Reply</button>' +
+            '</form>' +
+          '</article>';
+        }).join('') + '</div>';
+      }
+
+      $('vcQrSearch').addEventListener('input', renderQrRequests);
+      $('vcQrySearch').addEventListener('input', renderQueriesPanel);
+      $('vcQrFilterRow').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-qr-filter]');
+        if (!b) return;
+        qrFilter = b.dataset.qrFilter;
+        $('vcQrFilterRow').querySelectorAll('.vc-pill').forEach((p) => p.classList.toggle('is-active', p === b));
+        renderQrRequests();
+      });
+      $('vcQryKindRow').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-qry-kind]');
+        if (!b) return;
+        qryKindFilter = b.dataset.qryKind;
+        $('vcQryKindRow').querySelectorAll('.vc-pill').forEach((p) => p.classList.toggle('is-active', p === b));
+        renderQueriesPanel();
+      });
+      $('vcQryStatusRow').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-qry-st]');
+        if (!b) return;
+        qryStatusFilter = b.dataset.qrySt;
+        $('vcQryStatusRow').querySelectorAll('.vc-pill').forEach((p) => p.classList.toggle('is-active', p === b));
+        renderQueriesPanel();
+      });
+      $('vcQrReqBody').addEventListener('click', (e) => {
+        const act = e.target.closest('.js-qrq-act');
+        if (act) { updateQrReqStatus(act.dataset.id, act.dataset.st); return; }
+        const zm = e.target.closest('.js-zoom-qrq');
+        if (zm) {
+          const r = readQrReqList().find((x) => x.id === zm.dataset.id);
+          if (r) openProofZoom(r.id + ' · ' + (r.volName || r.volId) + ' (' + (r.cp || '') + ')', r.photo, { capturedAt: r.capturedAt, fallbackTime: r.capturedTimeLabel, gps: r.gps });
+        }
+      });
+      $('vcQryBody').addEventListener('click', (e) => {
+        const stBtn = e.target.closest('.js-qry-st');
+        if (stBtn) {
+          const list = readQueriesList();
+          const hit = list.find((x) => x.id === stBtn.dataset.id);
+          if (hit) {
+            hit.status = stBtn.dataset.st;
+            writeStored(QRY_KEY, list);
+            renderQueriesPanel();
+            showToast('Ticket marked ' + stBtn.textContent.trim());
+          }
+          return;
+        }
+        const zm = e.target.closest('.js-zoom-qry');
+        if (zm) {
+          const item = readQueriesList().find((x) => x.id === zm.dataset.id);
+          if (item) openProofZoom(item.id + ' · ' + (item.chip || 'Proof') + ' (' + (item.cp || '') + ')', item.photo, { capturedAt: item.meta && item.meta.capturedAt, fallbackTime: item.createdAt, gps: item.meta && item.meta.gps });
+        }
+      });
+      $('vcQryBody').addEventListener('submit', (e) => {
+        const form = e.target.closest('.js-qry-reply');
+        if (!form) return;
+        e.preventDefault();
+        const inp = form.querySelector('input');
+        const text = (inp.value || '').trim();
+        if (!text) return;
+        const list = readQueriesList();
+        const hit = list.find((x) => x.id === form.dataset.id);
+        if (!hit) return;
+        if (!Array.isArray(hit.replies)) hit.replies = [];
+        hit.replies.push({ by: 'admin', text, at: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
+        if (hit.status === 'open') hit.status = 'in_progress';
+        writeStored(QRY_KEY, list);
+        renderQueriesPanel();
+        showToast('Reply sent to ' + (hit.volName || 'volunteer'));
+      });
+      addEventListener('storage', (e) => {
+        if (e.key === QR_REQ_KEY) renderQrRequests();
+        else if (e.key === QRY_KEY) renderQueriesPanel();
+        else if (e.key === BC_KEY) {
+          const next = readStored(BC_KEY, null);
+          if (Array.isArray(next)) { volBroadcasts = next; renderVolBroadcasts(); }
+        }
+      });
+
       /* Close modals, Theme, Search, Keyboard */
       document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => { $(b.dataset.close).hidden = true; }));
       document.querySelectorAll('.modal-backdrop').forEach((m) => m.addEventListener('click', (e) => { if (e.target === m) m.hidden = true; }));
@@ -1320,7 +1810,7 @@
       });
       document.addEventListener('keydown', (e) => {
         if (e.key !== 'Escape') return;
-        for (const id of ['volBcModal', 'locInfoModal', 'assignModal', 'volModal']) {
+        for (const id of ['proofZoomModal', 'volBcModal', 'locInfoModal', 'assignModal', 'volModal']) {
           if (!$(id).hidden) { $(id).hidden = true; return; }
         }
       });
@@ -1328,6 +1818,8 @@
       populateCpMenus();
       renderAll();
       renderVolBroadcasts();
+      renderQrRequests();
+      renderQueriesPanel();
     })();
   </script>
 </body>
