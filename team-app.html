@@ -415,45 +415,101 @@ html,body{margin:0;background:#08080a;min-height:100dvh;overflow-x:clip}
   }
 
 
-  /* ===== Full-Body Tux Holding "Checkpoint X Cleared" Sign ===== */
+  /* ===== Full-Body Tux Holding "Checkpoint X Cleared" Sign + Treasure Radar & Sparkles ===== */
   #playerView .tux-sign-stage {
     position: relative;
-    margin: 18px auto 22px;
-    width: min(292px, 84vw);
-    aspect-ratio: 1;
+    margin: 18px auto 20px;
+    width: min(320px, 90vw);
+    aspect-ratio: 320 / 296;
     display: grid;
     place-items: center;
     animation: tuxSignPop 0.72s cubic-bezier(0.22, 1, 0.36, 1) both;
     will-change: transform, opacity;
   }
+  #playerView .tux-radar-ring {
+    position: absolute;
+    left: 50%;
+    top: 48%;
+    width: 68%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: 2px solid rgba(238, 0, 0, 0.34);
+    pointer-events: none;
+    transform: translate3d(-50%, -50%, 0) scale(0.6);
+    opacity: 0;
+    animation: tuxRadarPulse 2.4s ease-out infinite;
+  }
+  #playerView .tux-radar-ring.r2 {
+    border-color: rgba(245, 158, 11, 0.36);
+    animation-delay: 1.2s;
+  }
   #playerView .tux-sign-svg {
+    position: relative;
+    z-index: 2;
     width: 100%;
     height: 100%;
     display: block;
     overflow: visible;
   }
   #playerView .tux-sign-board {
-    transform-origin: 140px 194px;
-    animation: tuxSignWiggle 0.85s 0.25s cubic-bezier(0.22, 1, 0.36, 1) both;
+    transform-origin: 160px 197px;
+    animation: tuxSignWiggle 0.9s 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
   #playerView .tux-sign-head {
-    transform-origin: 140px 128px;
-    animation: tuxSignHeadBob 2.6s 0.8s ease-in-out infinite;
+    transform-origin: 160px 132px;
+    animation: tuxSignHeadBob 2.2s 0.75s ease-in-out infinite;
   }
+  #playerView .tux-foot-l {
+    transform-origin: 132px 256px;
+    animation: tuxFootTap 1.4s 0.6s ease-in-out infinite;
+  }
+  #playerView .tux-foot-r {
+    transform-origin: 188px 256px;
+    animation: tuxFootTap 1.4s 1.3s ease-in-out infinite;
+  }
+  #playerView .tk-s {
+    transform-box: fill-box;
+    transform-origin: center;
+    opacity: 0;
+    animation: tuxSparkleTwinkle 2.1s ease-in-out infinite;
+  }
+  #playerView .tk-s.s1 { animation-delay: 0.25s; }
+  #playerView .tk-s.s2 { animation-delay: 0.55s; }
+  #playerView .tk-s.s3 { animation-delay: 0.85s; }
+  #playerView .tk-s.s4 { animation-delay: 1.15s; }
+  #playerView .tk-s.s5 { animation-delay: 0.4s; }
+  #playerView .tk-s.s6 { animation-delay: 0.95s; }
+  #playerView .tk-s.s7 { animation-delay: 0.7s; }
+  #playerView .tk-s.s8 { animation-delay: 1.35s; }
   @keyframes tuxSignPop {
     0%   { opacity: 0; transform: translate3d(0, 42px, 0) scale(0.84); }
     62%  { opacity: 1; transform: translate3d(0, -6px, 0) scale(1.03); }
     100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
   }
   @keyframes tuxSignWiggle {
-    0%   { transform: rotate(-5deg) scale(0.96); }
-    45%  { transform: rotate(2.5deg) scale(1.02); }
-    75%  { transform: rotate(-1.5deg) scale(1); }
+    0%   { transform: rotate(-4.5deg) scale(0.95); }
+    42%  { transform: rotate(2.4deg) scale(1.02); }
+    72%  { transform: rotate(-1.5deg) scale(1); }
     100% { transform: rotate(-1deg) scale(1); }
   }
   @keyframes tuxSignHeadBob {
-    0%, 100% { transform: translateY(0); }
-    50%      { transform: translateY(-2.5px); }
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    25%      { transform: translateY(-2.5px) rotate(-1.6deg); }
+    75%      { transform: translateY(-1.5px) rotate(1.6deg); }
+  }
+  @keyframes tuxFootTap {
+    0%, 60%, 100% { transform: rotate(0deg) translateY(0); }
+    25%           { transform: rotate(-5deg) translateY(-3px); }
+    45%           { transform: rotate(0deg) translateY(0); }
+  }
+  @keyframes tuxRadarPulse {
+    0%   { opacity: 0.65; transform: translate3d(-50%, -50%, 0) scale(0.58); }
+    100% { opacity: 0;    transform: translate3d(-50%, -50%, 0) scale(1.32); }
+  }
+  @keyframes tuxSparkleTwinkle {
+    0%, 100% { opacity: 0;   transform: scale(0.45) rotate(0deg); }
+    40%      { opacity: 1;   transform: scale(1.15) rotate(22deg); }
+    70%      { opacity: 0.6; transform: scale(0.85) rotate(45deg); }
   }
 
   /* ===== Manual Skip the Question Secondary Button ===== */
@@ -507,7 +563,8 @@ html,body{margin:0;background:#08080a;min-height:100dvh;overflow-x:clip}
   #skipConfirmModal .so-btn:hover { filter: brightness(0.96); }
 
   @media (prefers-reduced-motion: reduce) {
-    #playerView .tux-sign-stage, #playerView .tux-sign-board, #playerView .tux-sign-head { animation: none !important; opacity: 1 !important; transform: none !important; }
+    #playerView .tux-sign-stage, #playerView .tux-sign-board, #playerView .tux-sign-head, #playerView .tux-foot-l, #playerView .tux-foot-r, #playerView .tk-s { animation: none !important; opacity: 1 !important; transform: none !important; }
+    #playerView .tux-radar-ring { display: none !important; }
   }
 
 </style>
@@ -11549,47 +11606,64 @@ addEventListener('keydown', (e) => {
 
   function hunt(){
   if(me.done>=15)return `<div class="tux-sign-stage" role="status" aria-label="ALL 15 CLEARED Treasure FOUND">
-  <svg class="tux-sign-svg" viewBox="0 0 280 280" fill="none" aria-hidden="true">
-    <ellipse cx="140" cy="264" rx="74" ry="11" fill="rgba(17,17,21,0.14)"/>
-    <!-- Orange webbed penguin feet -->
-    <path d="M122 238 C108 239 89 245 84 255 C82 261 88 266 96 264 C101 268 110 269 116 265 C124 268 134 266 135 258 C136 249 132 239 122 238 Z" fill="#f59e0b" stroke="#4c2305" stroke-width="3" stroke-linejoin="round"/>
-    <path d="M158 238 C172 239 191 245 196 255 C198 261 192 266 184 264 C179 268 170 269 164 265 C156 268 146 266 145 258 C144 249 148 239 158 238 Z" fill="#f59e0b" stroke="#4c2305" stroke-width="3" stroke-linejoin="round"/>
+  <span class="tux-radar-ring r1" aria-hidden="true"></span>
+  <span class="tux-radar-ring r2" aria-hidden="true"></span>
+  <svg class="tux-sign-svg" viewBox="0 0 320 296" fill="none" aria-hidden="true">
+    <!-- Floating Red Hat Treasure Hunt sparkles & map diamonds -->
+    <g class="tux-sparkles">
+      <path class="tk-s s1" d="M46 56 L50 66 L60 70 L50 74 L46 84 L42 74 L32 70 L42 66 Z" fill="#ffd24d"/>
+      <path class="tk-s s2" d="M272 50 L276 60 L286 64 L276 68 L272 78 L268 68 L258 64 L268 60 Z" fill="#ee0000"/>
+      <path class="tk-s s3" d="M24 128 L27 135 L34 138 L27 141 L24 148 L21 141 L14 138 L21 135 Z" fill="#16a34a"/>
+      <path class="tk-s s4" d="M294 120 L297 127 L304 130 L297 133 L294 140 L291 133 L284 130 L291 127 Z" fill="#ffd24d"/>
+      <circle class="tk-s s5" cx="72" cy="36" r="4.5" fill="#ee0000"/>
+      <circle class="tk-s s6" cx="246" cy="32" r="4" fill="#f59e0b"/>
+      <rect class="tk-s s7" x="34" y="252" width="8" height="8" rx="2" transform="rotate(45 38 256)" fill="#ee0000"/>
+      <rect class="tk-s s8" x="278" y="246" width="8" height="8" rx="2" transform="rotate(45 282 250)" fill="#16a34a"/>
+    </g>
+    <!-- Soft floor shadow -->
+    <ellipse cx="160" cy="274" rx="76" ry="11" fill="rgba(17,17,21,0.14)"/>
+    <!-- Orange webbed penguin feet (happy alternating tap!) -->
+    <path class="tux-foot-l" d="M142 246 C128 247 109 253 104 263 C102 269 108 274 116 272 C121 276 130 277 136 273 C144 276 154 274 155 266 C156 257 152 247 142 246 Z" fill="#f59e0b" stroke="#4c2305" stroke-width="3" stroke-linejoin="round"/>
+    <path class="tux-foot-r" d="M178 246 C192 247 211 253 216 263 C218 269 212 274 204 272 C199 276 190 277 184 273 C176 276 166 274 165 266 C164 257 168 247 178 246 Z" fill="#f59e0b" stroke="#4c2305" stroke-width="3" stroke-linejoin="round"/>
     <!-- Rounded plump penguin torso -->
-    <path d="M140 112 C100 112 78 144 74 190 C70 228 90 254 140 254 C190 254 210 228 206 190 C202 144 180 112 140 112 Z" fill="#181b22" stroke="#090a0d" stroke-width="4.2" stroke-linejoin="round"/>
-    <path d="M140 124 C118 124 102 150 100 192 C98 224 114 244 140 244 C166 244 182 224 180 192 C178 150 162 124 140 124 Z" fill="#f4f6fb"/>
+    <path d="M160 116 C118 116 96 148 92 196 C88 236 108 262 160 262 C212 262 232 236 228 196 C224 148 202 116 160 116 Z" fill="#181b22" stroke="#090a0d" stroke-width="4.2" stroke-linejoin="round"/>
+    <path d="M160 128 C138 128 122 156 120 198 C118 232 134 252 160 252 C186 252 202 232 200 198 C198 156 182 128 160 128 Z" fill="#f4f6fb"/>
     <!-- Head (exact plump finalized Tux silhouette, no gloss reflection!) -->
     <g class="tux-sign-head">
-      <path d="M140 14 C101 14 80 40 80 73 C80 85 74 96 79 110 C85 127 106 142 140 142 C174 142 195 127 201 110 C206 96 200 85 200 73 C200 40 179 14 140 14 Z" fill="#181b22" stroke="#090a0d" stroke-width="4.2" stroke-linejoin="round"/>
-      <path d="M140 65 C130 50 114 47 102 57 C92 65 91 81 96 93 C88 101 88 114 99 124 C112 134 126 138 140 138 C154 138 168 134 181 124 C192 114 192 101 184 93 C189 81 188 65 178 57 C166 47 150 50 140 65 Z" fill="#ffffff"/>
-      <!-- Rosy cheeks -->
-      <ellipse cx="102" cy="106" rx="8" ry="4.8" fill="#ff5e78" opacity="0.42"/>
-      <ellipse cx="178" cy="106" rx="8" ry="4.8" fill="#ff5e78" opacity="0.42"/>
-      <!-- Happy smiling crescent eyes -->
-      <path d="M107 84 Q120 69 133 84" stroke="#0d0f14" stroke-width="5" stroke-linecap="round" fill="none"/>
-      <path d="M147 84 Q160 69 173 84" stroke="#0d0f14" stroke-width="5" stroke-linecap="round" fill="none"/>
-      <!-- Cheerfully lifted eyebrows -->
-      <path d="M102 60 Q117 52 132 59" stroke="#0d0f14" stroke-width="4.6" stroke-linecap="round" fill="none"/>
-      <path d="M148 59 Q163 52 178 60" stroke="#0d0f14" stroke-width="4.6" stroke-linecap="round" fill="none"/>
-      <!-- Smiling orange beak -->
-      <path d="M117 105 Q140 124 163 105 Q140 111 117 105 Z" fill="#5e1b18"/>
-      <path d="M112 104 Q140 128 168 104 Q140 119 112 104 Z" fill="#d97706" stroke="#4c2305" stroke-width="2.6" stroke-linejoin="round"/>
-      <path d="M110 104 Q128 95 140 87 Q152 95 170 104 Q154 109 140 109 Q126 109 110 104 Z" fill="#f59e0b" stroke="#4c2305" stroke-width="2.6" stroke-linejoin="round"/>
-      <path d="M140 90 L137 102" stroke="#fff3c4" stroke-width="2.6" stroke-linecap="round" opacity="0.72"/>
-      <ellipse cx="134.5" cy="97" rx="1.4" ry="2" transform="rotate(-14 134.5 97)" fill="#5c2805"/>
-      <ellipse cx="145.5" cy="97" rx="1.4" ry="2" transform="rotate(14 145.5 97)" fill="#5c2805"/>
+      <path d="M160 16 C121 16 100 42 100 75 C100 87 94 98 99 112 C105 129 126 144 160 144 C194 144 215 129 221 112 C226 98 220 87 220 75 C220 42 199 16 160 16 Z" fill="#181b22" stroke="#090a0d" stroke-width="4.2" stroke-linejoin="round"/>
+      <path d="M160 67 C150 52 134 49 122 59 C112 67 111 83 116 95 C108 103 108 116 119 126 C132 136 146 140 160 140 C174 140 188 136 201 126 C212 116 212 103 204 95 C209 83 208 67 198 59 C186 49 170 52 160 67 Z" fill="#ffffff"/>
+      <ellipse cx="122" cy="108" rx="8" ry="4.8" fill="#ff5e78" opacity="0.44"/>
+      <ellipse cx="198" cy="108" rx="8" ry="4.8" fill="#ff5e78" opacity="0.44"/>
+      <path d="M127 86 Q140 71 153 86" stroke="#0d0f14" stroke-width="5" stroke-linecap="round" fill="none"/>
+      <path d="M167 86 Q180 71 193 86" stroke="#0d0f14" stroke-width="5" stroke-linecap="round" fill="none"/>
+      <path d="M122 62 Q137 54 152 61" stroke="#0d0f14" stroke-width="4.6" stroke-linecap="round" fill="none"/>
+      <path d="M168 61 Q183 54 198 62" stroke="#0d0f14" stroke-width="4.6" stroke-linecap="round" fill="none"/>
+      <path d="M137 107 Q160 126 183 107 Q160 113 137 107 Z" fill="#5e1b18"/>
+      <path d="M132 106 Q160 130 188 106 Q160 121 132 106 Z" fill="#d97706" stroke="#4c2305" stroke-width="2.6" stroke-linejoin="round"/>
+      <path d="M130 106 Q148 97 160 89 Q172 97 190 106 Q174 111 160 111 Q146 111 130 106 Z" fill="#f59e0b" stroke="#4c2305" stroke-width="2.6" stroke-linejoin="round"/>
+      <path d="M160 92 L157 104" stroke="#fff3c4" stroke-width="2.6" stroke-linecap="round" opacity="0.72"/>
+      <ellipse cx="154.5" cy="99" rx="1.4" ry="2" transform="rotate(-14 154.5 99)" fill="#5c2805"/>
+      <ellipse cx="165.5" cy="99" rx="1.4" ry="2" transform="rotate(14 165.5 99)" fill="#5c2805"/>
     </g>
-    <!-- Signboard held cleanly in front of chest -->
+    <!-- Wide signboard + flippers moving TOGETHER as one solid unit! -->
     <g class="tux-sign-board">
-      <rect x="44" y="148" width="192" height="92" rx="16" fill="rgba(17,17,21,0.12)" transform="translate(0 5)"/>
-      <rect x="42" y="146" width="196" height="94" rx="16" fill="#ffffff" stroke="#111115" stroke-width="4"/>
-      <rect x="52" y="156" width="176" height="22" rx="9" fill="#ee0000"/>
-      <text x="140" y="171" text-anchor="middle" fill="#ffffff" font-family="DM Sans, Inter, sans-serif" font-weight="800" font-size="11" letter-spacing="1.6">ALL 15 CLEARED</text>
-      <text x="140" y="205" text-anchor="middle" fill="#111115" font-family="DM Sans, Inter, sans-serif" font-weight="800" font-size="25" letter-spacing="-0.6">Treasure</text>
-      <text x="140" y="227" text-anchor="middle" fill="#16a34a" font-family="Inter, sans-serif" font-weight="900" font-size="13" letter-spacing="2.2">FOUND</text>
+      <!-- Flipper arms behind the left & right board edges -->
+      <path d="M96 170 C62 164 34 176 28 198 C25 212 36 222 50 218 L66 202 Z" fill="#181b22" stroke="#090a0d" stroke-width="3.8" stroke-linejoin="round"/>
+      <path d="M224 170 C258 164 286 176 292 198 C295 212 284 222 270 218 L254 202 Z" fill="#181b22" stroke="#090a0d" stroke-width="3.8" stroke-linejoin="round"/>
+      <!-- Crisp drop shadow & wide white signboard (x=44..276 -> 232px wide!) -->
+      <rect x="44" y="154" width="232" height="96" rx="16" fill="rgba(17,17,21,0.12)"/>
+      <rect x="44" y="149" width="232" height="96" rx="16" fill="#ffffff" stroke="#111115" stroke-width="4"/>
+      <!-- Inner safe-padded text area (x=66..254 -> 188px clear!) -->
+      <rect x="66" y="160" width="188" height="22" rx="11" fill="#ee0000"/>
+      <text x="160" y="175" text-anchor="middle" fill="#ffffff" font-family="DM Sans, Inter, sans-serif" font-weight="800" font-size="10.2" letter-spacing="1.4">ALL 15 CLEARED</text>
+      <text x="160" y="210" text-anchor="middle" fill="#111115" font-family="DM Sans, Inter, sans-serif" font-weight="800" font-size="24" letter-spacing="-0.5">Treasure</text>
+      <text x="160" y="232" text-anchor="middle" fill="#16a34a" font-family="Inter, sans-serif" font-weight="900" font-size="12.5" letter-spacing="2.2">FOUND</text>
+      <!-- Tiny curved penguin thumbs gripping ONLY the far outer border (x=36..54 and x=266..284 — ZERO text overlap!) -->
+      <rect x="33" y="186" width="20" height="28" rx="10" fill="#181b22" stroke="#090a0d" stroke-width="3.4"/>
+      <rect x="267" y="186" width="20" height="28" rx="10" fill="#181b22" stroke="#090a0d" stroke-width="3.4"/>
+      <path d="M40 194 L40 206" stroke="#3f4656" stroke-width="2" stroke-linecap="round" opacity="0.55"/>
+      <path d="M280 194 L280 206" stroke="#3f4656" stroke-width="2" stroke-linecap="round" opacity="0.55"/>
     </g>
-    <!-- Both dark flippers gripping the left & right edges of the sign! -->
-    <path d="M84 166 C60 162 34 176 30 198 C28 212 38 220 50 214 C60 209 64 196 66 186 Z" fill="#181b22" stroke="#090a0d" stroke-width="3.8" stroke-linejoin="round"/>
-    <path d="M196 166 C220 162 246 176 250 198 C252 212 242 220 230 214 C220 209 216 196 214 186 Z" fill="#181b22" stroke="#090a0d" stroke-width="3.8" stroke-linejoin="round"/>
   </svg>
 </div><h2>All 15 locations cleared</h2><p>You scored ${me.pts} points. Report to the organisers now.</p>`;
   const L=LOCS[place()],n=me.done+1;
@@ -11600,47 +11674,64 @@ addEventListener('keydown', (e) => {
     <span class="tag">${me.half?q.p/2:q.p} points${q.o?' · 1 attempt':''}</span><div class="guard"><p class="q">${esc(q.q)}</p>${q.img?`<img class="qimg" alt="" src="${esc(q.img)}">`:''}</div><div class="clock"><div><i id="fill"></i></div><span id="secs"></span></div>
     ${q.o?q.o.map((o,i)=>`<button class="opt" data-opt="${i}" ${wait>0?'disabled':''}>${esc(o)}</button>`).join(''):`<form id="word"><input id="ans" aria-label="Your answer" placeholder="Type your answer" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"><button class="go" ${wait>0?'disabled':''}>Check answer</button></form>`}<p class="err" id="err" role="alert"></p><button type="button" class="skip-btn" data-act="skip">Skip the Question</button>`}
   return `<div class="tux-sign-stage" role="status" aria-label="RED HAT DAY 2026 Checkpoint ${me.done} CLEARED">
-  <svg class="tux-sign-svg" viewBox="0 0 280 280" fill="none" aria-hidden="true">
-    <ellipse cx="140" cy="264" rx="74" ry="11" fill="rgba(17,17,21,0.14)"/>
-    <!-- Orange webbed penguin feet -->
-    <path d="M122 238 C108 239 89 245 84 255 C82 261 88 266 96 264 C101 268 110 269 116 265 C124 268 134 266 135 258 C136 249 132 239 122 238 Z" fill="#f59e0b" stroke="#4c2305" stroke-width="3" stroke-linejoin="round"/>
-    <path d="M158 238 C172 239 191 245 196 255 C198 261 192 266 184 264 C179 268 170 269 164 265 C156 268 146 266 145 258 C144 249 148 239 158 238 Z" fill="#f59e0b" stroke="#4c2305" stroke-width="3" stroke-linejoin="round"/>
+  <span class="tux-radar-ring r1" aria-hidden="true"></span>
+  <span class="tux-radar-ring r2" aria-hidden="true"></span>
+  <svg class="tux-sign-svg" viewBox="0 0 320 296" fill="none" aria-hidden="true">
+    <!-- Floating Red Hat Treasure Hunt sparkles & map diamonds -->
+    <g class="tux-sparkles">
+      <path class="tk-s s1" d="M46 56 L50 66 L60 70 L50 74 L46 84 L42 74 L32 70 L42 66 Z" fill="#ffd24d"/>
+      <path class="tk-s s2" d="M272 50 L276 60 L286 64 L276 68 L272 78 L268 68 L258 64 L268 60 Z" fill="#ee0000"/>
+      <path class="tk-s s3" d="M24 128 L27 135 L34 138 L27 141 L24 148 L21 141 L14 138 L21 135 Z" fill="#16a34a"/>
+      <path class="tk-s s4" d="M294 120 L297 127 L304 130 L297 133 L294 140 L291 133 L284 130 L291 127 Z" fill="#ffd24d"/>
+      <circle class="tk-s s5" cx="72" cy="36" r="4.5" fill="#ee0000"/>
+      <circle class="tk-s s6" cx="246" cy="32" r="4" fill="#f59e0b"/>
+      <rect class="tk-s s7" x="34" y="252" width="8" height="8" rx="2" transform="rotate(45 38 256)" fill="#ee0000"/>
+      <rect class="tk-s s8" x="278" y="246" width="8" height="8" rx="2" transform="rotate(45 282 250)" fill="#16a34a"/>
+    </g>
+    <!-- Soft floor shadow -->
+    <ellipse cx="160" cy="274" rx="76" ry="11" fill="rgba(17,17,21,0.14)"/>
+    <!-- Orange webbed penguin feet (happy alternating tap!) -->
+    <path class="tux-foot-l" d="M142 246 C128 247 109 253 104 263 C102 269 108 274 116 272 C121 276 130 277 136 273 C144 276 154 274 155 266 C156 257 152 247 142 246 Z" fill="#f59e0b" stroke="#4c2305" stroke-width="3" stroke-linejoin="round"/>
+    <path class="tux-foot-r" d="M178 246 C192 247 211 253 216 263 C218 269 212 274 204 272 C199 276 190 277 184 273 C176 276 166 274 165 266 C164 257 168 247 178 246 Z" fill="#f59e0b" stroke="#4c2305" stroke-width="3" stroke-linejoin="round"/>
     <!-- Rounded plump penguin torso -->
-    <path d="M140 112 C100 112 78 144 74 190 C70 228 90 254 140 254 C190 254 210 228 206 190 C202 144 180 112 140 112 Z" fill="#181b22" stroke="#090a0d" stroke-width="4.2" stroke-linejoin="round"/>
-    <path d="M140 124 C118 124 102 150 100 192 C98 224 114 244 140 244 C166 244 182 224 180 192 C178 150 162 124 140 124 Z" fill="#f4f6fb"/>
+    <path d="M160 116 C118 116 96 148 92 196 C88 236 108 262 160 262 C212 262 232 236 228 196 C224 148 202 116 160 116 Z" fill="#181b22" stroke="#090a0d" stroke-width="4.2" stroke-linejoin="round"/>
+    <path d="M160 128 C138 128 122 156 120 198 C118 232 134 252 160 252 C186 252 202 232 200 198 C198 156 182 128 160 128 Z" fill="#f4f6fb"/>
     <!-- Head (exact plump finalized Tux silhouette, no gloss reflection!) -->
     <g class="tux-sign-head">
-      <path d="M140 14 C101 14 80 40 80 73 C80 85 74 96 79 110 C85 127 106 142 140 142 C174 142 195 127 201 110 C206 96 200 85 200 73 C200 40 179 14 140 14 Z" fill="#181b22" stroke="#090a0d" stroke-width="4.2" stroke-linejoin="round"/>
-      <path d="M140 65 C130 50 114 47 102 57 C92 65 91 81 96 93 C88 101 88 114 99 124 C112 134 126 138 140 138 C154 138 168 134 181 124 C192 114 192 101 184 93 C189 81 188 65 178 57 C166 47 150 50 140 65 Z" fill="#ffffff"/>
-      <!-- Rosy cheeks -->
-      <ellipse cx="102" cy="106" rx="8" ry="4.8" fill="#ff5e78" opacity="0.42"/>
-      <ellipse cx="178" cy="106" rx="8" ry="4.8" fill="#ff5e78" opacity="0.42"/>
-      <!-- Happy smiling crescent eyes -->
-      <path d="M107 84 Q120 69 133 84" stroke="#0d0f14" stroke-width="5" stroke-linecap="round" fill="none"/>
-      <path d="M147 84 Q160 69 173 84" stroke="#0d0f14" stroke-width="5" stroke-linecap="round" fill="none"/>
-      <!-- Cheerfully lifted eyebrows -->
-      <path d="M102 60 Q117 52 132 59" stroke="#0d0f14" stroke-width="4.6" stroke-linecap="round" fill="none"/>
-      <path d="M148 59 Q163 52 178 60" stroke="#0d0f14" stroke-width="4.6" stroke-linecap="round" fill="none"/>
-      <!-- Smiling orange beak -->
-      <path d="M117 105 Q140 124 163 105 Q140 111 117 105 Z" fill="#5e1b18"/>
-      <path d="M112 104 Q140 128 168 104 Q140 119 112 104 Z" fill="#d97706" stroke="#4c2305" stroke-width="2.6" stroke-linejoin="round"/>
-      <path d="M110 104 Q128 95 140 87 Q152 95 170 104 Q154 109 140 109 Q126 109 110 104 Z" fill="#f59e0b" stroke="#4c2305" stroke-width="2.6" stroke-linejoin="round"/>
-      <path d="M140 90 L137 102" stroke="#fff3c4" stroke-width="2.6" stroke-linecap="round" opacity="0.72"/>
-      <ellipse cx="134.5" cy="97" rx="1.4" ry="2" transform="rotate(-14 134.5 97)" fill="#5c2805"/>
-      <ellipse cx="145.5" cy="97" rx="1.4" ry="2" transform="rotate(14 145.5 97)" fill="#5c2805"/>
+      <path d="M160 16 C121 16 100 42 100 75 C100 87 94 98 99 112 C105 129 126 144 160 144 C194 144 215 129 221 112 C226 98 220 87 220 75 C220 42 199 16 160 16 Z" fill="#181b22" stroke="#090a0d" stroke-width="4.2" stroke-linejoin="round"/>
+      <path d="M160 67 C150 52 134 49 122 59 C112 67 111 83 116 95 C108 103 108 116 119 126 C132 136 146 140 160 140 C174 140 188 136 201 126 C212 116 212 103 204 95 C209 83 208 67 198 59 C186 49 170 52 160 67 Z" fill="#ffffff"/>
+      <ellipse cx="122" cy="108" rx="8" ry="4.8" fill="#ff5e78" opacity="0.44"/>
+      <ellipse cx="198" cy="108" rx="8" ry="4.8" fill="#ff5e78" opacity="0.44"/>
+      <path d="M127 86 Q140 71 153 86" stroke="#0d0f14" stroke-width="5" stroke-linecap="round" fill="none"/>
+      <path d="M167 86 Q180 71 193 86" stroke="#0d0f14" stroke-width="5" stroke-linecap="round" fill="none"/>
+      <path d="M122 62 Q137 54 152 61" stroke="#0d0f14" stroke-width="4.6" stroke-linecap="round" fill="none"/>
+      <path d="M168 61 Q183 54 198 62" stroke="#0d0f14" stroke-width="4.6" stroke-linecap="round" fill="none"/>
+      <path d="M137 107 Q160 126 183 107 Q160 113 137 107 Z" fill="#5e1b18"/>
+      <path d="M132 106 Q160 130 188 106 Q160 121 132 106 Z" fill="#d97706" stroke="#4c2305" stroke-width="2.6" stroke-linejoin="round"/>
+      <path d="M130 106 Q148 97 160 89 Q172 97 190 106 Q174 111 160 111 Q146 111 130 106 Z" fill="#f59e0b" stroke="#4c2305" stroke-width="2.6" stroke-linejoin="round"/>
+      <path d="M160 92 L157 104" stroke="#fff3c4" stroke-width="2.6" stroke-linecap="round" opacity="0.72"/>
+      <ellipse cx="154.5" cy="99" rx="1.4" ry="2" transform="rotate(-14 154.5 99)" fill="#5c2805"/>
+      <ellipse cx="165.5" cy="99" rx="1.4" ry="2" transform="rotate(14 165.5 99)" fill="#5c2805"/>
     </g>
-    <!-- Signboard held cleanly in front of chest -->
+    <!-- Wide signboard + flippers moving TOGETHER as one solid unit! -->
     <g class="tux-sign-board">
-      <rect x="44" y="148" width="192" height="92" rx="16" fill="rgba(17,17,21,0.12)" transform="translate(0 5)"/>
-      <rect x="42" y="146" width="196" height="94" rx="16" fill="#ffffff" stroke="#111115" stroke-width="4"/>
-      <rect x="52" y="156" width="176" height="22" rx="9" fill="#ee0000"/>
-      <text x="140" y="171" text-anchor="middle" fill="#ffffff" font-family="DM Sans, Inter, sans-serif" font-weight="800" font-size="11" letter-spacing="1.6">RED HAT DAY 2026</text>
-      <text x="140" y="205" text-anchor="middle" fill="#111115" font-family="DM Sans, Inter, sans-serif" font-weight="800" font-size="25" letter-spacing="-0.6">Checkpoint ${me.done}</text>
-      <text x="140" y="227" text-anchor="middle" fill="#16a34a" font-family="Inter, sans-serif" font-weight="900" font-size="13" letter-spacing="2.2">CLEARED</text>
+      <!-- Flipper arms behind the left & right board edges -->
+      <path d="M96 170 C62 164 34 176 28 198 C25 212 36 222 50 218 L66 202 Z" fill="#181b22" stroke="#090a0d" stroke-width="3.8" stroke-linejoin="round"/>
+      <path d="M224 170 C258 164 286 176 292 198 C295 212 284 222 270 218 L254 202 Z" fill="#181b22" stroke="#090a0d" stroke-width="3.8" stroke-linejoin="round"/>
+      <!-- Crisp drop shadow & wide white signboard (x=44..276 -> 232px wide!) -->
+      <rect x="44" y="154" width="232" height="96" rx="16" fill="rgba(17,17,21,0.12)"/>
+      <rect x="44" y="149" width="232" height="96" rx="16" fill="#ffffff" stroke="#111115" stroke-width="4"/>
+      <!-- Inner safe-padded text area (x=66..254 -> 188px clear!) -->
+      <rect x="66" y="160" width="188" height="22" rx="11" fill="#ee0000"/>
+      <text x="160" y="175" text-anchor="middle" fill="#ffffff" font-family="DM Sans, Inter, sans-serif" font-weight="800" font-size="10.2" letter-spacing="1.4">RED HAT DAY 2026</text>
+      <text x="160" y="210" text-anchor="middle" fill="#111115" font-family="DM Sans, Inter, sans-serif" font-weight="800" font-size="24" letter-spacing="-0.5">Checkpoint ${me.done}</text>
+      <text x="160" y="232" text-anchor="middle" fill="#16a34a" font-family="Inter, sans-serif" font-weight="900" font-size="12.5" letter-spacing="2.2">CLEARED</text>
+      <!-- Tiny curved penguin thumbs gripping ONLY the far outer border (x=36..54 and x=266..284 — ZERO text overlap!) -->
+      <rect x="33" y="186" width="20" height="28" rx="10" fill="#181b22" stroke="#090a0d" stroke-width="3.4"/>
+      <rect x="267" y="186" width="20" height="28" rx="10" fill="#181b22" stroke="#090a0d" stroke-width="3.4"/>
+      <path d="M40 194 L40 206" stroke="#3f4656" stroke-width="2" stroke-linecap="round" opacity="0.55"/>
+      <path d="M280 194 L280 206" stroke="#3f4656" stroke-width="2" stroke-linecap="round" opacity="0.55"/>
     </g>
-    <!-- Both dark flippers gripping the left & right edges of the sign! -->
-    <path d="M84 166 C60 162 34 176 30 198 C28 212 38 220 50 214 C60 209 64 196 66 186 Z" fill="#181b22" stroke="#090a0d" stroke-width="3.8" stroke-linejoin="round"/>
-    <path d="M196 166 C220 162 246 176 250 198 C252 212 242 220 230 214 C220 209 216 196 214 186 Z" fill="#181b22" stroke="#090a0d" stroke-width="3.8" stroke-linejoin="round"/>
   </svg>
 </div><button class="go" data-act="next">Get the next clue</button>`}
 const CUP=`<svg class="cup" viewBox="0 0 200 220" role="img" aria-label="First place trophy"><defs><linearGradient id="au" x1="0" x2="1"><stop offset="0" stop-color="#b97a00"/><stop offset=".35" stop-color="#ffe58a"/><stop offset=".6" stop-color="#f5b301"/><stop offset="1" stop-color="#8f5b00"/></linearGradient><clipPath id="bowl"><path d="M48 18H152V70C152 108 130 132 100 132S48 108 48 70Z"/></clipPath></defs>
