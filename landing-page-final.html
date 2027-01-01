@@ -2108,10 +2108,18 @@
       let docked = true;
       let dragging = false;
       let curX = 0, curY = 0;
+      let curAngle = DOCK_ANGLE, curScale = 1;
       let grabStartX = 0, grabStartY = 0;
       let baseX = 0, baseY = 0;
       let homeCenter = null, zoneRect = null, revealRect = null;
       let dragRaf = null;
+      let peekRaf = null;
+      const prefersReduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const easeInOutCubic = (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+      function cancelPeek() {
+        if (peekRaf) { cancelAnimationFrame(peekRaf); peekRaf = null; }
+      }
 
       function measureRects() {
         const sRect = stand.getBoundingClientRect();
@@ -2124,6 +2132,8 @@
       }
 
       function applyPose(x, y, angleDeg, scale) {
+        curAngle = angleDeg;
+        curScale = scale;
         mashal.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) rotate(${angleDeg.toFixed(1)}deg) scale(${scale})`;
         mashal.style.setProperty('--flame-counter', `${(-angleDeg * 0.72).toFixed(1)}deg`);
       }
@@ -2154,6 +2164,7 @@
       }
 
       function dockInStand() {
+        cancelPeek();
         docked = true;
         curX = 0;
         curY = 0;
@@ -2165,6 +2176,72 @@
         glow.style.opacity = '0';
         reveal.style.setProperty('--fx', '-999px');
         reveal.style.setProperty('--fy', '-999px');
+      }
+
+      // Smooth tap-to-peek hint: glides slightly out toward clue, holds ~1s, glides smoothly back (zero teleport!)
+      function playTapPeek() {
+        if (prefersReduced) return;
+        cancelPeek();
+        measureRects();
+        mashal.classList.remove('is-smooth');
+
+        const startX = curX, startY = curY, startA = curAngle, startS = curScale;
+        const stackedMobile = zoneRect.top > homeCenter.y + 40;
+        const targetX = stackedMobile
+          ? Math.min(54, Math.max(22, (zoneRect.left + zoneRect.width * 0.25) - homeCenter.x))
+          : Math.min(138, Math.max(88, (zoneRect.left - homeCenter.x) + 46));
+        const targetY = stackedMobile
+          ? Math.min(126, Math.max(84, (zoneRect.top - homeCenter.y) + 54))
+          : -10;
+
+        const OUT_MS = 380;
+        const HOLD_MS = 1000;
+        const BACK_MS = 440;
+        const TOTAL = OUT_MS + HOLD_MS + BACK_MS;
+        const t0 = performance.now();
+
+        const step = (now) => {
+          const t = now - t0;
+          if (t >= TOTAL) {
+            peekRaf = null;
+            dockInStand();
+            return;
+          }
+
+          let x, y, a, s;
+          if (t < OUT_MS) {
+            const e = easeInOutCubic(t / OUT_MS);
+            x = startX + (targetX - startX) * e;
+            y = startY + (targetY - startY) * e;
+            a = startA + (HOLD_ANGLE - startA) * e;
+            s = startS + (1.07 - startS) * e;
+          } else if (t < OUT_MS + HOLD_MS) {
+            const u = (t - OUT_MS) / HOLD_MS;
+            const drift = Math.sin(u * Math.PI * 2) * 5;
+            x = targetX + (stackedMobile ? drift * 1.4 : drift);
+            y = targetY + Math.sin(u * Math.PI) * -4;
+            a = HOLD_ANGLE + Math.sin(u * Math.PI * 2) * 2.5;
+            s = 1.07;
+          } else {
+            const e = easeInOutCubic((t - OUT_MS - HOLD_MS) / BACK_MS);
+            x = targetX * (1 - e);
+            y = targetY * (1 - e);
+            a = HOLD_ANGLE + (DOCK_ANGLE - HOLD_ANGLE) * e;
+            s = 1.07 + (1 - 1.07) * e;
+          }
+
+          curX = x;
+          curY = y;
+          const dist = Math.hypot(x, y);
+          docked = dist <= 22;
+          if (wallGlow) wallGlow.style.opacity = docked ? '1' : '0.28';
+          stand.classList.remove('stand-ready');
+          applyPose(x, y, a, s);
+          updateSpotlight(x, y, a, s);
+
+          peekRaf = requestAnimationFrame(step);
+        };
+        peekRaf = requestAnimationFrame(step);
       }
 
       function updateDragFrame() {
@@ -2187,6 +2264,7 @@
       function onStart(e) {
         if (e.button !== undefined && e.button !== 0) return;
         e.preventDefault();
+        cancelPeek();
         dragging = true;
         mashal.classList.remove('is-smooth');
         mashal.classList.add('is-dragging');
@@ -2207,11 +2285,17 @@
         if (!dragRaf) dragRaf = requestAnimationFrame(updateDragFrame);
       }
 
-      function onEnd() {
+      function onEnd(e) {
         if (!dragging) return;
         dragging = false;
         if (dragRaf) { cancelAnimationFrame(dragRaf); dragRaf = null; }
         mashal.classList.remove('is-dragging');
+
+        const movedDist = Math.hypot(curX - baseX, curY - baseY);
+        if (e && e.type === 'pointerup' && movedDist < 12) {
+          playTapPeek();
+          return;
+        }
         // Always glide the lamp smoothly back to its wall stand when released
         mashal.classList.add('is-smooth');
         void mashal.offsetWidth;
@@ -2222,7 +2306,14 @@
       window.addEventListener('pointermove', onMove, { passive: true });
       window.addEventListener('pointerup', onEnd);
       window.addEventListener('pointercancel', onEnd);
-      window.addEventListener('blur', onEnd);
+      window.addEventListener('blur', () => {
+        if (dragging) {
+          dragging = false;
+          if (dragRaf) { cancelAnimationFrame(dragRaf); dragRaf = null; }
+          mashal.classList.remove('is-dragging');
+        }
+        if (peekRaf || !docked) dockInStand();
+      });
       window.addEventListener('resize', () => {
         if (!docked) {
           measureRects();
