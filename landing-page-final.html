@@ -803,24 +803,24 @@
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
     }
     .lh-accent-bar {
-      height: 2px;
+      height: 4px;
       width: 100%;
-      background: linear-gradient(90deg, #ee0000 0%, #ee0000 28%, #1c1d24 28%, #1c1d24 100%);
+      background: #ee0000;
     }
     .lh-inner {
       max-width: 1360px;
       margin: 0 auto;
-      padding: 0 1.5rem;
-      height: 64px;
+      padding: 0 1.25rem;
+      height: 62px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 1.5rem;
+      gap: 1.25rem;
     }
     .lh-brand {
       display: inline-flex;
       align-items: center;
-      gap: 0.72rem;
+      gap: 10px;
       text-decoration: none;
       color: #f4f4f5;
       flex-shrink: 0;
@@ -829,28 +829,38 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 32px;
-      height: 24px;
+      width: 36px;
+      height: 25px;
       flex-shrink: 0;
+    }
+    .lh-brand-mark svg {
+      display: block;
+      width: 36px;
+      height: 25px;
     }
     .lh-brand-stack {
       display: flex;
       flex-direction: column;
       line-height: 1;
-      gap: 4px;
+      gap: 2px;
     }
     .lh-brand-parent {
-      font-size: 0.64rem;
-      font-weight: 600;
-      letter-spacing: 0.1em;
+      font-family: 'DM Sans', 'Inter', system-ui, sans-serif;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
       text-transform: uppercase;
-      color: #8b8b96;
+      color: #a1a1aa;
+      line-height: 1;
     }
     .lh-brand-title {
-      font-size: 1.24rem;
+      font-family: 'DM Sans', 'Inter', system-ui, sans-serif;
+      font-size: 18px;
       font-weight: 800;
-      letter-spacing: -0.03em;
+      letter-spacing: -0.025em;
+      line-height: 1.1;
       color: #f4f4f5;
+      white-space: nowrap;
     }
     .lh-brand-title .dot { color: #ee0000; }
     .lh-nav {
@@ -1028,9 +1038,9 @@
       letter-spacing: 0.01em;
     }
     @media (max-width: 720px) {
-      .lh-inner { padding: 0 1rem; height: 60px; }
+      .lh-inner { padding: 0 1rem; height: 62px; }
       .lh-nav { gap: 1rem; }
-      .lh-brand-title { font-size: 1.08rem; }
+      .lh-brand-title { font-size: 18px; }
       .footer-main-inner { padding: 2rem 1rem 4.8rem; }
       .footer-hat-stage { right: -18px; bottom: -16px; width: 215px; }
       .footer-bottom { padding: 0.9rem 1rem; }
@@ -1127,12 +1137,12 @@
     }
 
     @media (max-width: 560px) {
-      .lh-inner { padding: 0 0.85rem; height: 56px; gap: 0.55rem; }
-      .lh-brand { gap: 0.48rem; }
-      .lh-brand-mark, .lh-brand-mark svg { width: 26px; height: 19px; }
+      .lh-inner { padding: 0 1rem; height: 62px; gap: 0.75rem; }
+      .lh-brand { gap: 10px; }
+      .lh-brand-mark, .lh-brand-mark svg { width: 36px; height: 25px; }
       .lh-brand-stack { gap: 2px; }
-      .lh-brand-parent { font-size: 0.54rem; letter-spacing: 0.08em; }
-      .lh-brand-title { font-size: 0.94rem; }
+      .lh-brand-parent { font-size: 10px; letter-spacing: 0.14em; }
+      .lh-brand-title { font-size: 18px; }
       .lh-nav { gap: 0.7rem; }
       .lh-nav-link { font-size: 0.78rem; padding: 0.35rem 0.04rem; gap: 0.24rem; }
       .lh-dropdown { min-width: 168px; top: calc(100% + 8px); }
@@ -1163,14 +1173,14 @@
     <div class="lh-inner">
       <a href="#top" data-scroll-to="#top" class="lh-brand" aria-label="Red Hat Treasure Hunt">
         <span class="lh-brand-mark" aria-hidden="true">
-          <svg width="32" height="23" viewBox="0 0 320 220">
+          <svg width="36" height="25" viewBox="0 0 320 220">
             <path d="M87 79 C56 80, 30 88, 26 102 C20 136, 82 174, 174 180 C248 185, 298 160, 294 130 C290 108, 260 100, 240 98 L87 79 Z" fill="#EE0000"/>
             <path d="M80 100 L99 46 C104 32, 118 26, 134 31 C144 34, 150 40, 158 35 C168 28, 180 26, 198 32 C216 38, 228 47, 232 62 L244 118 C166 142, 100 128, 80 100 Z" fill="#EE0000"/>
             <path d="M87 80 C106 106, 168 122, 240 99 L244 118 C166 142, 100 128, 80 100 Z" fill="#08080a"/>
           </svg>
         </span>
         <span class="lh-brand-stack">
-          <span class="lh-brand-parent">Red Hat</span>
+          <span class="lh-brand-parent">RED HAT</span>
           <span class="lh-brand-title">Treasure Hunt<span class="dot">.</span></span>
         </span>
       </a>

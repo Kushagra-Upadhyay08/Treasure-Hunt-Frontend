@@ -913,9 +913,10 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const prefersReduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const ROLE_CREDS = {
-  admin: { pass: '1234', dest: './Admin%20page.html', label: 'Admin' },
-  user:  { pass: '1234', dest: './team-app.html',     label: 'User',  teamId: 'RH-2026-0001' },
-  user2: { pass: '1234', dest: './team-app.html',     label: 'User2', teamId: 'RH-2026-0002', fresh: true }
+  admin: { pass: '1234', dest: './Admin%20page.html',    label: 'Admin' },
+  user:  { pass: '1234', dest: './team-app.html',        label: 'User',      teamId: 'RH-2026-0001' },
+  user2: { pass: '1234', dest: './team-app.html',        label: 'User2',     teamId: 'RH-2026-0002', fresh: true },
+  vol:   { pass: '1234', dest: './volunteer-app.html',   label: 'Volunteer' }
 };
 
 const loginStage = $('loginStage');
@@ -1351,9 +1352,18 @@ async function playTreasureUnlock(user, pass, roleKey) {
   const target = ROLE_CREDS[roleKey] || ROLE_CREDS.user;
   const finishRedirect = () => {
     if (roleKey === 'admin') {
-      try { localStorage.setItem('rhth-admin-user', user.trim() || 'admin'); } catch (err) {}
+      try {
+        sessionStorage.removeItem('rhth-role');
+        localStorage.setItem('rhth-admin-user', user.trim() || 'admin');
+      } catch (err) {}
+    } else if (roleKey === 'vol') {
+      try {
+        sessionStorage.removeItem('rhth-in');
+        sessionStorage.setItem('rhth-role', 'volunteer');
+      } catch (err) {}
     } else if (roleKey === 'user' || roleKey === 'user2') {
       try {
+        sessionStorage.removeItem('rhth-role');
         const tid = target.teamId || 'RH-2026-0001';
         if (target.fresh) {
           const freshSession = { id: tid, done: 0, pts: 0, stage: 'sealed', env: true, q: 0, lock: 0, t0: 0, leaves: 0, qLeaves: 0, half: false };

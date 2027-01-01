@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#14141a">
 <title>Treasure Hunt — Player App</title>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;700&family=Fraunces:opsz,wght@9..144,500;9..144,700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;600;700;800&family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 *,*::before,*::after{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -92,6 +92,115 @@ html,body{margin:0;background:#08080a;min-height:100dvh;overflow-x:clip}
 #playerView .guard{touch-action:auto;cursor:default}#playerView .guard .q,#playerView .guard .qimg{filter:none}
 #playerView .pulse{position:relative;height:150px;display:grid;place-items:center}#playerView .pulse .logo{width:84px;height:84px;border-radius:22px;animation:knock .7s ease-out}#playerView .pulse i{position:absolute;width:88px;height:88px;border-radius:50%;border:2px solid #e00;opacity:0;animation:ring 2.1s ease-out infinite}#playerView .pulse i:nth-child(2){animation-delay:.7s}#playerView .pulse i:nth-child(3){animation-delay:1.4s}
 @keyframes ring{0%{transform:scale(.8);opacity:.9}100%{transform:scale(1.9);opacity:0}}@keyframes knock{0%{transform:scale(.4)}45%{transform:scale(1.15) rotate(-8deg)}65%{transform:rotate(6deg)}100%{transform:none}}
+
+
+  /* ===== Uniform Header, Red Hat Logo, Typography & Option 06 Footer (#playerView) ===== */
+  #playerView {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+  }
+  #playerView header {
+    background: #ffffff;
+    color: #111115;
+    border-bottom: 1px solid #e4e4e7;
+    border-top: 0;
+    padding: 0;
+  }
+  #playerView header:before {
+    content: "";
+    display: block;
+    height: 4px;
+    width: 100%;
+    background: #ee0000;
+  }
+  #playerView header .bar {
+    max-width: 520px;
+    margin: 0 auto;
+    height: 62px;
+    padding: env(safe-area-inset-top) max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  #playerView header .pv-brand-hat {
+    width: 36px;
+    height: 25px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+  }
+  #playerView header .pv-brand-hat svg {
+    display: block;
+    width: 36px;
+    height: 25px;
+  }
+  #playerView header .brand {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    line-height: 1;
+  }
+  #playerView header .brand small {
+    display: block;
+    font-family: 'DM Sans', 'Inter', system-ui, sans-serif;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #62626c;
+    line-height: 1;
+  }
+  #playerView header .brand b {
+    display: block;
+    font-family: 'DM Sans', 'Inter', system-ui, sans-serif;
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    color: #111115;
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+  #playerView header .brand b i { color: #ee0000; font-style: normal; }
+  #playerView main {
+    flex: 1 0 auto;
+    width: 100%;
+    padding-bottom: 24px;
+  }
+  #playerView footer.site-footer {
+    position: relative;
+    width: 100%;
+    background: #08080a;
+    color: #f4f4f5;
+    border-top: 1px solid #1c1d24;
+    font-family: 'Inter', 'DM Sans', system-ui, sans-serif;
+    padding: 0 !important;
+    text-align: left !important;
+    margin-top: auto;
+    flex: none;
+  }
+  #playerView .footer-main { position: relative; overflow: hidden; background: #08080a; }
+  #playerView .footer-main-inner {
+    position: relative; z-index: 2; max-width: 1360px; margin: 0 auto;
+    padding: 2rem 1.25rem 3.2rem; display: flex; align-items: center; justify-content: flex-start;
+  }
+  #playerView .footer-stack { display: flex; flex-direction: column; gap: 0.42rem; padding-left: 0.9rem; border-left: 2px solid #ee0000; }
+  #playerView .footer-brand-title { margin: 0; font-size: clamp(0.95rem, 1.45vw, 1.15rem); font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; line-height: 1.2; color: #f4f4f5; }
+  #playerView .footer-brand-title .accent { color: #ee0000; }
+  #playerView .footer-brand-sub { margin: 0; font-size: 0.82rem; font-weight: 500; letter-spacing: 0.01em; color: #9e9fa9; line-height: 1.3; }
+  #playerView .footer-hat-stage {
+    position: absolute; right: -14px; bottom: -14px; width: clamp(170px, 24vw, 310px);
+    line-height: 0; transform: rotate(-7deg); transform-origin: center bottom; pointer-events: none; user-select: none; z-index: 1;
+  }
+  #playerView .footer-hat-svg { display: block; width: 100%; height: auto; }
+  #playerView .footer-bottom {
+    background: #08080a; border-top: 1px solid #1c1d24;
+    padding: 0.82rem 1rem calc(80px + env(safe-area-inset-bottom)); text-align: center;
+  }
+  #playerView .footer-copy { margin: 0; font-size: 0.75rem; font-weight: 500; color: #7c7e88; letter-spacing: 0.01em; }
 
 #playerView #logout{display:inline-flex;align-items:center;gap:7px;width:auto;min-height:36px;margin:0;padding:0 11px;border-radius:9px;border:1px solid rgba(255,255,255,.16);background:#1d1d26;color:#fff;font:700 12.5px 'DM Sans',sans-serif;cursor:pointer;flex:none}
 #playerView #logout:hover{border-color:#ee0000;background:#261417}
@@ -571,10 +680,42 @@ html,body{margin:0;background:#08080a;min-height:100dvh;overflow-x:clip}
 </head>
 <body>
 <div id="landingView" hidden></div>
-<div id="playerView"><header><div class="bar"><span class="logo" role="img" aria-label="Red Hat logo"></span><div class="brand"><small>RED HAT</small><b>Treasure Hunt<i>.</i></b></div><button id="logout" hidden aria-label="Sign out"><span class="pv-door" aria-hidden="true"><span class="pv-door-leaf"><span class="pv-door-knob"></span></span></span><span>Sign out</span></button></div>
+<div id="playerView"><header><div class="bar"><span class="pv-brand-hat" aria-hidden="true"><svg width="36" height="25" viewBox="0 0 320 220" aria-hidden="true"><path d="M87 79 C56 80, 30 88, 26 102 C20 136, 82 174, 174 180 C248 185, 298 160, 294 130 C290 108, 260 100, 240 98 L87 79 Z" fill="#EE0000"/><path d="M80 100 L99 46 C104 32, 118 26, 134 31 C144 34, 150 40, 158 35 C168 28, 180 26, 198 32 C216 38, 228 47, 232 62 L244 118 C166 142, 100 128, 80 100 Z" fill="#EE0000"/><path d="M87 80 C106 106, 168 122, 240 99 L244 118 C166 142, 100 128, 80 100 Z" fill="#111115"/></svg></span><div class="brand"><small>RED HAT</small><b>Treasure Hunt<i>.</i></b></div><button id="logout" hidden aria-label="Sign out"><span class="pv-door" aria-hidden="true"><span class="pv-door-leaf"><span class="pv-door-knob"></span></span></span><span>Sign out</span></button></div>
 <div class="team" id="strip"><div class="in"><div class="who" id="who"></div><div class="score" id="score"></div></div><div class="path" id="path" aria-hidden="true"></div></div></header>
 <main id="screen"></main>
-<footer><span class="hat" aria-hidden="true"></span><p class="ft">CHARUSAT <b>RED HAT</b></p><p>Open Source Committee</p><!-- add the event year here if needed --></footer>
+<footer class="site-footer" aria-label="Site footer">
+    <div class="footer-main">
+      <div class="footer-hat-stage" aria-hidden="true">
+        <svg class="footer-hat-svg" viewBox="16 18 288 128" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="uhf_play_fill" x1="160" y1="26" x2="160" y2="146" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#c90e0e" />
+              <stop offset="100%" stop-color="#750606" />
+            </linearGradient>
+            <clipPath id="uhf_play_clip">
+              <rect x="0" y="0" width="320" height="146" />
+            </clipPath>
+          </defs>
+          <g clip-path="url(#uhf_play_clip)">
+            <path d="M87 79 C56 80, 30 88, 26 102 C20 136, 82 174, 174 180 C248 185, 298 160, 294 130 C290 108, 260 100, 240 98 L87 79 Z" fill="url(#uhf_play_fill)" stroke="#ee0000" stroke-opacity="0.7" stroke-width="1.6" stroke-linejoin="round" />
+            <path d="M80 100 L99 46 C104 32, 118 26, 134 31 C144 34, 150 40, 158 35 C168 28, 180 26, 198 32 C216 38, 228 47, 232 62 L244 118 C166 142, 100 128, 80 100 Z" fill="url(#uhf_play_fill)" stroke="#ee0000" stroke-opacity="0.7" stroke-width="1.6" stroke-linejoin="round" />
+            <path d="M134 31 C145 41, 151 49, 155 62 C161 50, 169 41, 183 34 C174 30, 165 30, 158 35 C150 40, 144 34, 134 31 Z" fill="rgba(8, 8, 10, 0.28)" />
+            <path d="M87 80 C106 106, 168 122, 240 99 L244 118 C166 142, 100 128, 80 100 Z" fill="#08080a" />
+            <path d="M87 80 C106 106, 168 122, 240 99" fill="none" stroke="rgba(255, 255, 255, 0.12)" stroke-width="1" />
+          </g>
+        </svg>
+      </div>
+      <div class="footer-main-inner">
+        <div class="footer-stack">
+          <p class="footer-brand-title">CHARUSAT <span class="accent">RED HAT DAY</span> 2026</p>
+          <p class="footer-brand-sub">Open Source Committee</p>
+        </div>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p class="footer-copy">&copy; 2026 Red Hat Day Operations.</p>
+    </div>
+  </footer>
 <nav id="nav"><div class="in"><button data-tab="hunt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11zM12 12.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z"/></svg>Hunt</button><button data-tab="ranks"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>Leaderboard</button><button data-tab="team"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 100-18 9 9 0 000 18zM9.5 9.5a2.5 2.5 0 113.5 2.3c-.7.3-1 .8-1 1.7M12 17h.01"/></svg>Help</button></div></nav>
 <div class="full" id="scan" hidden><div><h2 id="scanTitle"></h2><p id="scanMsg" role="status"></p></div><div class="view"><video id="video" playsinline muted></video></div>
 <label class="btn">Take a photo of the QR<input type="file" id="photo" accept="image/*" capture="environment" hidden></label><button id="stop">Cancel</button></div>
@@ -11916,8 +12057,10 @@ document.addEventListener('submit',()=>{if(me)put('rhth-progress-'+me.id,me)});
     if (['rhth-paused', 'rhth-teams', 'rhth-content', BOARD].includes(e.key) && !document.activeElement.matches('input')) draw();
   });
 
-  // Auto-resume ONLY if player already has an active signed-in session in this tab
-  if (me && session() && Hub.teams().some((t) => t.id === me.id)) {
+  // Auto-resume ONLY if player already has an active signed-in session in this tab (and not volunteer)
+  let _isVolRole = false;
+  try { _isVolRole = sessionStorage.getItem('rhth-role') === 'volunteer'; } catch (e) {}
+  if (!_isVolRole && me && session() && Hub.teams().some((t) => t.id === me.id)) {
     pvRoot.hidden = false;
     document.body.classList.add('is-player');
     document.getElementById('landingView').hidden = true;

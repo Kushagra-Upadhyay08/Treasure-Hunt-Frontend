@@ -6,7 +6,7 @@
   <title>Treasure Hunt — Admin Header &amp; Footer Preview</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     *, *::before, *::after { box-sizing: border-box; }
 
@@ -53,39 +53,37 @@
       border-bottom: 1px solid var(--border);
     }
 
-    /* Subtle signature crimson top rule (replaces heavy black bar) */
+    /* Solid 4px signature Red Hat crimson top rule (uniform across all pages) */
     .brand-accent-bar {
-      height: 3px;
+      height: 4px;
       width: 100%;
-      background: linear-gradient(90deg, #ee0000 0%, #ee0000 32%, #18181b 32%, #18181b 100%);
+      background: #ee0000;
     }
 
     /* ---------- TIER 1: Brand Hierarchy + Clean Unboxed Nav ---------- */
     .topbar {
       border-bottom: 1px solid #f0f0f2;
-      background:
-        linear-gradient(135deg, rgba(238, 0, 0, 0.028) 0%, transparent 28%),
-        #ffffff;
+      background: #ffffff;
     }
 
     .topbar-inner {
       max-width: 1360px;
       margin: 0 auto;
-      padding: 0 1.5rem;
-      height: 68px;
+      padding: 0 1.25rem;
+      height: 62px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 1.5rem;
+      gap: 1.25rem;
     }
 
-    /* Brand lockup: quiet "Red Hat" parent + dominant "Treasure Hunt" title */
+    /* Uniform Red Hat Treasure Hunt lockup across all pages */
     .brand-link {
       display: inline-flex;
       align-items: center;
-      gap: 0.78rem;
+      gap: 10px;
       text-decoration: none;
-      color: var(--ink);
+      color: #111115;
       flex-shrink: 0;
     }
 
@@ -94,51 +92,42 @@
       align-items: center;
       justify-content: center;
       width: 36px;
-      height: 28px;
+      height: 25px;
       flex-shrink: 0;
+    }
+    .brand-mark svg {
+      display: block;
+      width: 36px;
+      height: 25px;
     }
 
     .brand-stack {
       display: flex;
       flex-direction: column;
       line-height: 1;
-      gap: 5px;
+      gap: 2px;
     }
 
     .brand-parent {
-      font-size: 0.68rem;
-      font-weight: 600;
-      letter-spacing: 0.09em;
+      font-family: var(--font-tabs);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
       text-transform: uppercase;
-      color: #71717a;
+      color: #62626c;
+      line-height: 1;
     }
 
     .brand-title {
-      font-size: 1.38rem;
+      font-family: var(--font-tabs);
+      font-size: 18px;
       font-weight: 800;
-      letter-spacing: -0.03em;
-      color: #111111;
+      letter-spacing: -0.025em;
+      line-height: 1.1;
+      color: #111115;
       display: inline-flex;
       align-items: baseline;
-    }
-
-    .hunt-netted {
-      position: relative;
-      display: inline-block;
-      margin-left: 0.24em;
-    }
-
-    .hunt-net-img {
-      position: absolute;
-      left: -12%;
-      top: -3px;
-      width: 124%;
-      height: auto;
-      display: block;
-      pointer-events: none;
-      user-select: none;
-      -webkit-user-drag: none;
-      filter: drop-shadow(0 0.5px 0 rgba(255, 255, 255, 0.42));
+      white-space: nowrap;
     }
 
     .brand-title .dot {
@@ -297,100 +286,73 @@
     }
 
     .exit-btn {
-      position: relative;
-      appearance: none;
-      border: 0;
-      background: transparent;
-      padding: 0.25rem 0.35rem;
       display: inline-flex;
       align-items: center;
-      justify-content: center;
-      font-family: inherit;
+      gap: 7px;
+      height: 36px;
+      min-height: 36px;
+      margin: 0;
+      padding: 0 11px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: #1d1d26;
+      color: #ffffff;
+      font: 700 12.5px/1 var(--font-tabs);
       cursor: pointer;
-      outline: none;
+      flex: none;
+      white-space: nowrap;
+      transition: border-color 160ms ease, background-color 160ms ease;
     }
 
-    .exit-door {
+    .exit-btn:hover {
+      border-color: #ee0000;
+      background: #261417;
+    }
+
+    .pv-door {
       position: relative;
-      width: 15px;
-      height: 20px;
-      border: 1.75px solid var(--red);
+      width: 13px;
+      height: 16px;
+      border: 1.5px solid #a1a1aa;
       border-bottom: 0;
       border-radius: 2px 2px 0 0;
-      background: #18181b;
-      perspective: 52px;
-      display: block;
+      background: #09090b;
+      perspective: 90px;
+      display: inline-block;
+      flex: none;
     }
 
-    .exit-door::after {
-      content: "";
-      position: absolute;
-      left: -3.5px;
-      right: -3.5px;
-      bottom: 0;
-      height: 1.75px;
-      border-radius: 2px;
-      background: var(--red);
-    }
-
-    .exit-door-leaf {
+    .pv-door-leaf {
       position: absolute;
       inset: 0;
-      background: var(--red);
+      background: #ee0000;
       transform-origin: left center;
-      transform: rotateY(0deg);
-      box-shadow: inset -1px 0 0 rgba(0, 0, 0, 0.14);
-      transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), background 180ms ease;
+      transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding-right: 1.5px;
     }
 
-    .exit-door-knob {
-      position: absolute;
-      right: 2.5px;
-      top: 52%;
-      width: 2.5px;
-      height: 2.5px;
-      border-radius: 999px;
+    .pv-door-knob {
+      width: 2.2px;
+      height: 2.2px;
+      border-radius: 50%;
       background: #ffffff;
-      transform: translateY(-50%);
     }
 
-    .exit-label {
-      position: absolute;
-      top: calc(100% + 1px);
-      left: 50%;
-      font-size: 0.68rem;
-      font-weight: 700;
-      letter-spacing: 0.03em;
-      color: var(--red);
-      white-space: nowrap;
-      pointer-events: none;
-      opacity: 0;
-      transform: translateX(-50%) translateY(-4px);
-      transition: opacity 180ms ease, transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    .exit-btn:hover .exit-door-leaf,
-    .exit-btn:focus-visible .exit-door-leaf {
-      transform: rotateY(-46deg);
-      background: #cc0000;
-    }
-
-    .exit-btn:hover .exit-label,
-    .exit-btn:focus-visible .exit-label {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
+    .exit-btn:hover .pv-door-leaf,
+    .exit-btn:focus-visible .pv-door-leaf {
+      transform: rotateY(-48deg);
     }
 
     .exit-btn:focus-visible {
-      border-radius: 5px;
-      box-shadow: 0 0 0 2px rgba(238, 0, 0, 0.28);
+      outline: 2px solid rgba(238, 0, 0, 0.45);
+      outline-offset: 2px;
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .exit-door-leaf,
-      .exit-label {
-        transition: none;
-      }
+      .pv-door-leaf { transition: none; }
     }
 
     /* ---------- TIER 2: Clean Control Panel Title + Actions ---------- */
@@ -691,11 +653,11 @@
     }
 
     @media (max-width: 720px) {
-      .topbar-inner { padding: 0 1rem; height: 62px; }
-      .topnav { gap: 1rem; }
+      .topbar-inner { padding: 0 1rem; height: 62px; gap: 0.75rem; }
+      .topnav { gap: 0.75rem; }
       .session-user { display: none; }
       .title-bar, .tabs-bar { padding-left: 1rem; padding-right: 1rem; }
-      .brand-title { font-size: 1.12rem; }
+      .brand-title { font-size: 18px; }
       .preview-canvas { min-height: 28vh; }
       .footer-main-inner {
         padding: 2rem 1rem 4.8rem;
@@ -725,19 +687,15 @@
       <div class="topbar-inner">
         <a href="javascript:void(0)" class="brand-link" aria-label="Red Hat Treasure Hunt">
           <span class="brand-mark" aria-hidden="true">
-            <svg width="36" height="26" viewBox="0 0 320 220">
+            <svg width="36" height="25" viewBox="0 0 320 220">
               <path d="M87 79 C56 80, 30 88, 26 102 C20 136, 82 174, 174 180 C248 185, 298 160, 294 130 C290 108, 260 100, 240 98 L87 79 Z" fill="#EE0000"/>
               <path d="M80 100 L99 46 C104 32, 118 26, 134 31 C144 34, 150 40, 158 35 C168 28, 180 26, 198 32 C216 38, 228 47, 232 62 L244 118 C166 142, 100 128, 80 100 Z" fill="#EE0000"/>
-              <path d="M87 80 C106 106, 168 122, 240 99 L244 118 C166 142, 100 128, 80 100 Z" fill="#111111"/>
+              <path d="M87 80 C106 106, 168 122, 240 99 L244 118 C166 142, 100 128, 80 100 Z" fill="#111115"/>
             </svg>
           </span>
           <span class="brand-stack">
-            <span class="brand-parent">Red Hat</span>
-            <span class="brand-title">
-              <span>Treasure</span>
-              <span class="hunt-netted">Hunt<img src="assets/net-only-black.png" alt="" class="hunt-net-img" aria-hidden="true" /></span>
-              <span class="dot">.</span>
-            </span>
+            <span class="brand-parent">RED HAT</span>
+            <span class="brand-title">Treasure Hunt<span class="dot">.</span></span>
           </span>
         </a>
 
@@ -770,13 +728,13 @@
 
           <div class="session-group">
             <span class="session-user">admin</span>
-            <button type="button" class="exit-btn" aria-label="Exit" title="Exit">
-              <span class="exit-door" aria-hidden="true">
-                <span class="exit-door-leaf">
-                  <span class="exit-door-knob"></span>
+            <button type="button" class="exit-btn" aria-label="Sign out" title="Sign out">
+              <span class="pv-door" aria-hidden="true">
+                <span class="pv-door-leaf">
+                  <span class="pv-door-knob"></span>
                 </span>
               </span>
-              <span class="exit-label" aria-hidden="true">Exit</span>
+              <span>Sign out</span>
             </button>
           </div>
         </nav>
