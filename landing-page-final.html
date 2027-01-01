@@ -2178,7 +2178,8 @@
         reveal.style.setProperty('--fy', '-999px');
       }
 
-      // Smooth tap-to-peek hint: glides slightly out toward clue, holds ~1s, glides smoothly back (zero teleport!)
+      // Subtle tap affordance: gently lifts/nudges torch just slightly out of its clasp (without revealing clue!)
+      // so first-time users feel that it can be grabbed and dragged.
       function playTapPeek() {
         if (prefersReduced) return;
         cancelPeek();
@@ -2187,18 +2188,20 @@
 
         const startX = curX, startY = curY, startA = curAngle, startS = curScale;
         const stackedMobile = zoneRect.top > homeCenter.y + 40;
-        const targetX = stackedMobile
-          ? Math.min(54, Math.max(22, (zoneRect.left + zoneRect.width * 0.25) - homeCenter.x))
-          : Math.min(138, Math.max(88, (zoneRect.left - homeCenter.x) + 46));
-        const targetY = stackedMobile
-          ? Math.min(126, Math.max(84, (zoneRect.top - homeCenter.y) + 54))
-          : -10;
+        const targetX = stackedMobile ? 8 : 26;
+        const targetY = stackedMobile ? 28 : -14;
+        const targetA = DOCK_ANGLE + 7;
+        const targetS = 1.08;
 
-        const OUT_MS = 380;
-        const HOLD_MS = 1000;
-        const BACK_MS = 440;
+        const OUT_MS = 220;
+        const HOLD_MS = 920;
+        const BACK_MS = 380;
         const TOTAL = OUT_MS + HOLD_MS + BACK_MS;
         const t0 = performance.now();
+
+        // Keep message dark — only show the torch itself coming slightly free of the bracket
+        zone.classList.remove('is-lit');
+        glow.style.opacity = '0';
 
         const step = (now) => {
           const t = now - t0;
@@ -2210,34 +2213,33 @@
 
           let x, y, a, s;
           if (t < OUT_MS) {
-            const e = easeInOutCubic(t / OUT_MS);
+            const p = t / OUT_MS;
+            const e = 1 - Math.pow(1 - p, 3);
             x = startX + (targetX - startX) * e;
             y = startY + (targetY - startY) * e;
-            a = startA + (HOLD_ANGLE - startA) * e;
-            s = startS + (1.07 - startS) * e;
+            a = startA + (targetA - startA) * e;
+            s = startS + (targetS - startS) * e;
           } else if (t < OUT_MS + HOLD_MS) {
             const u = (t - OUT_MS) / HOLD_MS;
-            const drift = Math.sin(u * Math.PI * 2) * 5;
-            x = targetX + (stackedMobile ? drift * 1.4 : drift);
-            y = targetY + Math.sin(u * Math.PI) * -4;
-            a = HOLD_ANGLE + Math.sin(u * Math.PI * 2) * 2.5;
-            s = 1.07;
+            const tug = Math.sin(u * Math.PI * 2) * 3.5;
+            x = targetX + (stackedMobile ? tug * 0.35 : tug);
+            y = targetY + (stackedMobile ? tug : tug * -0.35);
+            a = targetA + Math.sin(u * Math.PI * 2) * 1.8;
+            s = targetS;
           } else {
             const e = easeInOutCubic((t - OUT_MS - HOLD_MS) / BACK_MS);
             x = targetX * (1 - e);
             y = targetY * (1 - e);
-            a = HOLD_ANGLE + (DOCK_ANGLE - HOLD_ANGLE) * e;
-            s = 1.07 + (1 - 1.07) * e;
+            a = targetA + (DOCK_ANGLE - targetA) * e;
+            s = targetS + (1 - targetS) * e;
           }
 
           curX = x;
           curY = y;
-          const dist = Math.hypot(x, y);
-          docked = dist <= 22;
-          if (wallGlow) wallGlow.style.opacity = docked ? '1' : '0.28';
+          docked = true;
+          if (wallGlow) wallGlow.style.opacity = '0.78';
           stand.classList.remove('stand-ready');
           applyPose(x, y, a, s);
-          updateSpotlight(x, y, a, s);
 
           peekRaf = requestAnimationFrame(step);
         };
